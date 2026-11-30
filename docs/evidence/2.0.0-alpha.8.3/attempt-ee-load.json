@@ -1,0 +1,41 @@
+{
+  "source_revision": "ee62b6a2df012cad7bfae9924fe4ebe5aa60f003",
+  "run_id": 46427828171,
+  "status": "failed",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "host_memory_bytes": 16464277504
+  },
+  "cpu_allocation": {
+    "processor": "0,1,2",
+    "application_database_browser": "3"
+  },
+  "workload": {
+    "status": "failed",
+    "source_revision": "ee62b6a2df012cad7bfae9924fe4ebe5aa60f003",
+    "scope": "Same-source enabled profile: idle versus one actual admitted generation; not feature-off/on baseline",
+    "requests": 160,
+    "actual_generation_overlap": true,
+    "p95_ratio": 2.2758620689655173,
+    "maximum_p95_ratio": 1.1,
+    "idle_p95_ms": 87,
+    "busy_p95_ms": 198,
+    "release_accepted": false
+  },
+  "feature_comparison": {
+    "status": "failed",
+    "source_revision": "ee62b6a2df012cad7bfae9924fe4ebe5aa60f003",
+    "feature_off_p95_ms": 78,
+    "feature_on_p95_ms": 198,
+    "p95_ratio": 2.5384615384615383,
+    "maximum_p95_ratio": 1.1,
+    "full_generation_overlap": true,
+    "requests": 160,
+    "release_accepted": false
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

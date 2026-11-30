@@ -16,6 +16,11 @@ test('four owned logical CPUs split into disjoint compute and application budget
   });
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t0-2\n', '0,1,2'));
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t3\n', '3'));
+  assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t0-3\n', 2), {
+    processor: '0,1',
+    application_database_browser: '2,3',
+  });
+  assert.throws(() => workloadCPUSet('Cpus_allowed_list:\t0-3\n', 1), /processor_count/u);
   assert.throws(() => assertCPUSet('Cpus_allowed_list:\t0-3\n', '0,1,2'), /ownership/u);
   for (const value of ['0-1', '0-4', '0,0,1,2', '3-0', '0-3;evil', ''])
     assert.throws(() => workloadCPUSet(`Cpus_allowed_list:\t${value}\n`), /stage9_cpu/u);

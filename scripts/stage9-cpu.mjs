@@ -17,10 +17,14 @@ function allowedCPUs(status) {
   return cpus;
 }
 
-export function workloadCPUSet(status) {
+export function workloadCPUSet(status, processorCount = 3) {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
-  return { processor: cpus.slice(0, 3).join(','), application_database_browser: String(cpus[3]) };
+  if (processorCount !== 2 && processorCount !== 3) throw new Error('stage9_cpu.processor_count');
+  return {
+    processor: cpus.slice(0, processorCount).join(','),
+    application_database_browser: cpus.slice(processorCount).join(','),
+  };
 }
 
 export function assertCPUSet(status, expected) {

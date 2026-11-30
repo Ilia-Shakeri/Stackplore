@@ -103,11 +103,31 @@ upgrade. The rollback phase failed and cleanup passed.
 rollback operation, the storage tool's fixed error code and bounded counts
 from the disposable target if the restore fails.
 
+The [second diagnostic run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46427833981)
+reached rollback validation after the published storage command succeeded.
+[Receipt](attempt-ee-native-recovery.json). The verification helper passed
+the target object to PostgreSQL instead of its database name. It now checks
+the identifier type and uses the actual disposable target name. The test
+awaits a result for ledger equality, session revocation and fresh login.
+
 At `0f76264`, the first feature-off job failed in browser setup before it
 could report measurements. The new `normal-en-off` fixture name used two
 hyphens and only the first was converted to a SQL identifier separator. The
 fixture now replaces every hyphen. The running read/interface soak uses the
 established English and Persian fixture names.
+
+Source `ee62b6a` completed all planned reads and both enabled browser journeys.
+The [strict benchmark run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46427828171)
+proved full generation overlap. The 3+1 allocation still failed with p95
+78 ms off, 87 ms enabled idle and 198 ms busy.
+[Measurement receipt](attempt-ee-load.json). The next load trial gives two
+logical CPUs to the application/database/browser and two to the processor.
+The soak continues to use its 3+1 allocation. The processor deadline, workload
+shape and 10% p95 threshold continue to apply to the new trial.
+
+At `0f76264`, all three public development passes and aggregation succeeded,
+with 72/72 structurally complete observations. That result is scoped to the
+public development corpus. [Run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46426632049).
 
 The first source with a disjoint CPU allocation, `a198b61`, failed both
 [measurements](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46424373453)

@@ -300,8 +300,9 @@ async function main() {
   const privateDir = `/tmp/${databasePrefix}`;
   const incoming = `${privateDir}/previous.dump`;
   const previousStorage = `${privateDir}/previous-storage`;
-  const sql = (database, statement) =>
-    docker([
+  const sql = (database, statement) => {
+    requireState(typeof database === 'string' && /^[a-z0-9_]+$/u.test(database), 'fixture_database');
+    return docker([
       'exec',
       '--user',
       'postgres',
@@ -317,6 +318,7 @@ async function main() {
       '-c',
       statement,
     ]);
+  };
   const databases = [];
   const database = (name) => {
     const db = `${databasePrefix}_${name}`;
@@ -465,10 +467,11 @@ async function main() {
     rollback = database('rollback');
     stage = 'rollback_restore';
     storage(previousStorage, rollback, 'restore', '--source', incoming);
-    stage = 'rollback_validate';
+    stage = 'rollback_ledger';
     requireState(ledger(rollback).join('\n') === baselineLedger.join('\n'), 'rollback_ledger');
+    stage = 'rollback_sessions';
     const restored = sql(
-      rollback,
+      rollback.db,
       `SELECT restore_generation || ':' || (SELECT count(*) FROM sessions) FROM installation_metadata WHERE singleton_id=1`,
     );
     requireState(restored === '1:0', 'rollback_generation');
