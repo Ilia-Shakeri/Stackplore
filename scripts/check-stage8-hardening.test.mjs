@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hardeningCases, hardeningResults } from './check-stage8-hardening.mjs';
+import { fuzzFailureCategory, hardeningCases, hardeningResults } from './check-stage8-hardening.mjs';
+
+test('fuzz failure metadata classifies known failures without copying command output', () => {
+  assert.equal(fuzzFailureCategory({ error: { code: 'ETIMEDOUT' } }), 'wall_deadline');
+  assert.equal(
+    fuzzFailureCategory({ stderr: 'proxy.golang.org: transport error' }),
+    'dependency_transport',
+  );
+  assert.equal(fuzzFailureCategory({ stdout: 'FAIL package [build failed]' }), 'build_failure');
+  assert.equal(fuzzFailureCategory({ stderr: 'unexpected private text' }), 'unclassified');
+});
 
 const events = () =>
   Object.entries(hardeningCases).flatMap(([pkg, names]) =>

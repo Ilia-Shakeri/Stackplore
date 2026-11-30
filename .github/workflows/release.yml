@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      native_recovery:
+        description: Rehearse native upgrade and rollback with disposable PostgreSQL
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -83,6 +88,17 @@ jobs:
         run: bash scripts/start-test-postgres.sh start release
       - name: Execute extracted Linux amd64 archive against disposable PostgreSQL
         run: node scripts/release-smoke.mjs
+      - name: Rehearse native upgrade and rollback from published 1.0.3
+        if: github.event_name == 'workflow_dispatch' && inputs.native_recovery
+        run: node scripts/stage9-native-recovery.mjs
+      - name: Retain sanitized native rehearsal receipt
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.native_recovery
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage9-native-recovery-${{ github.sha }}
+          path: ${{ runner.temp }}/native-recovery.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Stop owned PostgreSQL release fixture
         if: always()
         run: bash scripts/start-test-postgres.sh stop release

@@ -45,7 +45,7 @@ jobs:
           corepack pnpm install --frozen-lockfile
       - name: Check bounded metadata contracts, types, lint and formatting
         run: |
-          node --test scripts/stage9-workload.test.mjs
+          node --test scripts/stage9-workload.test.mjs scripts/stage9-workload-summary.test.mjs
           corepack pnpm --filter @stackplore/web typecheck
           corepack pnpm exec eslint scripts/stage9-*.mjs scripts/browser-gate.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/normal-auth.spec.ts
           corepack pnpm exec prettier --check scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
@@ -86,11 +86,16 @@ jobs:
           corepack enable
           corepack prepare pnpm@11.17.0 --activate
           corepack pnpm install --frozen-lockfile
-          go -C apps/api mod download
+          for attempt in 1 2 3; do
+            if timeout 90s go -C apps/api mod download; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
           corepack pnpm --filter @stackplore/web exec playwright install --with-deps chromium
       - name: Start only the owned patched database
         run: bash scripts/start-test-postgres.sh start code
       - name: Measure real application load or one-hour read and interface soak
+        id: measurement
         env:
           SP_STAGE9_WORKLOAD: 'true'
           SP_STAGE9_MODE: ${{ matrix.mode }}
@@ -100,6 +105,12 @@ jobs:
       - name: Stop only the owned database
         if: always()
         run: bash scripts/start-test-postgres.sh stop code
+      - name: Record measurements in the job summary
+        if: always()
+        env:
+          SP_STAGE9_MODE: ${{ matrix.mode }}
+          SP_STAGE9_MEASUREMENT: ${{ steps.measurement.conclusion }}
+        run: node scripts/stage9-workload-summary.mjs
       - name: Retain safe metadata including partial failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

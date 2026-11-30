@@ -33,9 +33,26 @@ health checks. Owned-process RSS/descriptors and database wait/queue metadata ar
 sampled every30 seconds. Counts, limits and open gates are specified in the
 [candidate evidence](../evidence/2.0.0-alpha.8.3/README.md).
 
-No measured result exists until its exact-source hosted run completes. This does
-not establish feature-off/on load comparison, active-generation/cancel/reconnect/
-restart soak, semantic quality or a pilot. Existing acceptance gates stay open.
+The [original read/interface soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590176093)
+passed at `48266ca`. Its load job failed. A changed CPU allocation and wire
+encoding require new source-bound measurements. Feature-off/on comparison,
+active generation with cancellation, reconnection and restart, semantic quality
+and a pilot remain open.
+
+## Native upgrade and rollback rehearsal
+
+The hosted release workflow has an opt-in Linux amd64 rehearsal from the
+published 1.0.3 archive to the candidate archive. It checks the original
+17 migrations, applied timestamps and existing signed-in session after upgrade.
+Rollback uses the original storage tool and a separate database. It checks
+the restored ledger, session revocation and fresh sign-in. The rehearsal uses
+its own artifact and does not add files to the release package.
+[English procedure](../operations/upgrade-rollback.md#hosted-linux-rehearsal-for-ledger-17-to-22)
+and [Persian procedure](../operations/upgrade-rollback.fa.md).
+
+The result requires a completed hosted run for the candidate archive. Interrupted
+migration boundaries, current-schema restore, and independent acceptance still
+require the corresponding evidence.
 
 ## Independent entry gate
 

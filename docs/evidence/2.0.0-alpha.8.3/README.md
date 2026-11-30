@@ -51,7 +51,39 @@ separate from load acceptance. The separate load job enforces the ratio. Failure
 reports preserve partial cycle counts. Hosted source, eight-job verification,
 security/package, exact-tag and publication gates remain separate.
 
+## Verified November 14 soak
+
+Source `48266ca637d750f4576a1ef9a4e0b890c48bba8a` passed the original hosted
+read/interface soak. The measurement step passed after 69 minutes 59 seconds,
+including setup and both-language real processor journeys. The exact-source
+validator required at least one hour of measured soak, 100 completed cycles,
+8,000 scoped reads, 200 health checks and the configured resource bounds.
+Clean-up and metadata upload also passed. The uploaded receipt has expired.
+The [job conclusion and timings](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590176093)
+remain available, while per-cycle timings and peaks cannot be recovered from
+that run. Its [sibling load job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590175970)
+failed with a 2.24 p95 ratio. The newer CPU allocation needs its own measurement.
+
 ## Self-correction
+
+Source `ec2fbc1` passed the [three development passes and aggregation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43642755243).
+Both [Stage 9 contract gates](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43642932994)
+stopped before starting the measurement jobs because of script formatting.
+Seven of eight [source jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43642755250)
+passed. The code job stopped at the same formatting check. The hosted patch
+was applied at `a198b61`. New source, workload and package runs own verification
+of the corrected source.
+
+In the November 30 [development evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46424373158),
+one worker lost a Go module download and one failed within the fuzz gate after
+its named regressions passed. The artifact has no saved reproducer or subprocess
+failure detail. The hosted setup now bounds and retries dependency downloads.
+Future fuzz receipts record a fixed failure category without test output. These
+changes do not convert either failed pass into a passing result.
+
+The Stage 9 job summary retains source-bound, bounded counters and outcome
+metadata after short-lived artifacts expire. Failed soaks can show partial
+progress. Detailed resource samples remain in the separate JSON artifact.
 
 Source `fcbc20d` keeps a [failed load processor receipt](attempt-fcbc-load-processor.json):
 three-thread generation reaches the40-second Persian incident deadline on its

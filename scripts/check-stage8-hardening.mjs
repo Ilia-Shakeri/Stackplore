@@ -96,6 +96,22 @@ export function hardeningResults(stdout) {
   }));
 }
 
+export function fuzzFailureCategory(result) {
+  if (result.error?.code === 'ETIMEDOUT') return 'wall_deadline';
+  if (result.error?.code === 'ENOBUFS') return 'output_limit';
+  if (result.signal) return 'process_signal';
+  const stderr = result.stderr?.toString() ?? '';
+  const stdout = result.stdout?.toString() ?? '';
+  if (/proxy\.golang\.org|TLS handshake timeout/u.test(stderr)) return 'dependency_transport';
+  if (/resource temporarily unavailable|no space left on device/iu.test(stderr))
+    return 'runner_resource';
+  if (/\[build failed\]/u.test(stdout)) return 'build_failure';
+  if (/failing input written/iu.test(stdout)) return 'candidate_input';
+  if (/fuzzing process (?:hung|terminated)|fuzzing process exited/iu.test(stdout))
+    return 'worker_exit';
+  return 'unclassified';
+}
+
 async function main() {
   assertHostedProcessorEnvironment(process.platform, process.env);
   const root = resolve(import.meta.dirname, '..');
@@ -162,7 +178,10 @@ async function main() {
     report.fuzz = fuzzed.status === 0 ? 'passed' : 'failed';
     report.fuzz_budget_seconds = 10;
     report.fuzz_elapsed_ms = Date.now() - fuzzStarted;
-    if (fuzzed.status !== 0) throw new Error('stage8_hardening.fuzz_failed');
+    if (fuzzed.status !== 0) {
+      report.fuzz_failure_category = fuzzFailureCategory(fuzzed);
+      throw new Error('stage8_hardening.fuzz_failed');
+    }
     report.status = 'passed';
   } catch (error) {
     report.error_code = /^stage8_hardening\.[a-z_]+$/u.test(error.message)
