@@ -11,6 +11,14 @@ database settlement must record the failed request without uncertain usage.
 Readiness, the authenticated session and resource reads must remain available
 after the processor failure.
 
+At `4f35d09`, the [Compose job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46488278111/job/142093821133)
+passed the baseline and unavailable-processor checks. In the
+[Helm job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46488278111/job/142093821320),
+the chart installed and readiness passed. The HTML probe hit HTTP 404
+because the trusted loopback proxy requires a verified forwarded client.
+The corrected probe uses the same fixed authority and forwarded client
+headers as the authenticated fixture. The Helm outage test awaits a fresh run.
+
 Hosting, workload and acceptance evidence is recorded in the
 [stable checklist](../../v2/stable-release-checklist.md). A running processor
 inside either container deployment still needs its own receipt.

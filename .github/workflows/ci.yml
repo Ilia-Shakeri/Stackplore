@@ -491,7 +491,13 @@ jobs:
             sleep 2
           done
           curl --fail --silent --show-error http://127.0.0.1:18081/readyz
-          page="$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18081/settings/application)"
+          page="$(curl --fail --silent --show-error \
+            -H 'Accept: text/html' \
+            -H 'Host: stackplore.test' \
+            -H 'X-Forwarded-Host: stackplore.test' \
+            -H 'X-Forwarded-Proto: https' \
+            -H 'X-Forwarded-For: 192.0.2.25' \
+            http://127.0.0.1:18081/settings/application)"
           printf '%s' "$page" | grep -q 'Stackplore'
           kubectl -n stackplore get pods -o json | jq -e '[.items[] | select(.metadata.labels["app.kubernetes.io/component"] == "api") | .spec.containers[0].volumeMounts[] | select(.mountPath == "/var/run/stackplore/database-ca" and .readOnly == true)] | length == 1' >/dev/null
           mkdir -m 0700 "$RUNNER_TEMP/stackplore-helm-processor"
