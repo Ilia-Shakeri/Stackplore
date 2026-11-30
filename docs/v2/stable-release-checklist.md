@@ -1,0 +1,47 @@
+# Version 2 release acceptance
+
+Use the [version 2 roadmap](../roadmap-v2.md) for thresholds and supported
+scope. This checklist records the evidence needed to publish a release
+candidate and to accept stable 2.0. Maintainer execution uses GitHub Actions.
+Record the source SHA on every result. For downloaded assets, also record
+the tag, release ID and SHA-256 of the tested archive.
+
+| Evidence | Work to verify | What remains open in alpha8.3 |
+| --- | --- | --- |
+| Quality and security | Match the reviewed corpus to its digest. Run three held-out passes per supported pinned profile. Report authorization, grounding, abstention and security outcomes against the roadmap thresholds. Review telemetry and new policy/runtime coverage. | The public development corpus has 12 paired cases and 18 adversarial cases. The independent scored corpus and sealed holdout are pending. |
+| Installed app | Test native, Compose and Helm with the feature off and on. Record engine/profile, access restrictions, provider coverage, quotas, stop switch and graceful cleanup. | Hosted install verification covers selected paths. The complete enabled/disabled pilot matrix is pending. |
+| Upgrade and recovery | Verify the matching archive and backup, each interrupted upgrade boundary, rollback to a separate target and current-schema restore. Check the expected restore generation and old-session revocation. | Hosted rehearsal exercises published 1.0.3 to candidate upgrade and pre-upgrade rollback. Current-schema recovery and interrupted-boundary acceptance need their own receipts. |
+| Load and lifecycle | Match CPU allocation, database and workload for the off/on comparison. Record p95, waits and memory. Complete the 60-minute test and 100 real cancel/reconnect/restart cycles. | The original read/interface soak passed on `48266ca`. Load, new-source soak, and the real cancel/reconnect/restart suite need current receipts. |
+| Pilot | Record the opted-in environment, supported providers, profile settings, limits, both desktop languages, recovery and operator sign-off. | No opted-in pilot or sign-off is available. |
+| Release candidate and stable | Freeze support scope and operational docs. Verify CI, signed provenance, vulnerabilities and licenses for each source. Test the actual stable downloads independently, including native recovery on the declared platforms. | Signed alpha checkpoints exist. Release candidate and stable artifact acceptance are pending. |
+
+## Release receipt
+
+The release owner should record the following fields for each acceptance row.
+An exact failed, blocked or skipped outcome belongs in the record alongside the
+later attempt.
+
+- Source SHA, tag if present, run URL and outcome.
+- Rehearsal scope, OS, architecture and resource bounds. For a profile, record
+  its pinned engine/build, model and settings plus observed counts and failures.
+- For a downloaded archive, release ID, file name, SHA-256, provenance result
+  and native startup or recovery outcome. Use the [release verification guide](../operations/release.md).
+- For reviewed quality, corpus and rubric revisions, denominators,
+  independently recorded reviewers' outcomes and holdout handling.
+- For a pilot, documented environment opt-in, roles, operator sign-off and open
+  issues. Keep credentials and identifying customer data out of public receipts.
+
+Run signed-package verification against the tag before publication. After
+publication, obtain a fresh independent receipt for the actual stable files and
+verify the documentation commit in its own hosted run. Keep earlier source and
+artifact receipts attached to their original versions.
+
+## فارسی
+
+برای پذیرش نسخهٔ پایدار، رسید هر تست باید به شناسهٔ همان کد و در صورت
+دانلود، هش همان فایل وصل باشد. جدول بالا وضعیت سنجشِ مستقل، نصب، ارتقا،
+بار، دوام و پایلوت را نشان می‌دهد. برای فایلِ پایدار، امضا و هش را طبق
+[راهنمای انتشار](../operations/release.fa.md) بررسی کنید و تستِ اجرا و
+بازیابی را روی همان فایلِ دانلودشده ثبت کنید. پذیرش پایلوت به محیط
+داوطلب و تأیید بهره‌بردار نیاز دارد. نتیجهٔ ناموفق یا اجرا نشده در
+کنار تلاشِ بعدی در رسید می‌ماند.

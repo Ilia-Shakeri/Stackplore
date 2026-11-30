@@ -150,7 +150,7 @@ for (const mode of modes) {
   const featureOff = mode === 'normal-en-off';
   const realAssistant = profileEnabled && !featureOff;
   const locale = mode === 'normal-fa' ? 'fa' : 'en';
-  const ownedDatabase = `stackplore_browser_${runID}_${mode.replace('-', '_')}`;
+  const ownedDatabase = `stackplore_browser_${runID}_${mode.replaceAll('-', '_')}`;
   const database = new globalThis.URL(admin);
   database.pathname = `/${ownedDatabase}`;
   const port = guest ? 58097 : 58099;

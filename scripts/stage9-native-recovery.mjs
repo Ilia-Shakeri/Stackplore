@@ -16,20 +16,58 @@ const oldRelease = 'https://github.com/Ilia-Shakeri/Stackplore/releases/download
 const maxArchive = 200 * 1024 * 1024;
 const oldLedgerCount = 17;
 const candidateLedgerCount = 22;
+const storageFailureReasons = new Set([
+  'backup_rejected',
+  'canceled',
+  'database_unavailable',
+  'invalid_arguments',
+  'invalid_configuration',
+  'invalid_options',
+  'migration_rejected',
+  'operation_failed',
+  'ownership_unavailable',
+  'restore_rejected',
+  'tool_unavailable',
+]);
 
 function requireState(condition, code) {
   if (!condition) throw new Error(`stage9_recovery.${code}`);
 }
 
-function command(executable, args, options = {}) {
-  const result = spawnSync(executable, args, {
+function runCommand(executable, args, options) {
+  return spawnSync(executable, args, {
     encoding: 'utf8',
     maxBuffer: 128 * 1024,
     timeout: 20_000,
     ...options,
   });
+}
+
+function command(executable, args, options = {}) {
+  const result = runCommand(executable, args, options);
   requireState(result.status === 0, 'tool_failed');
   return result.stdout.trim();
+}
+
+function storageFailure(result, operation) {
+  if (result.error?.code === 'ETIMEDOUT') return 'command_timeout';
+  for (const line of (result.stderr ?? '').split('\n')) {
+    if (line.length > 4096) continue;
+    try {
+      const entry = JSON.parse(line);
+      if (
+        entry?.level === 'ERROR' &&
+        ((entry.msg === 'storage command failed' && entry.operation === operation) ||
+          entry.msg === 'storage command denied') &&
+        storageFailureReasons.has(entry.reason)
+      ) {
+        return entry.reason;
+      }
+    } catch {
+      // Only the published storage executable's fixed structured reason can leave memory.
+    }
+  }
+  return 'unclassified';
 }
 
 async function digest(path, maximum) {
@@ -293,8 +331,9 @@ async function main() {
       db,
       `SELECT version||':'||filename||':'||encode(checksum_sha256,'hex')||':'||applied_at FROM schema_migrations ORDER BY version`,
     ).split('\n');
-  const storage = (executable, { url }, ...args) =>
-    docker(
+  const storage = (executable, { url }, operation, flag, archive) => {
+    const result = runCommand(
+      'docker',
       [
         'exec',
         '--user',
@@ -303,10 +342,17 @@ async function main() {
         'STACKPLORE_DATABASE_URL',
         container,
         executable,
-        ...args,
+        operation,
+        flag,
+        archive,
       ],
       { env: { ...environment, STACKPLORE_DATABASE_URL: url.toString() }, timeout: 120_000 },
     );
+    if (result.status !== 0) {
+      receipt.storage_failure = { operation, reason: storageFailure(result, operation) };
+      throw new Error('stage9_recovery.storage_failed');
+    }
+  };
 
   const receipt = {
     schema_version: 1,
@@ -323,6 +369,7 @@ async function main() {
   let stage = 'download';
   let privateDirCreated = false;
   let activeServer;
+  let rollback;
   try {
     const manifest = join(work, 'SHA256SUMS');
     const oldName = 'stackplore_1.0.3_linux_amd64.tar.gz';
@@ -414,15 +461,18 @@ async function main() {
     await stop();
     receipt.checks.push('candidate_schema22_and_preserved_previous_ledger_and_session');
 
-    stage = 'rollback';
-    const rollback = database('rollback');
+    stage = 'rollback_create';
+    rollback = database('rollback');
+    stage = 'rollback_restore';
     storage(previousStorage, rollback, 'restore', '--source', incoming);
+    stage = 'rollback_validate';
     requireState(ledger(rollback).join('\n') === baselineLedger.join('\n'), 'rollback_ledger');
     const restored = sql(
       rollback,
       `SELECT restore_generation || ':' || (SELECT count(*) FROM sessions) FROM installation_metadata WHERE singleton_id=1`,
     );
     requireState(restored === '1:0', 'rollback_generation');
+    stage = 'rollback_relaunch';
     await launch(old.server, rollback);
     await request('/auth/session', { status: 401 });
     const preflight = await request('/auth/preflight', { status: 201, body: { purpose: 'login' } });
@@ -435,6 +485,36 @@ async function main() {
   } catch (error) {
     receipt.failed_stage = stage;
     receipt.failure_code = safeError(error);
+    if (stage === 'rollback_restore' && rollback) {
+      try {
+        const shape = sql(
+          rollback.db,
+          `SELECT concat_ws(':',
+            (SELECT count(*) FROM information_schema.tables
+              WHERE table_schema='public' AND table_type='BASE TABLE'),
+            (to_regclass('public.schema_migrations') IS NOT NULL)::integer,
+            (to_regclass('public.sessions') IS NOT NULL)::integer)`,
+        );
+        const match = /^(\d{1,3}):([01]):([01])$/u.exec(shape);
+        requireState(match, 'rollback_shape');
+        const facts = {
+          table_count: Number(match[1]),
+          migration_ledger_present: match[2] === '1',
+          sessions_present: match[3] === '1',
+        };
+        receipt.restore_failure_target = facts;
+        if (facts.migration_ledger_present) {
+          const count = sql(rollback.db, 'SELECT count(*) FROM public.schema_migrations');
+          if (/^\d{1,3}$/u.test(count)) facts.migration_rows = Number(count);
+        }
+        if (facts.sessions_present) {
+          const count = sql(rollback.db, 'SELECT count(*) FROM public.sessions');
+          if (/^\d{1,3}$/u.test(count)) facts.session_rows = Number(count);
+        }
+      } catch {
+        receipt.restore_failure_target ??= { status: 'unavailable' };
+      }
+    }
   } finally {
     let cleaned = true;
     if (activeServer && !(await stopServer(activeServer))) cleaned = false;

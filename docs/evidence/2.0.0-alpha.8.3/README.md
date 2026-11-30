@@ -55,7 +55,7 @@ separate from load acceptance. The separate load job enforces the ratio. Failure
 reports preserve partial cycle counts. Hosted source, eight-job verification,
 security/package, exact-tag and publication gates remain separate.
 
-## Verified November 14 soak
+## Verified earlier soak
 
 Source `48266ca637d750f4576a1ef9a4e0b890c48bba8a` passed the original hosted
 read/interface soak. The measurement step passed after 69 minutes 59 seconds,
@@ -94,6 +94,20 @@ cleanup checks continue to apply.
 The Stage 9 job summary retains source-bound, bounded counters and outcome
 metadata after short-lived artifacts expire. Failed soaks can show partial
 progress. Detailed resource samples remain in the separate JSON artifact.
+
+The [first native rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46425541407)
+verified both archives, started published 1.0.3 with ledger 17, took its live
+backup and confirmed ledger 22 and the original signed-in session after
+upgrade. The rollback phase failed and cleanup passed.
+[Receipt](attempt-ab-native-recovery.json). The next rehearsal records the
+rollback operation, the storage tool's fixed error code and bounded counts
+from the disposable target if the restore fails.
+
+At `0f76264`, the first feature-off job failed in browser setup before it
+could report measurements. The new `normal-en-off` fixture name used two
+hyphens and only the first was converted to a SQL identifier separator. The
+fixture now replaces every hyphen. The running read/interface soak uses the
+established English and Persian fixture names.
 
 The first source with a disjoint CPU allocation, `a198b61`, failed both
 [measurements](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46424373453)

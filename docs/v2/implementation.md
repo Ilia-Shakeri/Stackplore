@@ -1,10 +1,13 @@
 # Version 2 implementation ledger
 
-> Candidate **2.0.0-alpha.8.3**, schema22, adds actual same-worker idle/busy load
-> with generation overlap and a separate one-hour read/interface soak. Exact
-> hosted results remain pending. Full restart/cancel/generation soak, off/on
-> comparison, independent quality and pilot acceptance remain open.
+> Candidate **2.0.0-alpha.8.3**, schema22, adds same-worker load comparison
+> against a disabled installation and a separate one-hour read/interface soak.
+> The earlier soak passed at `48266ca`. Both measurements at `a198b61` failed
+> on concurrent session renewal. The correction and the published-archive
+> recovery rehearsal await their hosted results. Independent quality, actual
+> cancel/reconnect/restart and pilot acceptance remain open.
 > [Candidate evidence](../evidence/2.0.0-alpha.8.3/README.md).
+> [Stable release acceptance](stable-release-checklist.md).
 
 > Tagged **2.0.0-alpha.8.2**, schema22, at `01b8cfc`: all eight source jobs,
 > three development passes (72/72 structural observations), 800/800 repeated
