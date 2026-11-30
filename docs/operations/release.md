@@ -129,6 +129,23 @@ the release; it does not count as a passing check.
 
 ## Verify before extraction or loading
 
+The separate `stage10-published-check` workflow records a hosted verification
+of the downloaded Linux amd64 archive. On manual dispatch, supply the exact
+published `release_tag` and the independently reviewed full `expected_commit`.
+It checks the official tag before and after download, verifies the signed
+manifest and archive provenance, and matches the archive's SHA-256 against
+the manifest. The run produces `stage10-published-linux-amd64-attempt-<n>` with
+the release ID, verifier revision, asset hashes and check status.
+
+Set `native_smoke` to verify the published PostgreSQL image as well and run the
+downloaded Linux binary against that image on the runner. The workflow first
+checks both archives against the signed manifest and their provenance. It checks
+out the selected commit and uses that release's PostgreSQL fixture and native
+smoke script. The separate `stage10-published-native-smoke-attempt-<n>` receipt records guest
+and administrator smoke results, stage outcomes and fixture removal. It covers
+the Linux startup path. Database recovery, other platforms, pilot and stable
+acceptance still require their own evidence.
+
 Use a trusted installed GitHub CLI that supports artifact attestation verification.
 Get the expected tag and commit from the reviewed source, independently of the
 downloaded `release.json`. Download the selected archive, `SHA256SUMS` and
