@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fuzzFailureCategory, hardeningCases, hardeningResults } from './check-stage8-hardening.mjs';
+import {
+  fuzzFailureCategory,
+  hardeningCases,
+  hardeningResults,
+} from './check-stage8-hardening.mjs';
 
 test('fuzz failure metadata classifies known failures without copying command output', () => {
   assert.equal(fuzzFailureCategory({ error: { code: 'ETIMEDOUT' } }), 'wall_deadline');
