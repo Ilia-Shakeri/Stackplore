@@ -1,9 +1,10 @@
 # Stackplore active implementation evidence
 
-**2026-11-30 — alpha.8.4 candidate:** three planned real transport lifecycle
-cycles, live backup and matching schema 22 restore, and a separate verifier
-for published archives. The verifier passed against alpha.8.2.
-[Receipts and remaining gates](evidence/2.0.0-alpha.8.4/README.md).
+**2026-11-30 — alpha.8.4:** immutable tag at `3472da6`. All eight source
+jobs and the signed native recovery rehearsal passed. The 100-cycle real
+transport run and the one-hour read/interface soak passed on the documented
+revisions. The four-CPU load threshold and independent stable acceptance
+remain open. [Receipts and remaining gates](evidence/2.0.0-alpha.8.4/README.md).
 
 **2026-11-30 — alpha.8.3:** immutable tag at `9533bba`. All eight source
 jobs passed. Both two-core benchmark attempts stopped at the Persian

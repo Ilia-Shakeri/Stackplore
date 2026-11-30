@@ -1,8 +1,9 @@
 # Documentation
 
-Candidate **2.0.0-alpha.8.4**, schema 22: hosted transport and restart
-rehearsal, schema 22 backup and restore, and independent published archive
-verification. [Current scope and receipts](evidence/2.0.0-alpha.8.4/README.md).
+Tagged **2.0.0-alpha.8.4**, schema 22, at `3472da6`. Eight source jobs,
+reviewed-guide tests and the Linux native recovery trial passed. Read/interface
+soak, transport cycles and downloaded archive verification have separate
+source-bound receipts. [Current scope and receipts](evidence/2.0.0-alpha.8.4/README.md).
 
 Tagged **2.0.0-alpha.8.3**, schema 22, at `9533bba`: the session renewal fix
 passes all eight source jobs. The Linux native upgrade and rollback passed
