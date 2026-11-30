@@ -301,7 +301,10 @@ async function main() {
   const incoming = `${privateDir}/previous.dump`;
   const previousStorage = `${privateDir}/previous-storage`;
   const sql = (database, statement) => {
-    requireState(typeof database === 'string' && /^[a-z0-9_]+$/u.test(database), 'fixture_database');
+    requireState(
+      typeof database === 'string' && /^[a-z0-9_]+$/u.test(database),
+      'fixture_database',
+    );
     return docker([
       'exec',
       '--user',
