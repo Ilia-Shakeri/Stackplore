@@ -69,6 +69,16 @@ remain available, while per-cycle timings and peaks cannot be recovered from
 that run. Its [sibling load job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590175970)
 failed with a 2.24 p95 ratio. The newer CPU allocation needs its own measurement.
 
+The [follow-up soak job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46426632054/job/141875928481)
+passed at `0f76264` with 3,600,021 ms measured, 100 cycles, 8,000 scoped reads,
+200 health checks and 100 cleared views. The maximum cycle p95 was 143 ms.
+Its 126 resource samples met all bounds. Final database waits, queued runs,
+active runs and uncertain runs were zero. The owned processor and database
+stopped. The [cycle receipt](read-soak-0f-cycles.json) and
+[resource receipt](read-soak-0f-resources.json) preserve the measurements.
+The sibling load job failed before measurement on its disposable database
+identifier. This receipt covers only the read/interface soak profile.
+
 ## Self-correction
 
 Source `ec2fbc1` passed the [three development passes and aggregation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43642755243).
@@ -157,6 +167,13 @@ application CPUs. The dedicated soak keeps its disjoint three-plus-one
 allocation. The 40-second deadline, full bilingual checks and 10% comparison
 remain. The experiment requires a fresh hosted run.
 
+The [shared-CPU run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46436807163)
+at `0f692cd` completed both bilingual journeys and 160 comparison reads
+with full generation overlap on an Intel Xeon 8573C. Feature-off/on p95 was
+38/55 ms (1.447), beyond the 1.10 limit. Enabled idle/busy p95 was 61/55 ms.
+The [measurement receipt](attempt-0f692cd-load.json) preserves both ratios,
+the equal warmup, CPU allocation and sample timing.
+
 At the same `9533bba` source, the [signed package trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432016430)
 passed the package gates and the five native 1.0.3 upgrade and rollback
 checks, with owned cleanup. The [native rehearsal receipt](native-recovery-953.json)
@@ -165,6 +182,11 @@ completed 72/72 observations in three passes. Its [aggregate receipt](developmen
 records zero missing, rejected or uncertain-usage cases.
 All eight [source verification jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432008588)
 passed, including the PostgreSQL session regression.
+The [first exact-tag processor run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46436548943/job/141909963804)
+passed the engine protocol, then failed the English administrator's
+reviewed-document journey. The engine returned two sections in 22.206 seconds.
+The application recorded uncertain usage. The available metadata cannot name
+the rejected output rule. [Bounded tag failure receipt](attempt-tag-processor-browser.json).
 
 At `0f76264`, all three public development passes and aggregation succeeded,
 with 72/72 structurally complete observations. That result is scoped to the

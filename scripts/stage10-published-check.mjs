@@ -335,7 +335,10 @@ async function recordNativeAttempt() {
     receipt.expected_commit = verified.expected_commit;
     requireState(verified.status === 'passed', 'native_prerequisite');
     receipt.asset_digests = verified.asset_digests;
-    requireState(Object.values(receipt.stages).every((value) => value === 'success'), 'native_job');
+    requireState(
+      Object.values(receipt.stages).every((value) => value === 'success'),
+      'native_job',
+    );
     const smoke = await readReceipt(join(temporary, 'stackplore-release', 'native-smoke.json'));
     requireState(
       smoke.schema === 1 &&

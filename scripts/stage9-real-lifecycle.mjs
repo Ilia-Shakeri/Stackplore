@@ -150,7 +150,8 @@ function statusStream(http, id, after = 0) {
             const frame = pending.slice(0, next);
             pending = pending.slice(next + 2);
             if (frame.startsWith(':')) continue;
-            const message = /^id: ([1-9][0-9]{0,2})\nevent: assistant\.status\.v1\ndata: (.+)$/u.exec(frame);
+            const message =
+              /^id: ([1-9][0-9]{0,2})\nevent: assistant\.status\.v1\ndata: (.+)$/u.exec(frame);
             check(message, 'stream_frame');
             const data = JSON.parse(message[2]);
             const seq = Number(message[1]);
@@ -207,12 +208,16 @@ try {
   const runID = process.env.GITHUB_RUN_ID;
   const attempt = process.env.GITHUB_RUN_ATTEMPT;
   check(/^[0-9]+$/u.test(runID ?? '') && /^[0-9]+$/u.test(attempt ?? ''), 'fixture_owner');
-  const owner = run('docker', [
-    'inspect',
-    '--format',
-    '{{index .Config.Labels "stackplore.test-owner"}}',
-    'stackplore-code-postgres-' + runID + '-' + attempt,
-  ], baseEnvironment);
+  const owner = run(
+    'docker',
+    [
+      'inspect',
+      '--format',
+      '{{index .Config.Labels "stackplore.test-owner"}}',
+      'stackplore-code-postgres-' + runID + '-' + attempt,
+    ],
+    baseEnvironment,
+  );
   check(owner === runID + '-' + attempt + '-code', 'fixture_owner');
 
   const admin = new globalThis.URL(process.env.SP_BROWSER_ADMIN_URL ?? '');
@@ -291,19 +296,23 @@ try {
       server.once('exit', (code, signal) => done({ code, signal }));
       server.once('error', () => done({ code: null, signal: 'spawn_error' }));
     });
-    await until(async () => {
-      check(server.exitCode === null && server.signalCode === null, 'application_exit');
-      try {
-        const response = await globalThis.fetch(origin + '/readyz', {
-          redirect: 'error',
-          signal: globalThis.AbortSignal.timeout(800),
-        });
-        await response.body?.cancel();
-        return response.ok;
-      } catch {
-        return false;
-      }
-    }, 20_000, 'application_ready');
+    await until(
+      async () => {
+        check(server.exitCode === null && server.signalCode === null, 'application_exit');
+        try {
+          const response = await globalThis.fetch(origin + '/readyz', {
+            redirect: 'error',
+            signal: globalThis.AbortSignal.timeout(800),
+          });
+          await response.body?.cancel();
+          return response.ok;
+        } catch {
+          return false;
+        }
+      },
+      20_000,
+      'application_ready',
+    );
   };
   const stop = async () => {
     check(server.kill('SIGTERM'), 'application_signal');
@@ -337,12 +346,17 @@ try {
   const sourceList = await http.json('/api/v1/sources');
   const demo = sourceList.find((item) => item.provider === 'demo' && item.synthetic === true);
   check(/^[A-Za-z][A-Za-z0-9_-]{0,127}$/u.test(demo?.id ?? ''), 'source_identity');
-  const resource = await until(async () => {
-    const data = await http.json('/api/v1/resources?limit=20');
-    return data.items?.find(
-      (item) => item.kind === 'demo.service' && item.synthetic === true && item.source_id === demo.id,
-    );
-  }, 20_000, 'resource');
+  const resource = await until(
+    async () => {
+      const data = await http.json('/api/v1/resources?limit=20');
+      return data.items?.find(
+        (item) =>
+          item.kind === 'demo.service' && item.synthetic === true && item.source_id === demo.id,
+      );
+    },
+    20_000,
+    'resource',
+  );
   check(/^r1_[A-Za-z0-9_-]{43}$/u.test(resource.id ?? ''), 'resource_identity');
 
   const runPath = '/api/v1/assistant/runs';
@@ -373,17 +387,32 @@ try {
       'unexpected_result',
     );
   };
-  const dispatch = (index) => until(() => {
-    const call = observer.snapshot()[index];
-    return call?.dispatched_epoch_ms && call.fault === 'unfinished';
-  }, 10_000, 'completion_dispatch');
-  const closeObserved = (index) => until(() => {
-    const call = observer.snapshot()[index];
-    return call?.fault === 'client_closed' && call.complete === false && call;
-  }, 2000, 'completion_cancel');
+  const dispatch = (index) =>
+    until(
+      () => {
+        const call = observer.snapshot()[index];
+        return call?.dispatched_epoch_ms && call.fault === 'unfinished';
+      },
+      10_000,
+      'completion_dispatch',
+    );
+  const closeObserved = (index) =>
+    until(
+      () => {
+        const call = observer.snapshot()[index];
+        return call?.fault === 'client_closed' && call.complete === false && call;
+      },
+      2000,
+      'completion_cancel',
+    );
 
   for (let index = 0; index < cycles; index++) {
-    const cycle = { index: index + 1, transport_reconnect: false, cancelled: false, restarted: false };
+    const cycle = {
+      index: index + 1,
+      transport_reconnect: false,
+      cancelled: false,
+      restarted: false,
+    };
     report.cases.push(cycle);
     phase = 'cancel';
     const cancelled = await admit();
@@ -422,10 +451,14 @@ try {
     await stop();
     await closeObserved(2 * index + 1);
     await start();
-    const recovered = await until(async () => {
-      const reply = await http.json(runPath + '/' + interrupted);
-      return ['interrupted', 'uncertain'].includes(reply.run?.state) && reply;
-    }, 35_000, 'restart_recovery');
+    const recovered = await until(
+      async () => {
+        const reply = await http.json(runPath + '/' + interrupted);
+        return ['interrupted', 'uncertain'].includes(reply.run?.state) && reply;
+      },
+      35_000,
+      'restart_recovery',
+    );
     assertNoContent(recovered, ['interrupted', 'uncertain']);
     await http.json('/api/v1/auth/session');
     const state = counters();
@@ -460,13 +493,16 @@ try {
   const stopOwned = [
     observer && (() => observer.stop()),
     dropDatabase,
-    clean && work && (() => {
-      check(
-        dirname(work) === workRoot && /^stackplore-real-lifecycle-[A-Za-z0-9]+$/u.test(basename(work)),
-        'cleanup_path',
-      );
-      return rm(work, { recursive: true });
-    }),
+    clean &&
+      work &&
+      (() => {
+        check(
+          dirname(work) === workRoot &&
+            /^stackplore-real-lifecycle-[A-Za-z0-9]+$/u.test(basename(work)),
+          'cleanup_path',
+        );
+        return rm(work, { recursive: true });
+      }),
   ];
   for (const action of stopOwned.filter(Boolean)) {
     try {

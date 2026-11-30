@@ -1,10 +1,12 @@
 # Stage 8 — evidence and release readiness
 
-Current work is **2.0.0-alpha.8.2**, schema22. This is a preparation checkpoint,
-not completion of stage8. Workstation activity is limited to file edits and
-lightweight Git; execution belongs to GitHub Actions.
+The development checkpoint **2.0.0-alpha.8.3** at `9533bba` passed
+72/72 structural observations across three hosted runs. The
+[aggregate receipt](../evidence/2.0.0-alpha.8.3/development-953-quality.json)
+records the corpus digest and exact denominators. Independent scoring and
+holdout acceptance remain open. Execution belongs to GitHub Actions.
 
-Current source `01b8cfc` passes all eight hosted jobs, three development passes
+Source `01b8cfc` passes all eight hosted jobs, three development passes
 (72/72 structural observations), nineteen named fault checks, 800 repeated
 race-enabled service-boundary observations and signed trial. Private citation
 metadata compaction preserves facts and deadlines; browser receipts use fresh
