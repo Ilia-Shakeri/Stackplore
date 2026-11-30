@@ -5,6 +5,7 @@ import { isAbsolute } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 const maximumBytes = 1024 * 1024;
+const sectionKinds = new Set(['facts', 'hypotheses', 'gaps', 'next_checks']);
 const methods = new Map([
   ['/v1/models', 'GET'],
   ['/props', 'GET'],
@@ -23,7 +24,28 @@ export function assertHostedObserverEnvironment(environment) {
   }
 }
 
-// Observe counts only; every response byte still comes from the real pinned engine.
+export function summarizeAnswerShape(sections) {
+  if (!Array.isArray(sections) || sections.length > 12) return [];
+  return sections.map((section) => {
+    const citations = Array.isArray(section?.citations) ? section.citations.slice(0, 64) : [];
+    const observation = citations.filter(
+      (value) => typeof value === 'string' && /^e[1-9][0-9]{0,2}$/u.test(value),
+    ).length;
+    const guidance = citations.filter(
+      (value) => typeof value === 'string' && /^g[1-9][0-9]{0,2}$/u.test(value),
+    ).length;
+    return {
+      kind: sectionKinds.has(section?.kind) ? section.kind : 'invalid',
+      observation,
+      guidance,
+      other: citations.length - observation - guidance,
+      duplicates: citations.length - new Set(citations).size,
+      citation_array: Array.isArray(section?.citations),
+    };
+  });
+}
+
+// Observe bounded metadata while forwarding the real engine's response unchanged.
 export async function startHostedProcessorObserver(environment, completionSignal) {
   assertHostedObserverEnvironment(environment);
   if (
@@ -33,6 +55,11 @@ export async function startHostedProcessorObserver(environment, completionSignal
       !isAbsolute(completionSignal))
   )
     throw new Error('hosted_processor.observer_signal_scope');
+  const fullHostedLifecycle =
+    environment.GITHUB_WORKFLOW === 'stage9-lifecycle' &&
+    environment.SP_STAGE9_REAL_LIFECYCLE === 'true' &&
+    /^(?:[1-9]|10)$/u.test(environment.SP_STAGE9_REAL_LIFECYCLE_SHARD ?? '');
+  const maximumCalls = fullHostedLifecycle ? 20 : 8;
   const calls = [];
   const server = createServer(async (incoming, outgoing) => {
     if (!methods.has(incoming.url) || methods.get(incoming.url) !== incoming.method) {
@@ -53,7 +80,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
       const started = performance.now();
       let observation;
       if (incoming.url === '/completion') {
-        if (calls.length >= 8) {
+        if (calls.length >= maximumCalls) {
           body.fill(0);
           outgoing.writeHead(429).end();
           return;
@@ -72,6 +99,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
           input_match: false,
           sections: 0,
           citation_count: 0,
+          section_shape: [],
         };
         calls.push(observation);
       }
@@ -116,17 +144,12 @@ export async function startHostedProcessorObserver(environment, completionSignal
                   result.truncated === false && ['eos', 'word'].includes(result.stop_type);
                 const answer =
                   typeof result.content === 'string' ? JSON.parse(result.content) : null;
-                if (Array.isArray(answer?.sections) && answer.sections.length <= 12) {
-                  observation.sections = answer.sections.length;
-                  observation.citation_count = answer.sections.reduce(
-                    (sum, section) =>
-                      sum +
-                      (Array.isArray(section.citations)
-                        ? Math.min(section.citations.length, 64)
-                        : 0),
-                    0,
-                  );
-                }
+                observation.section_shape = summarizeAnswerShape(answer?.sections);
+                observation.sections = observation.section_shape.length;
+                observation.citation_count = observation.section_shape.reduce(
+                  (sum, section) => sum + section.observation + section.guidance + section.other,
+                  0,
+                );
               } catch {
                 observation.fault = 'shape_unavailable';
               }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   assertHostedObserverEnvironment,
   startHostedProcessorObserver,
+  summarizeAnswerShape,
 } from './hosted-processor-observer.mjs';
 
 test('metadata observer refuses workstation, untrusted runner and noncanonical source before I/O', async () => {
@@ -22,6 +23,20 @@ test('metadata observer refuses workstation, untrusted runner and noncanonical s
       /observer_runner_required/u,
     );
   }
+});
+
+test('answer diagnostic retains only known kinds and counts', () => {
+  assert.deepEqual(
+    summarizeAnswerShape([
+      { kind: 'facts', citations: ['e1', 'g1', 'e1', 'private-id'], text: 'private-text' },
+      { kind: 'private-kind', citations: null },
+    ]),
+    [
+      { kind: 'facts', observation: 2, guidance: 1, other: 1, duplicates: 1, citation_array: true },
+      { kind: 'invalid', observation: 0, guidance: 0, other: 0, duplicates: 0, citation_array: false },
+    ],
+  );
+  assert.deepEqual(summarizeAnswerShape(Array(13).fill(null)), []);
 });
 
 test('private completion signal is limited to the Stage 9 hosted workload', async () => {

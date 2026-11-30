@@ -4,6 +4,10 @@
 
 - Rehearse post-dispatch cancellation, authenticated status replay and an
   owned application restart with the pinned local processor.
+- Run a 100-cycle transport rehearsal across ten isolated hosted installations.
+  Require all same-attempt processor and cleanup receipts before aggregation.
+- Record bounded answer-section and citation categories to diagnose rejected
+  model output on hosted runs.
 - Rehearse an online schema 22 backup with the candidate storage tool and
   restore into a separate PostgreSQL database.
 - Verify the signed Linux and PostgreSQL artifacts downloaded from a published

@@ -13,7 +13,9 @@ import {
   startHostedProcessorObserver,
 } from './hosted-processor-observer.mjs';
 
-const cycles = 3;
+const shardInput = process.env.SP_STAGE9_REAL_LIFECYCLE_SHARD;
+const shard = Number(shardInput);
+const cycles = shard === 0 ? 3 : 10;
 const root = resolve(import.meta.dirname, '..');
 const source = process.env.GITHUB_SHA;
 const temporary = process.env.RUNNER_TEMP;
@@ -22,6 +24,8 @@ if (
   process.platform !== 'linux' ||
   process.env.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
   process.env.SP_STAGE9_REAL_LIFECYCLE !== 'true' ||
+  !/^(?:[0-9]|10)$/u.test(shardInput ?? '') ||
+  process.env.GITHUB_EVENT_NAME !== (shard === 0 ? 'push' : 'workflow_dispatch') ||
   !isAbsolute(temporary ?? '')
 )
   throw new Error('stage9_real_lifecycle.hosted_scope');
@@ -184,6 +188,7 @@ const report = {
   platform: 'linux-x64',
   scope: 'Hosted transport and graceful owned application restart precursor',
   status: 'failed',
+  shard,
   planned_cycles: cycles,
   completed_cycles: 0,
   release_accepted: false,
@@ -408,7 +413,7 @@ try {
 
   for (let index = 0; index < cycles; index++) {
     const cycle = {
-      index: index + 1,
+      index: Math.max(0, shard - 1) * cycles + index + 1,
       transport_reconnect: false,
       cancelled: false,
       restarted: false,

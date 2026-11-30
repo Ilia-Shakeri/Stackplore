@@ -13,6 +13,10 @@ See the [stable acceptance checklist](../../v2/stable-release-checklist.md)
 for the full requirements, including independent evaluation, a pilot, 100
 real lifecycle cycles and independent acceptance of stable release assets.
 
+The full transport workflow uses ten independently initialized installations
+with ten cycle pairs each. Its summary binds all shards to one hosted run,
+attempt and source. The browser reconnect and pilot receipts are separate.
+
 ## فارسی
 
 امضا، هش و اجرای بستهٔ منتشرشدهٔ alpha.8.2 روی میزبان پاس شد. سه چرخهٔ

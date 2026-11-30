@@ -243,6 +243,7 @@ async function main() {
     throw new Error('hosted_processor.soak_scope');
   const seedEvaluation = process.env.SP_STAGE8_SEED_EVALUATION;
   const realLifecycle = process.env.SP_STAGE9_REAL_LIFECYCLE;
+  const lifecycleShard = process.env.SP_STAGE9_REAL_LIFECYCLE_SHARD;
   const seedPass = Number(process.env.SP_STAGE8_SEED_PASS);
   if (
     seedEvaluation !== undefined &&
@@ -250,9 +251,10 @@ async function main() {
   )
     throw new Error('hosted_processor.evaluation_scope');
   if (
-    realLifecycle !== undefined &&
+    (realLifecycle !== undefined || lifecycleShard !== undefined) &&
     (realLifecycle !== 'true' ||
       process.env.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
+      !/^(?:[0-9]|10)$/u.test(lifecycleShard ?? '') ||
       workload !== undefined ||
       seedEvaluation !== undefined)
   )
@@ -727,7 +729,7 @@ async function main() {
       report.phase = 'real_lifecycle';
       run('node', ['scripts/stage9-real-lifecycle.mjs'], {
         stdio: 'inherit',
-        timeout: 360_000,
+        timeout: lifecycleShard === '0' ? 360_000 : 600_000,
       });
       await measure();
     } else if (seedEvaluation !== 'true') {

@@ -26,8 +26,12 @@ Alpha.8.4 adds a separate `real-transport` job. Each of its three cycles
 requires a real processor dispatch, authenticated disconnect and replay,
 explicit cancellation, and a separate in-flight run followed by a graceful
 application restart against the same database and data directory. The receipt
-keeps terminal run, lease, step and reservation counts. Browser lifecycle,
-abrupt termination, the full 100-cycle count and the pilot remain open.
+keeps terminal run, lease, step and reservation counts. The
+`stage9-lifecycle` workflow takes `real_runtime=true` for ten hosted shards
+of ten cycles. Every shard runs the same checks and uploads its exact-attempt
+transport and processor receipts. The aggregate requires all 100 indices,
+bounded cancellation and owned cleanup. Browser lifecycle, abrupt termination
+and the pilot have separate checks.
 [Owning candidate evidence](../evidence/2.0.0-alpha.8.4/README.md).
 
 ## Actual workload and read/interface soak candidate
