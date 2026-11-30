@@ -100,7 +100,8 @@ export async function assistantLiveJourney(
   page.on('response', observeReply);
   try {
     const strictQueries = process.env.SP_STAGE9_COMPLETION_SIGNAL ? loadQueries : undefined;
-    const warmupReads = strictQueries === undefined ? 0 : await warmHostedReads(page, strictQueries);
+    const warmupReads =
+      strictQueries === undefined ? 0 : await warmHostedReads(page, strictQueries);
     const sessionTiming = strictQueries === undefined ? undefined : await hostedSessionTiming(page);
     let idleReads =
       strictQueries === undefined ? undefined : await measureReads(page, strictQueries);

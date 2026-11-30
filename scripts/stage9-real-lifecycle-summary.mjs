@@ -122,7 +122,8 @@ const summary = {
   source_revision: source,
   run_id: run,
   run_attempt: attempt,
-  scope: 'Real hosted HTTP transport and graceful application restart across isolated installations',
+  scope:
+    'Real hosted HTTP transport and graceful application restart across isolated installations',
   status: passed ? 'passed' : 'failed',
   planned_cycles: shardCount * cyclesPerShard,
   verified_cycles: verifiedCycles,
