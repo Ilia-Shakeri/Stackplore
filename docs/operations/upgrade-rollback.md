@@ -24,6 +24,13 @@ empty database. It requires the exact schema 22 ledger, a one-step restore
 generation increase, zero restored sessions, rejection of the original
 candidate session and a new successful login.
 
+The interrupted-upgrade rehearsal holds a PostgreSQL lock on ledger writes in
+the disposable installation. It observes the real candidate waiting to record
+migration 18, stops that process, and checks that the original ledger and
+relation inventory survived. The same archive then restarts on the same
+database and must preserve the prior session while applying all five rows.
+This measures the first migration's pre-commit boundary.
+
 The workflow keeps a `stage9-native-recovery-<revision>` artifact with archive
 digests, completed checks, and cleanup status. Confirm that receipt on the
 candidate revision before reporting a passed rehearsal. The signed release

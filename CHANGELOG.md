@@ -10,6 +10,12 @@
   model output on hosted runs.
 - Match the off/on load warm-up view and session timing. Keep diagnostic
   database probes outside timed reads and report route and round timings.
+- Give application reads more scheduling priority on the load profile's
+  shared CPU. Keep the same processor deadline and p95 threshold.
+- Clarify English exact-copy requests with a present value after two tagged
+  guide replies added an unexpected section.
+- Interrupt the packaged forward upgrade before migration 18 can commit.
+  Verify database rollback and restart the same release on the same database.
 - Rehearse an online schema 22 backup with the candidate storage tool and
   restore into a separate PostgreSQL database.
 - Verify the signed Linux and PostgreSQL artifacts downloaded from a published

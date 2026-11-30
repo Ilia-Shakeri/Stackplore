@@ -176,6 +176,133 @@ async function stopServer(server) {
   return outcome?.code === 0;
 }
 
+async function waitForProbe(probe, matches, code) {
+  const deadline = Date.now() + 10_000;
+  do {
+    const result = probe();
+    if (matches(result)) return result;
+    await delay(125);
+  } while (Date.now() < deadline);
+  throw new Error(`stage9_recovery.${code}`);
+}
+
+async function interruptFirstMigration({ container, environment, db, sql, start, checkRollback }) {
+  requireState(/^stage9_recovery_[a-f0-9]{16}_installed$/u.test(db), 'interrupt_target');
+  const label = 'stackplore-stage9-migration-barrier';
+  const lockClass = 0x53544143;
+  const migrationLock = 0x4b504c52;
+  const runtimeLock = 0x4b52554e;
+  const locks = `WITH fixture_locks AS (
+    SELECT * FROM pg_locks
+    WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
+  ), ledger_locks AS (
+    SELECT pid, mode, granted FROM fixture_locks
+    WHERE locktype = 'relation' AND relation = 'public.schema_migrations'::regclass
+  ), activity AS (
+    SELECT * FROM pg_stat_activity WHERE datname = current_database()
+  ), barrier AS (
+    SELECT l.pid FROM ledger_locks l JOIN activity a USING (pid)
+    WHERE l.granted AND l.mode = 'ShareLock' AND a.application_name = '${label}'
+      AND a.client_addr IS NULL AND a.xact_start IS NOT NULL
+  ), owner_locks AS (
+    SELECT l.pid, l.objid FROM fixture_locks l
+    WHERE l.locktype = 'advisory' AND l.granted AND l.mode = 'ExclusiveLock'
+      AND l.classid = ${lockClass}::oid AND l.objsubid = 1
+      AND l.objid IN (${migrationLock}::oid, ${runtimeLock}::oid)
+  )`;
+  const probe = (query) => sql(db, `${locks} ${query}`, { timeout: 3000 });
+  const pid = /^[1-9]\d{0,9}$/u;
+  const pidPair = /^[1-9]\d{0,9}:[1-9]\d{0,9}$/u;
+
+  // Poll for the real disconnect even while PostgreSQL waits inside the transaction.
+  sql('postgres', `ALTER DATABASE ${db} SET client_connection_check_interval = '100ms'`);
+  const holder = spawn(
+    'docker',
+    [
+      'exec',
+      '--interactive',
+      '--user',
+      'postgres',
+      '--env',
+      `PGAPPNAME=${label}`,
+      container,
+      'psql',
+      '--no-psqlrc',
+      '--quiet',
+      '--set',
+      'ON_ERROR_STOP=on',
+      '--dbname',
+      db,
+    ],
+    { env: environment, stdio: ['pipe', 'ignore', 'ignore'] },
+  );
+  const holderDone = new Promise((accept) => {
+    holder.once('exit', (code) => accept({ code }));
+    holder.once('error', () => accept({ code: null }));
+  });
+  holder.stdin.on('error', () => {});
+  let candidate;
+  let rollbackChecked = false;
+  try {
+    holder.stdin.write(`BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL idle_in_transaction_session_timeout = '45s';
+LOCK TABLE public.schema_migrations IN SHARE MODE;
+`);
+    const holderPid = await waitForProbe(
+      () => probe('SELECT pid FROM barrier'),
+      (result) => pid.test(result),
+      'interrupt_barrier',
+    );
+    candidate = start();
+    const observed = await waitForProbe(
+      () =>
+        probe(`SELECT waiting.pid || ':' || runtime.pid
+          FROM ledger_locks waiting JOIN activity a USING (pid)
+          JOIN owner_locks migrating USING (pid)
+          CROSS JOIN owner_locks runtime JOIN activity r ON r.pid = runtime.pid
+          WHERE NOT waiting.granted AND waiting.mode = 'RowExclusiveLock'
+            AND migrating.objid = ${migrationLock}::oid AND runtime.objid = ${runtimeLock}::oid
+            AND a.application_name = 'stackplore-api' AND a.client_addr IS NOT NULL
+            AND r.application_name = 'stackplore-api' AND r.client_addr IS NOT NULL
+            AND runtime.pid <> waiting.pid AND a.state = 'active' AND a.backend_xid IS NOT NULL
+            AND a.wait_event_type = 'Lock' AND a.query LIKE 'INSERT INTO schema_migrations%'
+            AND pg_blocking_pids(waiting.pid) = ARRAY[${holderPid}::integer]
+            AND (SELECT count(*) FROM barrier WHERE pid = ${holderPid}) = 1`),
+      (result) => pidPair.test(result),
+      'interrupt_waiter',
+    );
+    const [migrationPid, runtimePid] = observed.split(':');
+    requireState(candidate.child.kill('SIGKILL'), 'interrupt_signal');
+    const ended = await Promise.race([candidate.done, delay(5000, null, { ref: false })]);
+    requireState(ended && candidate.child.signalCode === 'SIGKILL', 'interrupt_exit');
+    await waitForProbe(
+      () =>
+        probe(`SELECT count(*) FROM barrier WHERE pid = ${holderPid}
+          AND NOT EXISTS (SELECT 1 FROM owner_locks)
+          AND NOT EXISTS (SELECT 1 FROM activity WHERE application_name = 'stackplore-api'
+            OR pid IN (${migrationPid}, ${runtimePid}))`),
+      (result) => result === '1',
+      'interrupt_connections',
+    );
+    checkRollback();
+    rollbackChecked = true;
+  } finally {
+    if (candidate && candidate.child.exitCode === null && candidate.child.signalCode === null) {
+      candidate.child.kill('SIGKILL');
+      await Promise.race([candidate.done, delay(5000, null, { ref: false })]);
+    }
+    holder.stdin.end('ROLLBACK;\n');
+    const stopped = await Promise.race([holderDone, delay(3000, null, { ref: false })]);
+    if (!stopped) {
+      holder.kill('SIGKILL');
+      await Promise.race([holderDone, delay(3000, null, { ref: false })]);
+    }
+    sql('postgres', `ALTER DATABASE ${db} RESET client_connection_check_interval`);
+    requireState(!rollbackChecked || stopped?.code === 0, 'interrupt_barrier_stop');
+  }
+}
+
 async function ready(server, origin) {
   for (let attempt = 0; attempt < 90; attempt++) {
     requireState(server.child.exitCode === null && server.child.signalCode === null, 'server_exit');
@@ -302,27 +429,30 @@ async function main() {
   const previousStorage = `${privateDir}/previous-storage`;
   const candidateBackup = `${privateDir}/candidate.dump`;
   const candidateStorage = `${privateDir}/candidate-storage`;
-  const sql = (database, statement) => {
+  const sql = (database, statement, options = {}) => {
     requireState(
       typeof database === 'string' && /^[a-z0-9_]+$/u.test(database),
       'fixture_database',
     );
-    return docker([
-      'exec',
-      '--user',
-      'postgres',
-      container,
-      'psql',
-      '--no-psqlrc',
-      '--set',
-      'ON_ERROR_STOP=on',
-      '--tuples-only',
-      '--no-align',
-      '--dbname',
-      database,
-      '-c',
-      statement,
-    ]);
+    return docker(
+      [
+        'exec',
+        '--user',
+        'postgres',
+        container,
+        'psql',
+        '--no-psqlrc',
+        '--set',
+        'ON_ERROR_STOP=on',
+        '--tuples-only',
+        '--no-align',
+        '--dbname',
+        database,
+        '-c',
+        statement,
+      ],
+      options,
+    );
   };
   const databases = [];
   const database = (name) => {
@@ -461,6 +591,30 @@ async function main() {
     await stop();
     receipt.checks.push('previous_release_live_backup_and_graceful_stop');
 
+    stage = 'upgrade_interruption';
+    const relationInventory = () =>
+      sql(
+        installed.db,
+        `SELECT relname || ':' || relkind::text FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' ORDER BY relname`,
+      );
+    const previousRelations = relationInventory();
+    await interruptFirstMigration({
+      container,
+      environment,
+      db: installed.db,
+      sql,
+      start: () => startServer(current.server, work, environment, installed.url, origin),
+      checkRollback: () => {
+        requireState(
+          ledger(installed).join('\n') === baselineLedger.join('\n'),
+          'interrupt_ledger',
+        );
+        requireState(relationInventory() === previousRelations, 'interrupt_relations');
+      },
+    });
+
     stage = 'upgrade';
     await launch(current.server, installed);
     await request('/auth/session');
@@ -475,6 +629,7 @@ async function main() {
     );
     await stop();
     receipt.checks.push('candidate_schema22_and_preserved_previous_ledger_and_session');
+    receipt.checks.push('interrupted_migration18_rolls_back_and_restarts_with_preserved_session');
 
     stage = 'rollback_create';
     rollback = database('rollback');

@@ -187,6 +187,11 @@ passed the engine protocol, then failed the English administrator's
 reviewed-document journey. The engine returned two sections in 22.206 seconds.
 The application recorded uncertain usage. The available metadata cannot name
 the rejected output rule. [Bounded tag failure receipt](attempt-tag-processor-browser.json).
+The [exact-tag retry](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46436548943/job/141926828146)
+failed the English viewer's guide after the engine returned two sections
+in 22.442 seconds. Engine protocol passed again. [Retry receipt](attempt-tag-processor-browser-retry.json).
+The tag remains bound to `9533bba`. Its publication job stopped at the
+exact-tag gate.
 
 At `0f76264`, all three public development passes and aggregation succeeded,
 with 72/72 structurally complete observations. That result is scoped to the

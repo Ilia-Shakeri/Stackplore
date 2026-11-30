@@ -336,7 +336,7 @@ async function main() {
     const tickRate = Number(run('getconf', ['CLK_TCK'], { maxBuffer: 1024 }).trim());
     report.resources = parseProcessMeasurement(status, stat, tickRate);
     if (workload === 'true') assertCPUSet(status, report.cpu_allocation.processor);
-    if (workload === 'true' && report.resources.niceness !== 10)
+    if (workload === 'true' && report.resources.niceness !== report.processor_niceness)
       throw new Error('hosted_processor.scheduling_budget');
     report.resources_measured_phase = report.phase;
     if (report.resources.peak_rss_bytes > report.ci_peak_rss_limit_bytes)
@@ -511,12 +511,20 @@ async function main() {
         throw new Error('hosted_processor.database_cpu_budget');
     }
     report.processor_threads = workload === 'true' ? 3 : 4;
-    report.processor_niceness = workload === 'true' ? 10 : 0;
+    const workloadNiceness = process.env.SP_STAGE9_MODE === 'load' ? 15 : 10;
+    report.processor_niceness = workload === 'true' ? workloadNiceness : 0;
     child = spawn(
       workload === 'true' ? 'taskset' : executable,
       [
         ...(workload === 'true'
-          ? ['-c', report.cpu_allocation.processor, 'nice', '-n', '10', executable]
+          ? [
+              '-c',
+              report.cpu_allocation.processor,
+              'nice',
+              '-n',
+              String(report.processor_niceness),
+              executable,
+            ]
           : []),
         '--model',
         model,
