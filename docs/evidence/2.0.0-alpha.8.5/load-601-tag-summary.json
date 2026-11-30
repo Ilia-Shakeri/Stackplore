@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "tag": "v2.0.0-alpha.8.5",
+  "source_revision": "6014a273c7fb6cbb57f31b8951e08607bd04da2d",
+  "run_id": 46497285395,
+  "job_id": 142125922560,
+  "status": "failed",
+  "error_code": "hosted_processor.workload_regression",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "host_memory_bytes": 16464265216
+  },
+  "cpu_allocation": {
+    "processor": "0,1,2",
+    "application_database_browser": "2,3",
+    "shared": "2"
+  },
+  "workload": {
+    "status": "failed",
+    "source_revision": "6014a273c7fb6cbb57f31b8951e08607bd04da2d",
+    "scope": "Same-source enabled profile: idle versus one actual admitted generation; not feature-off/on baseline",
+    "requests": 160,
+    "actual_generation_overlap": true,
+    "p95_ratio": 2.4782608695652173,
+    "maximum_p95_ratio": 1.1,
+    "idle_p95_ms": 23,
+    "busy_p95_ms": 57,
+    "release_accepted": false
+  },
+  "feature_comparison": {
+    "status": "failed",
+    "source_revision": "6014a273c7fb6cbb57f31b8951e08607bd04da2d",
+    "feature_off_p95_ms": 32,
+    "feature_on_p95_ms": 57,
+    "p95_ratio": 1.78125,
+    "maximum_p95_ratio": 1.1,
+    "full_generation_overlap": true,
+    "requests": 160,
+    "release_accepted": false
+  },
+  "off_sample": {
+    "started_epoch_ms": 1796067738455,
+    "finished_epoch_ms": 1796067744461,
+    "reads_finished_epoch_ms": 1796067743881,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 18,
+    "latency_p95_ms": 32,
+    "round_timings": [
+      {
+        "round": 1,
+        "started_after_ms": 0,
+        "last_read_after_ms": 20,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 2,
+        "started_after_ms": 601,
+        "last_read_after_ms": 620,
+        "requests": 8,
+        "latency_p50_ms": 17,
+        "latency_p95_ms": 18
+      },
+      {
+        "round": 3,
+        "started_after_ms": 1201,
+        "last_read_after_ms": 1220,
+        "requests": 8,
+        "latency_p50_ms": 16,
+        "latency_p95_ms": 18
+      },
+      {
+        "round": 4,
+        "started_after_ms": 1802,
+        "last_read_after_ms": 1821,
+        "requests": 8,
+        "latency_p50_ms": 17,
+        "latency_p95_ms": 18
+      },
+      {
+        "round": 5,
+        "started_after_ms": 2402,
+        "last_read_after_ms": 2425,
+        "requests": 8,
+        "latency_p50_ms": 21,
+        "latency_p95_ms": 22
+      },
+      {
+        "round": 6,
+        "started_after_ms": 3002,
+        "last_read_after_ms": 3040,
+        "requests": 8,
+        "latency_p50_ms": 32,
+        "latency_p95_ms": 36
+      },
+      {
+        "round": 7,
+        "started_after_ms": 3603,
+        "last_read_after_ms": 3623,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 8,
+        "started_after_ms": 4204,
+        "last_read_after_ms": 4223,
+        "requests": 8,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 19
+      },
+      {
+        "round": 9,
+        "started_after_ms": 4805,
+        "last_read_after_ms": 4825,
+        "requests": 8,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 19
+      },
+      {
+        "round": 10,
+        "started_after_ms": 5405,
+        "last_read_after_ms": 5426,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 21
+      }
+    ],
+    "route_timings": [
+      {
+        "route": "/api/v1/resources",
+        "requests": 20,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 26
+      },
+      {
+        "route": "/api/v1/topology",
+        "requests": 20,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 32
+      },
+      {
+        "route": "/api/v1/metrics/current",
+        "requests": 20,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 33
+      },
+      {
+        "route": "/api/v1/events",
+        "requests": 20,
+        "latency_p50_ms": 17,
+        "latency_p95_ms": 21
+      }
+    ]
+  },
+  "idle_sample": {
+    "started_epoch_ms": 1796067794302,
+    "finished_epoch_ms": 1796067800310,
+    "reads_finished_epoch_ms": 1796067799732,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 19,
+    "latency_p95_ms": 23,
+    "round_timings": [
+      {
+        "round": 1,
+        "started_after_ms": 0,
+        "last_read_after_ms": 25,
+        "requests": 8,
+        "latency_p50_ms": 23,
+        "latency_p95_ms": 25
+      },
+      {
+        "round": 2,
+        "started_after_ms": 600,
+        "last_read_after_ms": 622,
+        "requests": 8,
+        "latency_p50_ms": 17,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 3,
+        "started_after_ms": 1201,
+        "last_read_after_ms": 1222,
+        "requests": 8,
+        "latency_p50_ms": 20,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 4,
+        "started_after_ms": 1802,
+        "last_read_after_ms": 1822,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 5,
+        "started_after_ms": 2403,
+        "last_read_after_ms": 2423,
+        "requests": 8,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 6,
+        "started_after_ms": 3003,
+        "last_read_after_ms": 3026,
+        "requests": 8,
+        "latency_p50_ms": 20,
+        "latency_p95_ms": 22
+      },
+      {
+        "round": 7,
+        "started_after_ms": 3604,
+        "last_read_after_ms": 3622,
+        "requests": 8,
+        "latency_p50_ms": 17,
+        "latency_p95_ms": 18
+      },
+      {
+        "round": 8,
+        "started_after_ms": 4205,
+        "last_read_after_ms": 4223,
+        "requests": 8,
+        "latency_p50_ms": 16,
+        "latency_p95_ms": 17
+      },
+      {
+        "round": 9,
+        "started_after_ms": 4806,
+        "last_read_after_ms": 4826,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 20
+      },
+      {
+        "round": 10,
+        "started_after_ms": 5407,
+        "last_read_after_ms": 5430,
+        "requests": 8,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 22
+      }
+    ],
+    "route_timings": [
+      {
+        "route": "/api/v1/resources",
+        "requests": 20,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 21
+      },
+      {
+        "route": "/api/v1/topology",
+        "requests": 20,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 22
+      },
+      {
+        "route": "/api/v1/metrics/current",
+        "requests": 20,
+        "latency_p50_ms": 19,
+        "latency_p95_ms": 23
+      },
+      {
+        "route": "/api/v1/events",
+        "requests": 20,
+        "latency_p50_ms": 18,
+        "latency_p95_ms": 20
+      }
+    ]
+  },
+  "busy_sample": {
+    "started_epoch_ms": 1796067802240,
+    "finished_epoch_ms": 1796067808247,
+    "reads_finished_epoch_ms": 1796067807697,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 42,
+    "latency_p95_ms": 57,
+    "round_timings": [
+      {
+        "round": 1,
+        "started_after_ms": 0,
+        "last_read_after_ms": 39,
+        "requests": 8,
+        "latency_p50_ms": 35,
+        "latency_p95_ms": 39
+      },
+      {
+        "round": 2,
+        "started_after_ms": 600,
+        "last_read_after_ms": 657,
+        "requests": 8,
+        "latency_p50_ms": 43,
+        "latency_p95_ms": 53
+      },
+      {
+        "round": 3,
+        "started_after_ms": 1199,
+        "last_read_after_ms": 1238,
+        "requests": 8,
+        "latency_p50_ms": 35,
+        "latency_p95_ms": 39
+      },
+      {
+        "round": 4,
+        "started_after_ms": 1800,
+        "last_read_after_ms": 1842,
+        "requests": 8,
+        "latency_p50_ms": 38,
+        "latency_p95_ms": 42
+      },
+      {
+        "round": 5,
+        "started_after_ms": 2401,
+        "last_read_after_ms": 2448,
+        "requests": 8,
+        "latency_p50_ms": 44,
+        "latency_p95_ms": 45
+      },
+      {
+        "round": 6,
+        "started_after_ms": 3002,
+        "last_read_after_ms": 3046,
+        "requests": 8,
+        "latency_p50_ms": 41,
+        "latency_p95_ms": 43
+      },
+      {
+        "round": 7,
+        "started_after_ms": 3603,
+        "last_read_after_ms": 3657,
+        "requests": 8,
+        "latency_p50_ms": 51,
+        "latency_p95_ms": 53
+      },
+      {
+        "round": 8,
+        "started_after_ms": 4204,
+        "last_read_after_ms": 4263,
+        "requests": 8,
+        "latency_p50_ms": 44,
+        "latency_p95_ms": 59
+      },
+      {
+        "round": 9,
+        "started_after_ms": 4805,
+        "last_read_after_ms": 4864,
+        "requests": 8,
+        "latency_p50_ms": 54,
+        "latency_p95_ms": 58
+      },
+      {
+        "round": 10,
+        "started_after_ms": 5406,
+        "last_read_after_ms": 5457,
+        "requests": 8,
+        "latency_p50_ms": 41,
+        "latency_p95_ms": 50
+      }
+    ],
+    "route_timings": [
+      {
+        "route": "/api/v1/resources",
+        "requests": 20,
+        "latency_p50_ms": 41,
+        "latency_p95_ms": 54
+      },
+      {
+        "route": "/api/v1/topology",
+        "requests": 20,
+        "latency_p50_ms": 41,
+        "latency_p95_ms": 54
+      },
+      {
+        "route": "/api/v1/metrics/current",
+        "requests": 20,
+        "latency_p50_ms": 44,
+        "latency_p95_ms": 58
+      },
+      {
+        "route": "/api/v1/events",
+        "requests": 20,
+        "latency_p50_ms": 41,
+        "latency_p95_ms": 53
+      }
+    ],
+    "completion_ordinal": 2
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

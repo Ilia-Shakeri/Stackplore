@@ -1,7 +1,8 @@
 # Documentation
 
-Tagged **2.0.0-alpha.8.5** passes hosted Compose and Helm checks for the
-enabled profile with the processor unavailable, and all eight source jobs.
+Published **2.0.0-alpha.8.5** passes hosted Compose and Helm checks for the
+enabled profile with the processor unavailable, and all eight source and
+exact-tag jobs.
 [Scope and receipts](evidence/2.0.0-alpha.8.5/README.md).
 
 Published **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source

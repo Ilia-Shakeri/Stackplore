@@ -1,7 +1,9 @@
 # Version 2 implementation ledger
 
-> Tagged **2.0.0-alpha.8.5**, schema 22, at `6014a27`. All eight source jobs
-> passed, including the enabled-profile outage check in Compose and Helm.
+> Published **2.0.0-alpha.8.5**, schema 22, at `6014a27`. All eight source
+> and exact-tag jobs passed, including the enabled-profile outage check in
+> Compose and Helm. The downloaded Linux archive passed the independent
+> startup check. The exact-tag capacity gate remains open.
 > [Scope and receipts](../evidence/2.0.0-alpha.8.5/README.md).
 
 > Published **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source

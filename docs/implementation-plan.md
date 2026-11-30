@@ -1,7 +1,8 @@
 # Stackplore active implementation evidence
 
-**2026-11-30 — alpha.8.5:** immutable tag at `6014a27`. All eight source
-jobs passed, including both installed Compose and Helm outage checks.
+**2026-11-30 — alpha.8.5:** published at `6014a27`. All eight source and
+exact-tag jobs passed, including both installed Compose and Helm outage
+checks. The exact-tag off/on load p95 was 32/57 ms and missed its gate.
 [Verification scope](evidence/2.0.0-alpha.8.5/README.md).
 
 **2026-11-30 — alpha.8.4:** published at `3472da6`. All eight source and
