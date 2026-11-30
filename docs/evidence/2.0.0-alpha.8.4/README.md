@@ -6,7 +6,7 @@ Maintainer builds and tests use GitHub Actions.
 | Scope | Proof |
 | --- | --- |
 | Published Linux amd64 | [Run 46437280083](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46437280083) on verifier `7ef9f7d` passed against published `v2.0.0-alpha.8.2` at `01b8cfc`. The [integrity receipt](published-alpha-8.2-linux.json) ties both archives to the signed manifest. The [native receipt](published-alpha-8.2-native.json) records guest and normal authentication modes and owned database removal. |
-| Load | The [prior shared-CPU test](../2.0.0-alpha.8.3/attempt-0f692cd-load.json) exceeded the off/on p95 limit. The new test uses matched desktop views and session samples, retains bounded per-route and per-round timings, and avoids synchronous diagnostic probes during measured reads. |
+| Load | The [prior Intel shared-CPU test](../2.0.0-alpha.8.3/attempt-0f692cd-load.json) measured 38/55 ms. The [AMD follow-up](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46440245871/job/141923400671) at `34f92d6` measured 55/68 ms with full overlap. Both exceeded the 10% limit. The current test uses matched desktop views and session samples and avoids synchronous diagnostic probes during timed reads. |
 | Real processor lifecycle | All three [transport cycles](real-transport-d77.json) passed on `d77eb7c`, including authenticated replay, explicit cancellation (4–51 ms), restart during a separate active run and owned cleanup. The [job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46438466086/job/141916731932) failed in the separate formatter step. Its hosted formatting patch is applied. Browser and 100-cycle gates remain open. |
 | Schema 22 backup and restore | The [signed package trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46438510658) passed all seven native checks at `d77eb7c`. The [receipt](native-recovery-d77.json) confirms live backup, exact ledger, generation 0 → 1, zero restored sessions, denial of the old session, fresh login and cleanup. This used the branch-built candidate archive. |
 
@@ -17,6 +17,11 @@ real lifecycle cycles and independent acceptance of stable release assets.
 The full transport workflow uses ten independently initialized installations
 with ten cycle pairs each. Its summary binds all shards to one hosted run,
 attempt and source. The browser reconnect and pilot receipts are separate.
+The [first full attempt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46440976830)
+verified [100/100 runtime cycles](real-transport-81-full-attempt.json) at
+`81d28e4`. The longest cancellation was 350 ms. The overall workflow
+failed on shard 1's formatter step. The formatted revision has its own
+[full run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46441806938).
 
 ## فارسی
 

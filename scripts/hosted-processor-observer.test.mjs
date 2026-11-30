@@ -33,7 +33,14 @@ test('answer diagnostic retains only known kinds and counts', () => {
     ]),
     [
       { kind: 'facts', observation: 2, guidance: 1, other: 1, duplicates: 1, citation_array: true },
-      { kind: 'invalid', observation: 0, guidance: 0, other: 0, duplicates: 0, citation_array: false },
+      {
+        kind: 'invalid',
+        observation: 0,
+        guidance: 0,
+        other: 0,
+        duplicates: 0,
+        citation_array: false,
+      },
     ],
   );
   assert.deepEqual(summarizeAnswerShape(Array(13).fill(null)), []);
