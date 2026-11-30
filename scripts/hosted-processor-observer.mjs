@@ -1,5 +1,7 @@
 import { Buffer } from 'node:buffer';
+import { renameSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { isAbsolute } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 const maximumBytes = 1024 * 1024;
@@ -22,8 +24,15 @@ export function assertHostedObserverEnvironment(environment) {
 }
 
 // Observe counts only; every response byte still comes from the real pinned engine.
-export async function startHostedProcessorObserver(environment) {
+export async function startHostedProcessorObserver(environment, completionSignal) {
   assertHostedObserverEnvironment(environment);
+  if (
+    completionSignal !== undefined &&
+    (environment.GITHUB_WORKFLOW !== 'stage9-workload' ||
+      environment.SP_STAGE9_WORKLOAD !== 'true' ||
+      !isAbsolute(completionSignal))
+  )
+    throw new Error('hosted_processor.observer_signal_scope');
   const calls = [];
   const server = createServer(async (incoming, outgoing) => {
     if (!methods.has(incoming.url) || methods.get(incoming.url) !== incoming.method) {
@@ -51,6 +60,7 @@ export async function startHostedProcessorObserver(environment) {
         }
         const input = JSON.parse(body.toString('utf8'));
         observation = {
+          ordinal: calls.length + 1,
           started_epoch_ms: Date.now(),
           input_tokens: Array.isArray(input.prompt) ? input.prompt.length : 0,
           output_limit: Number.isInteger(input.n_predict) ? input.n_predict : 0,
@@ -92,6 +102,7 @@ export async function startHostedProcessorObserver(environment) {
           });
           response.on('end', () => {
             if (observation) {
+              observation.finished_epoch_ms = Date.now();
               observation.elapsed_ms = Math.round(performance.now() - started);
               observation.fault = response.statusCode === 200 ? 'none' : 'http_error';
               const contents = Buffer.concat(captured);
@@ -134,6 +145,27 @@ export async function startHostedProcessorObserver(environment) {
           });
         },
       );
+      if (observation) {
+        upstream.once('finish', () => {
+          observation.dispatched_epoch_ms = Date.now();
+          if (completionSignal === undefined) return;
+          try {
+            const pending = `${completionSignal}.new`;
+            writeFileSync(
+              pending,
+              JSON.stringify({
+                ordinal: observation.ordinal,
+                dispatched_epoch_ms: observation.dispatched_epoch_ms,
+              }),
+              { mode: 0o600, flag: 'wx' },
+            );
+            renameSync(pending, completionSignal);
+          } catch {
+            observation.fault = 'signal_unavailable';
+            upstream.destroy();
+          }
+        });
+      }
       upstream.on('timeout', () => upstream.destroy());
       upstream.on('error', () => {
         body.fill(0);

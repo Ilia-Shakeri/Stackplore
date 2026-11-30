@@ -19,9 +19,13 @@ generation. Acceptance requires exactly one completed generation overlapping the
 busy batch, no generation overlapping idle, exact source, all160 reads, no missing
 samples and at most10% p95 regression. The ratio is recomputed from observations.
 This compares an enabled but idle profile with one admitted real generation on
-the same application/worker. **It does not satisfy feature-off/on deployment
-comparison**, all-profile load coverage, production capacity or repeated statistical
-performance acceptance. A threshold failure remains failed.
+the same application/worker. A separate disabled application on the same worker
+and CPU allocation now supplies the feature-off baseline. The disposable
+authenticated installation must expose no assistant history route and admit zero
+runs. The enabled busy batch must start after dispatch and finish before the
+same successful processor response ends. Both comparison ratios are required
+to meet the 10% ceiling. A threshold failure remains failed. These two measurements
+cover the pinned development profile and its reported runner only.
 
 ## Real read and interface soak
 
@@ -81,9 +85,26 @@ failure detail. The hosted setup now bounds and retries dependency downloads.
 Future fuzz receipts record a fixed failure category without test output. These
 changes do not convert either failed pass into a passing result.
 
+The next development run, [46425524567](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46425524567),
+recorded `EADDRINUSE` before its second pass could start the processor. Seed-only
+runner fixtures now request a kernel-selected loopback port and pass that
+address to readiness and the integration checks. Pinned processor identity and
+cleanup checks continue to apply.
+
 The Stage 9 job summary retains source-bound, bounded counters and outcome
 metadata after short-lived artifacts expire. Failed soaks can show partial
 progress. Detailed resource samples remain in the separate JSON artifact.
+
+The first source with a disjoint CPU allocation, `a198b61`, failed both
+[measurements](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46424373453)
+when authenticated parallel reads returned HTTP 401 in round six.
+[Load receipt](attempt-a198-load-read.json) and [soak receipt](attempt-a198-soak-read.json).
+The PostgreSQL activity update rejected an older request timestamp if a newer
+concurrent request had already updated the same session. The update now keeps
+the greater activity and idle expiry values while checking the session owner,
+active user revision, revocation and expiry in the same statement. The repository
+regression applies the updates in the failing order and checks that expiry or
+revocation still rejects. Actual hosted load and soak must pass on the correction.
 
 Source `fcbc20d` keeps a [failed load processor receipt](attempt-fcbc-load-processor.json):
 three-thread generation reaches the40-second Persian incident deadline on its

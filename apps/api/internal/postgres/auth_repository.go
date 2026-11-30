@@ -310,27 +310,26 @@ func (store *Store) TouchSession(ctx context.Context, touch auth.SessionTouch) e
 		return auth.ErrAuthRepositoryRejected
 	}
 	err := store.withinAuthTransaction(ctx, func(ctx context.Context, tx *transaction) error {
+		// Concurrent authenticated requests can finish in reverse timestamp order.
+		// Keep the newer activity while rechecking the same live session fences.
 		result, err := tx.transaction.Exec(ctx, `UPDATE sessions
-SET last_seen_at_us = $1, idle_expires_at_us = $2
+SET last_seen_at_us = GREATEST(last_seen_at_us, $1),
+    idle_expires_at_us = GREATEST(idle_expires_at_us, $2)
 WHERE id = $3 AND user_id = $4 AND user_auth_revision = $5 AND revoked_at_us IS NULL
-	  AND last_seen_at_us <= $6
-	  AND idle_expires_at_us > $7
-	  AND absolute_expires_at_us >= $8
+  AND created_at_us <= $1
+  AND idle_expires_at_us > $1
+  AND absolute_expires_at_us >= $2
   AND EXISTS (
       SELECT 1 FROM users
       WHERE users.id = sessions.user_id
         AND users.enabled = 1
         AND users.deleted_at_us IS NULL
-        AND users.auth_revision = $9
+        AND users.auth_revision = $5
   )`,
 			touch.LastSeenAt.UnixMicro(),
 			touch.IdleExpiresAt.UnixMicro(),
 			string(touch.SessionID),
 			string(touch.UserID),
-			touch.AuthRevision,
-			touch.LastSeenAt.UnixMicro(),
-			touch.LastSeenAt.UnixMicro(),
-			touch.IdleExpiresAt.UnixMicro(),
 			touch.AuthRevision,
 		)
 		if err != nil {

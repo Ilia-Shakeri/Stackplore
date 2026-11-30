@@ -23,3 +23,21 @@ test('metadata observer refuses workstation, untrusted runner and noncanonical s
     );
   }
 });
+
+test('private completion signal is limited to the Stage 9 hosted workload', async () => {
+  const environment = {
+    GITHUB_ACTIONS: 'true',
+    RUNNER_ENVIRONMENT: 'github-hosted',
+    GITHUB_SHA: 'a'.repeat(40),
+    GITHUB_WORKFLOW: 'stage9-workload',
+    SP_STAGE9_WORKLOAD: 'true',
+  };
+  await assert.rejects(
+    startHostedProcessorObserver({ ...environment, SP_STAGE9_WORKLOAD: undefined }, '/absolute'),
+    /observer_signal_scope/u,
+  );
+  await assert.rejects(
+    startHostedProcessorObserver(environment, 'relative'),
+    /observer_signal_scope/u,
+  );
+});

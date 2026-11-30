@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateWorkload, validateSoak } from './stage9-workload.mjs';
+import { validateFeatureLoad, validateWorkload, validateSoak } from './stage9-workload.mjs';
 import { processResources, validateResourceSamples } from './stage9-resources.mjs';
 import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
 
@@ -87,6 +87,81 @@ test('unproven overlap, source, counts, cleanup and truncated samples reject', (
     const value = fixture();
     change(value);
     assert.throws(() => validateWorkload(value.load, value.inference, source), /stage9_workload/u);
+  }
+});
+
+function featureFixture() {
+  const { load, inference } = fixture();
+  const baseline = {
+    source_revision: source,
+    status: 'collected',
+    feature_enabled: false,
+    authenticated: true,
+    history_status: 404,
+    sample: sample(90000, 20),
+  };
+  load.busy.completion_ordinal = 2;
+  load.busy.reads_finished_epoch_ms = 115800;
+  Object.assign(inference.calls[0], {
+    ordinal: 2,
+    started_epoch_ms: 109000,
+    dispatched_epoch_ms: 109999,
+    finished_epoch_ms: 129000,
+    http_status: 200,
+  });
+  return { baseline, load, inference };
+}
+
+test('feature-off and full generation overlap are required for the same-worker comparison', () => {
+  const { baseline, load, inference } = featureFixture();
+  assert.deepEqual(validateFeatureLoad(baseline, load, inference, source), {
+    status: 'passed',
+    source_revision: source,
+    feature_off_p95_ms: 20,
+    feature_on_p95_ms: 22,
+    p95_ratio: 1.1,
+    maximum_p95_ratio: 1.1,
+    full_generation_overlap: true,
+    requests: 160,
+    release_accepted: false,
+  });
+  baseline.sample.latency_p95_ms = 19;
+  assert.equal(validateFeatureLoad(baseline, load, inference, source).status, 'failed');
+});
+
+test('feature comparison rejects an invalid baseline or partial upstream overlap', () => {
+  for (const change of [
+    ({ baseline }) => {
+      baseline.feature_enabled = true;
+    },
+    ({ baseline }) => {
+      baseline.authenticated = false;
+    },
+    ({ baseline }) => {
+      baseline.history_status = 200;
+    },
+    ({ baseline }) => {
+      baseline.source_revision = 'b'.repeat(40);
+    },
+    ({ baseline }) => {
+      baseline.sample.requests = 79;
+    },
+    ({ load }) => {
+      load.busy.completion_ordinal = 3;
+    },
+    ({ inference }) => {
+      inference.calls[0].dispatched_epoch_ms = 110001;
+    },
+    ({ inference }) => {
+      inference.calls[0].finished_epoch_ms = 115799;
+    },
+  ]) {
+    const value = featureFixture();
+    change(value);
+    assert.throws(
+      () => validateFeatureLoad(value.baseline, value.load, value.inference, source),
+      /stage9_workload/u,
+    );
   }
 });
 const soakFixture = () => ({

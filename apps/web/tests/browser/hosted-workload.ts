@@ -1,5 +1,5 @@
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 import { expect, type Page, type Request } from '@playwright/test';
 
 const paths = [
@@ -53,6 +53,7 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
   assertHostedWorkload();
   const durations: number[] = [];
   const started = Date.now();
+  let readsFinished = started;
   for (let round = 0; round < 10; round++) {
     const roundStarted = Date.now();
     await Promise.all(
@@ -92,7 +93,9 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
           );
           throw new Error('Hosted workload envelope invalid');
         }
-        durations.push(Date.now() - before);
+        const finished = Date.now();
+        durations.push(finished - before);
+        readsFinished = Math.max(readsFinished, finished);
       }),
     );
     await pause(Math.max(0, 600 - (Date.now() - roundStarted)));
@@ -101,6 +104,7 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
   return {
     started_epoch_ms: started,
     finished_epoch_ms: Date.now(),
+    reads_finished_epoch_ms: readsFinished,
     requests: durations.length,
     parallel: 8,
     rounds: 10,
@@ -110,13 +114,71 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
   };
 }
 
-export function workloadReceipt(name: 'load' | 'soak', value: object) {
+export function workloadReceipt(name: 'load' | 'soak' | 'feature-off', value: object) {
   assertHostedWorkload();
   writeFileSync(
     resolve(`../../.tmp/hosted-${name}.json`),
     `${JSON.stringify({ source_revision: process.env.GITHUB_SHA, ...value })}\n`,
     { mode: 0o600 },
   );
+}
+
+export function readHostedCompletionSignal() {
+  assertHostedWorkload();
+  const path = process.env.SP_STAGE9_COMPLETION_SIGNAL;
+  if (!path || !isAbsolute(path)) throw new Error('Hosted completion signal required');
+  const stat = statSync(path);
+  if (!stat.isFile() || stat.size > 256) throw new Error('Hosted completion signal invalid');
+  const signal = JSON.parse(readFileSync(path, 'utf8')) as {
+    ordinal?: unknown;
+    dispatched_epoch_ms?: unknown;
+  };
+  const { ordinal, dispatched_epoch_ms: dispatched } = signal;
+  if (
+    typeof ordinal !== 'number' ||
+    !Number.isSafeInteger(ordinal) ||
+    ordinal < 1 ||
+    ordinal > 8 ||
+    typeof dispatched !== 'number' ||
+    !Number.isSafeInteger(dispatched) ||
+    dispatched < 1
+  )
+    throw new Error('Hosted completion signal invalid');
+  return { ordinal, dispatched };
+}
+
+export async function measureDuringHostedCompletion(
+  page: Page,
+  queries: Map<string, string>,
+  previousOrdinal: number,
+  sentAt: number,
+) {
+  await expect
+    .poll(() => readHostedCompletionSignal().ordinal, { timeout: 20_000 })
+    .toBe(previousOrdinal + 1);
+  const signal = readHostedCompletionSignal();
+  if (signal.ordinal !== previousOrdinal + 1 || signal.dispatched < sentAt)
+    throw new Error('Hosted completion signal changed');
+  return { ...(await measureReads(page, queries)), completion_ordinal: signal.ordinal };
+}
+
+export async function realFeatureOffBaseline(page: Page) {
+  assertHostedWorkload();
+  const session = await page.request.get('/api/v1/auth/session', { timeout: 5000 });
+  const authenticated = session.status() === 200;
+  await session.dispose();
+  const history = await page.request.get('/api/v1/assistant/history', { timeout: 5000 });
+  const historyStatus = history.status();
+  await history.dispose();
+  if (!authenticated || historyStatus !== 404) throw new Error('Hosted feature-off proof failed');
+  const queries = await prepareWorkload(page);
+  workloadReceipt('feature-off', {
+    status: 'collected',
+    feature_enabled: false,
+    authenticated,
+    history_status: historyStatus,
+    sample: await measureReads(page, queries),
+  });
 }
 
 export async function realApplicationSoak(page: Page, label: (key: string) => string) {

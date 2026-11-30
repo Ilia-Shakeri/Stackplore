@@ -21,7 +21,10 @@ if (
 
 const root = resolve(import.meta.dirname, '..');
 const assistantProfile = hostedAssistantProfile(process.env);
-const realAssistant = assistantProfile.STACKPLORE_ASSISTANT_ENABLED === 'true';
+const profileEnabled = assistantProfile.STACKPLORE_ASSISTANT_ENABLED === 'true';
+const featureComparison =
+  process.env.SP_STAGE9_WORKLOAD === 'true' && process.env.SP_STAGE9_SOAK !== 'true';
+if (featureComparison && !profileEnabled) throw new Error('Hosted comparison profile required');
 const admin = new globalThis.URL(process.env.SP_BROWSER_ADMIN_URL ?? '');
 if (admin.protocol !== 'postgresql:' || !['127.0.0.1', 'localhost'].includes(admin.hostname))
   throw new Error('Browser gate requires an explicit disposable loopback PostgreSQL administrator');
@@ -100,7 +103,8 @@ function workloadDatabase(databaseName) {
     'waiting_connections', (SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND state='active' AND wait_event IS NOT NULL),
     'queued_runs', (SELECT count(*) FROM assistant_runs WHERE state='queued'),
     'active_runs', (SELECT count(*) FROM assistant_runs WHERE state NOT IN ('completed','failed','cancelled','expired','interrupted','uncertain')),
-    'uncertain_runs', (SELECT count(*) FROM assistant_runs WHERE usage_unknown)
+    'uncertain_runs', (SELECT count(*) FROM assistant_runs WHERE usage_unknown),
+    'total_runs', (SELECT count(*) FROM assistant_runs)
   )`;
   const result = spawnSync(
     'psql',
@@ -140,8 +144,11 @@ if (
 )
   throw new Error('Browser gate mode is invalid');
 let exitCode = 0;
-for (const mode of requestedModes) {
+const modes = featureComparison ? ['normal-en-off', ...requestedModes] : requestedModes;
+for (const mode of modes) {
   const guest = mode === 'guest';
+  const featureOff = mode === 'normal-en-off';
+  const realAssistant = profileEnabled && !featureOff;
   const locale = mode === 'normal-fa' ? 'fa' : 'en';
   const ownedDatabase = `stackplore_browser_${runID}_${mode.replace('-', '_')}`;
   const database = new globalThis.URL(admin);
@@ -151,6 +158,8 @@ for (const mode of requestedModes) {
   const origin = `http://127.0.0.1:${port}`;
   const workerOverride = resolve(work, 'public-worker-update.js');
   const proof = guest ? '' : randomBytes(32).toString('base64url');
+  const completionSignal =
+    featureComparison && mode === 'normal-en' ? resolve(work, 'completion-signal.json') : undefined;
   let server;
   let proxy;
   let observer;
@@ -162,7 +171,7 @@ for (const mode of requestedModes) {
   let resourceError = false;
   const resourceSamples = [];
   try {
-    if (realAssistant) observer = await startHostedProcessorObserver(process.env);
+    if (realAssistant) observer = await startHostedProcessorObserver(process.env, completionSignal);
     sql(`CREATE DATABASE ${ownedDatabase}`);
     created = true;
     if (guest) {
@@ -223,7 +232,7 @@ for (const mode of requestedModes) {
         STACKPLORE_PUBLIC_ORIGIN: origin,
         STACKPLORE_DATABASE_URL: database.toString(),
         STACKPLORE_DATA_DIRECTORY: resolve(work, `${mode}-runtime`),
-        ...assistantProfile,
+        ...(featureOff ? { STACKPLORE_ASSISTANT_ENABLED: 'false' } : assistantProfile),
         ...(observer === undefined ? {} : { STACKPLORE_ASSISTANT_ORIGIN: observer.origin }),
         ...(guest
           ? {
@@ -273,6 +282,8 @@ for (const mode of requestedModes) {
         await readFile(`/proc/${server.pid}/status`, 'utf8'),
         process.env.SP_STAGE9_APPLICATION_CPUSET,
       );
+    }
+    if (process.env.SP_STAGE9_WORKLOAD === 'true' && mode === 'normal-en') {
       const processorPID = Number(process.env.SP_STAGE9_PROCESSOR_PID);
       const started = Date.now();
       const sample = async () => {
@@ -312,6 +323,8 @@ for (const mode of requestedModes) {
         ...(realAssistant ? { SP_BROWSER_REAL_ASSISTANT: 'true' } : {}),
         ...(process.env.SP_STAGE9_WORKLOAD === 'true' ? { SP_STAGE9_WORKLOAD: 'true' } : {}),
         ...(process.env.SP_STAGE9_SOAK === 'true' ? { SP_STAGE9_SOAK: 'true' } : {}),
+        ...(featureOff ? { SP_STAGE9_FEATURE_OFF: 'true' } : {}),
+        ...(completionSignal ? { SP_STAGE9_COMPLETION_SIGNAL: completionSignal } : {}),
         ...(guest ? { SP_BROWSER_WORKER_OVERRIDE: workerOverride } : {}),
         ...(guest ? {} : { SP_BROWSER_BOOTSTRAP_PROOF: proof }),
       },
@@ -322,6 +335,10 @@ for (const mode of requestedModes) {
       test.on('error', () => done(1));
     });
     if (result !== 0) exitCode = 1;
+    if (featureOff) {
+      const baseline = workloadDatabase(ownedDatabase);
+      if (baseline.total_runs !== 0) throw new Error('Hosted feature-off baseline admitted work');
+    }
   } catch (error) {
     failure = error;
   } finally {

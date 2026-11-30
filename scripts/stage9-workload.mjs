@@ -1,3 +1,20 @@
+function assertReadSample(sample) {
+  if (
+    sample?.requests !== 80 ||
+    sample.parallel !== 8 ||
+    sample.rounds !== 10 ||
+    sample.spacing_ms !== 600 ||
+    !Number.isSafeInteger(sample.started_epoch_ms) ||
+    !Number.isSafeInteger(sample.finished_epoch_ms) ||
+    sample.finished_epoch_ms - sample.started_epoch_ms < 6000 ||
+    sample.finished_epoch_ms - sample.started_epoch_ms > 120000 ||
+    !Number.isInteger(sample.latency_p95_ms) ||
+    sample.latency_p95_ms < 1 ||
+    sample.latency_p95_ms > 10000
+  )
+    throw new Error('stage9_workload.sample');
+}
+
 export function validateWorkload(load, inference, source) {
   if (
     load?.source_revision !== source ||
@@ -7,22 +24,8 @@ export function validateWorkload(load, inference, source) {
     inference.stopped !== true
   )
     throw new Error('stage9_workload.receipt');
-  for (const sample of [load.idle, load.busy]) {
-    if (
-      sample?.requests !== 80 ||
-      sample.parallel !== 8 ||
-      sample.rounds !== 10 ||
-      sample.spacing_ms !== 600 ||
-      !Number.isSafeInteger(sample.started_epoch_ms) ||
-      !Number.isSafeInteger(sample.finished_epoch_ms) ||
-      sample.finished_epoch_ms - sample.started_epoch_ms < 6000 ||
-      sample.finished_epoch_ms - sample.started_epoch_ms > 120000 ||
-      !Number.isInteger(sample.latency_p95_ms) ||
-      sample.latency_p95_ms < 1 ||
-      sample.latency_p95_ms > 10000
-    )
-      throw new Error('stage9_workload.sample');
-  }
+  assertReadSample(load.idle);
+  assertReadSample(load.busy);
   if (load.idle.finished_epoch_ms > load.busy.started_epoch_ms || !Array.isArray(inference.calls))
     throw new Error('stage9_workload.order');
   const overlapping = inference.calls.filter(
@@ -52,6 +55,63 @@ export function validateWorkload(load, inference, source) {
     maximum_p95_ratio: 1.1,
     idle_p95_ms: load.idle.latency_p95_ms,
     busy_p95_ms: load.busy.latency_p95_ms,
+    release_accepted: false,
+  };
+}
+
+export function validateFeatureLoad(baseline, load, inference, source) {
+  const diagnostic = validateWorkload(load, inference, source);
+  if (
+    baseline?.source_revision !== source ||
+    baseline.status !== 'collected' ||
+    baseline.feature_enabled !== false ||
+    baseline.authenticated !== true ||
+    baseline.history_status !== 404
+  )
+    throw new Error('stage9_workload.disabled_baseline');
+  const off = baseline.sample;
+  const on = load.busy;
+  assertReadSample(off);
+  if (off.finished_epoch_ms > load.idle.started_epoch_ms)
+    throw new Error('stage9_workload.feature_order');
+
+  if (
+    !Number.isSafeInteger(on.completion_ordinal) ||
+    on.completion_ordinal < 1 ||
+    on.completion_ordinal > 8 ||
+    !Number.isSafeInteger(on.reads_finished_epoch_ms) ||
+    on.reads_finished_epoch_ms <= on.started_epoch_ms ||
+    on.reads_finished_epoch_ms > on.finished_epoch_ms
+  )
+    throw new Error('stage9_workload.full_overlap');
+
+  const calls = inference.calls.filter((call) => call.ordinal === on.completion_ordinal);
+  const [call] = calls;
+  if (
+    calls.length !== 1 ||
+    call?.complete !== true ||
+    call.fault !== 'none' ||
+    call.input_match !== true ||
+    call.http_status !== 200 ||
+    !Number.isSafeInteger(call.started_epoch_ms) ||
+    !Number.isSafeInteger(call.dispatched_epoch_ms) ||
+    !Number.isSafeInteger(call.finished_epoch_ms) ||
+    call.dispatched_epoch_ms < call.started_epoch_ms ||
+    call.dispatched_epoch_ms > on.started_epoch_ms ||
+    call.finished_epoch_ms < on.reads_finished_epoch_ms
+  )
+    throw new Error('stage9_workload.full_overlap');
+
+  const ratio = on.latency_p95_ms / off.latency_p95_ms;
+  return {
+    status: ratio <= diagnostic.maximum_p95_ratio ? 'passed' : 'failed',
+    source_revision: source,
+    feature_off_p95_ms: off.latency_p95_ms,
+    feature_on_p95_ms: on.latency_p95_ms,
+    p95_ratio: ratio,
+    maximum_p95_ratio: diagnostic.maximum_p95_ratio,
+    full_generation_overlap: true,
+    requests: 160,
     release_accepted: false,
   };
 }

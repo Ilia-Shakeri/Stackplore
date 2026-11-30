@@ -7,7 +7,7 @@ import { runbookAdminJourney, runbookViewerJourney } from './runbook-journey';
 import { assistantJourney } from './assistant-journey';
 import { assistantLiveJourney } from './assistant-live-journey';
 import { assistantGuidanceJourney } from './assistant-guidance-journey';
-import { realApplicationSoak } from './hosted-workload';
+import { realApplicationSoak, realFeatureOffBaseline } from './hosted-workload';
 
 const locale = process.env.SP_BROWSER_LOCALE === 'fa' ? 'fa' : 'en';
 const text = Object.assign(
@@ -247,6 +247,11 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
         .locator('tbody tr')
         .first(),
     ).toBeVisible();
+    if (process.env.SP_STAGE9_FEATURE_OFF === 'true') {
+      await realFeatureOffBaseline(page);
+      await logout(page);
+      return;
+    }
     if (process.env.SP_BROWSER_REAL_ASSISTANT === 'true') {
       // Four independent runs retain their existing per-run deadlines.
       test.setTimeout(480_000);

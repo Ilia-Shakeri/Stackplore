@@ -30,12 +30,20 @@ export function workloadSummary({ mode, source, conclusion, report, partial }) {
   if (mode === 'load') {
     const candidate = exactReport?.workload;
     const load = candidate?.source_revision === source ? candidate : undefined;
+    const comparison = exactReport?.feature_comparison;
+    const exactComparison = comparison?.source_revision === source ? comparison : undefined;
     const overlap = load?.actual_generation_overlap === true;
     rows.push(
       ['Idle p95', numeric(load?.idle_p95_ms, ' ms', 10_000)],
       ['Busy p95', numeric(load?.busy_p95_ms, ' ms', 10_000)],
       ['Completed reads', numeric(load?.requests, ' / 160', 160)],
       ['Generation overlap', overlap ? 'verified' : 'unavailable'],
+      ['Feature off p95', numeric(exactComparison?.feature_off_p95_ms, ' ms', 10_000)],
+      ['Feature on p95', numeric(exactComparison?.feature_on_p95_ms, ' ms', 10_000)],
+      [
+        'Full overlap',
+        exactComparison?.full_generation_overlap === true ? 'verified' : 'unavailable',
+      ],
     );
   } else {
     const verified = exactReport?.soak?.source_revision === source ? exactReport.soak : undefined;

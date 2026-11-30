@@ -119,6 +119,7 @@ jobs:
           path: |
             .tmp/hosted-processor.json
             .tmp/hosted-load.json
+            .tmp/hosted-feature-off.json
             .tmp/hosted-soak.json
             .tmp/hosted-resources.json
             .tmp/hosted-read-failure.json

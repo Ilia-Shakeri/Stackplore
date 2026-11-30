@@ -20,7 +20,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { summarizeSeedEvaluation, seedEvaluationOutputTokens } from './seed-evaluation.mjs';
 import { checkCorpus } from './check-v2-corpus.mjs';
-import { validateWorkload, validateSoak } from './stage9-workload.mjs';
+import { validateFeatureLoad, validateSoak, validateWorkload } from './stage9-workload.mjs';
 import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
 
 const archiveHash = 'ef0db60597825a63534a536bd60d3c290cf82631b2a48461278dc2c9eb436c25';
@@ -297,6 +297,7 @@ async function main() {
   };
   let child;
   let exited;
+  let processorPort = '58102';
   const run = (command, args, options = {}) => {
     const result = spawnSync(command, args, {
       cwd: root,
@@ -383,7 +384,7 @@ async function main() {
     if (hash.digest('hex') !== digest) throw new Error('hosted_processor.asset_digest');
   };
   const getJSON = async (path) => {
-    const response = await globalThis.fetch(`http://127.0.0.1:58102${path}`, {
+    const response = await globalThis.fetch(`http://127.0.0.1:${processorPort}${path}`, {
       redirect: 'error',
       signal: globalThis.AbortSignal.timeout(1000),
     });
@@ -453,10 +454,17 @@ async function main() {
     const executable = executables[0];
     await chmod(executable, 0o700);
     report.phase = 'port_reservation';
-    await new Promise((accept, reject) => {
+    processorPort = await new Promise((accept, reject) => {
       const reservation = createServer();
       reservation.once('error', reject);
-      reservation.listen(58102, '127.0.0.1', () => reservation.close(accept));
+      const port = seedEvaluation === 'true' ? 0 : Number(processorPort);
+      reservation.listen(port, '127.0.0.1', () => {
+        const assigned = String(reservation.address().port);
+        reservation.close((error) => {
+          if (error) reject(error);
+          else accept(assigned);
+        });
+      });
     });
     report.phase = 'start';
     if (workload === 'true') {
@@ -501,9 +509,9 @@ async function main() {
         '--host',
         '127.0.0.1',
         '--port',
-        '58102',
+        processorPort,
         '--cors-origins',
-        'http://127.0.0.1:58102',
+        `http://127.0.0.1:${processorPort}`,
         '--parallel',
         '1',
         '--ctx-size',
@@ -595,7 +603,7 @@ async function main() {
     const environment = {
       ...process.env,
       STACKPLORE_TEST_LOCAL_INFERENCE: 'true',
-      STACKPLORE_TEST_INFERENCE_ORIGIN: 'http://127.0.0.1:58102',
+      STACKPLORE_TEST_INFERENCE_ORIGIN: `http://127.0.0.1:${processorPort}`,
       STACKPLORE_TEST_INFERENCE_ALIAS: `sha256-${modelHash}`,
       STACKPLORE_TEST_INFERENCE_BUILD: build,
       STACKPLORE_TEST_INFERENCE_TEMPLATE_SHA256: templateHash,
@@ -872,10 +880,19 @@ async function main() {
           samples: resources.samples,
           last_elapsed_ms: resources.last_elapsed_ms,
         };
-        if (process.env.SP_STAGE9_SOAK === 'true')
+        if (process.env.SP_STAGE9_SOAK === 'true') {
           report.soak = validateSoak(await metadata('hosted-soak.json'), process.env.GITHUB_SHA);
-        if (process.env.SP_STAGE9_SOAK !== 'true' && report.workload.status !== 'passed')
-          throw new Error('hosted_processor.workload_regression');
+        } else {
+          const baseline = await metadata('hosted-feature-off.json');
+          report.feature_comparison = validateFeatureLoad(
+            baseline,
+            load,
+            observed,
+            process.env.GITHUB_SHA,
+          );
+          if (report.workload.status !== 'passed' || report.feature_comparison.status !== 'passed')
+            throw new Error('hosted_processor.workload_regression');
+        }
       }
       await measure();
     }

@@ -3,7 +3,13 @@ import { resolve } from 'node:path';
 import { expect, type Page, type Request, type Response } from '@playwright/test';
 import { parseAssistantRunResponse } from '@stackplore/api-client';
 import { waitForLiveAssistant } from './assistant-live-state';
-import { measureReads, prepareWorkload, workloadReceipt } from './hosted-workload';
+import {
+  measureDuringHostedCompletion,
+  measureReads,
+  prepareWorkload,
+  readHostedCompletionSignal,
+  workloadReceipt,
+} from './hosted-workload';
 
 // No routes are intercepted. Replies pass through the production application.
 export async function assistantLiveJourney(
@@ -111,12 +117,19 @@ export async function assistantLiveJourney(
     await expect(
       panel.getByRole('button', { name: label('assistant.send'), exact: true }),
     ).toBeFocused();
+    const previousCompletion =
+      loadQueries && process.env.SP_STAGE9_COMPLETION_SIGNAL ? readHostedCompletionSignal() : null;
+    const sentAt = Date.now();
     await page.keyboard.press('Enter');
     // Avoid locator-error DOM dumps containing a generated reply.
     try {
       const [reconnections, busyReads] = await Promise.all([
         waitForLiveAssistant(page, label('assistant.listen')),
-        loadQueries === undefined ? undefined : measureReads(page, loadQueries),
+        loadQueries === undefined
+          ? undefined
+          : previousCompletion === null
+            ? measureReads(page, loadQueries)
+            : measureDuringHostedCompletion(page, loadQueries, previousCompletion.ordinal, sentAt),
       ]);
       metadata.status_reconnections = reconnections;
       if (idleReads !== undefined && busyReads !== undefined) {

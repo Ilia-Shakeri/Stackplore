@@ -4,6 +4,10 @@
 
 ### Hosted workload and real read/interface soak candidate
 
+- Keep authenticated parallel reads working when a newer request updates
+  session activity first. Keep the latest timestamps and enforce expiry and
+  revocation in the same database write.
+
 - Patch pinned database-image Kerberos and XSLT libraries after the current
   strict scan reports19 high-severity findings; preserve PostgreSQL17.11 and
   strict scan rejection, and test against downgrading the fixed package versions.
@@ -16,8 +20,12 @@
 - Retain failed shared-CPU load attempts; add an explicit checked CPU allocation
   for the hosted deployment and losslessly share identical evidence metadata to
   reduce redundant prefill. Actual new load/soak results remain required.
+- Compare a disabled installation with the enabled installation during one
+  complete generation. Preserve the separate enabled idle/busy measurement.
+- Rehearse the published 1.0.3 Linux archive upgrade and rollback on disposable
+  PostgreSQL. Record strict measurement outcomes in hosted job summaries.
 - Retain the full bilingual real application gate. No product limits or permissions
-  change. Feature-off/on, active-generation/restart soak, independent quality and
+  change. Active-generation/restart soak, independent quality and
   pilot acceptance remain separate and unaccepted until owning receipts exist.
 
 ## [2.0.0-alpha.8.2] - 2026-11-10

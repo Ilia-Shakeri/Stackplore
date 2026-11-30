@@ -35,9 +35,13 @@ sampled every30 seconds. Counts, limits and open gates are specified in the
 
 The [original read/interface soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590176093)
 passed at `48266ca`. Its load job failed. A changed CPU allocation and wire
-encoding require new source-bound measurements. Feature-off/on comparison,
-active generation with cancellation, reconnection and restart, semantic quality
-and a pilot remain open.
+encoding require new source-bound measurements. The expanded load job checks
+authenticated feature-off reads and zero admitted runs, then runs the enabled
+workload on the same runner and CPU allocation. All enabled busy reads must
+finish during the same successful processor request. The comparison and the
+enabled idle/busy diagnostic both retain the 10% p95 ceiling. Active generation
+with cancellation, reconnection and restart, semantic quality and a pilot
+still require evidence.
 
 ## Native upgrade and rollback rehearsal
 

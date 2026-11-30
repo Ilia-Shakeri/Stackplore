@@ -17,6 +17,47 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
+func TestAuthRepositoryActivityTouchKeepsNewerConcurrentSession(t *testing.T) {
+	store := openAuthRepositoryTestStore(t)
+	ctx := context.Background()
+	issued := authRepositoryTestTime()
+	user := authRepositoryTestUser("usr_touch_order", "touchorder", auth.RoleAdministrator, issued)
+	session := authRepositoryTestSession(t, store, user, "sess_touch_order", "touchorder", issued)
+	seedAuthRepositoryUsers(t, store, []auth.User{user}, []auth.Session{session})
+	touch := func(at time.Time, revision int64) error {
+		return store.TouchSession(ctx, auth.SessionTouch{
+			SessionID: session.ID, UserID: user.ID, AuthRevision: revision,
+			LastSeenAt: at, IdleExpiresAt: at.Add(auth.SessionIdleLifetime),
+		})
+	}
+	newer := issued.Add(2 * time.Minute)
+	older := newer.Add(-time.Millisecond)
+	// Both requests started with the same session snapshot. The later timestamp
+	// reaches PostgreSQL first and must not invalidate the earlier request.
+	if err := touch(newer, user.AuthRevision); err != nil {
+		t.Fatal("newer touch failed", err)
+	}
+	if err := touch(older, user.AuthRevision); err != nil {
+		t.Fatal("older in-flight touch rejected", err)
+	}
+	got, err := store.ResolveSession(ctx, session.TokenDigest, session.TokenDigestKeyID)
+	if err != nil || !got.Session.LastSeenAt.Equal(newer) || !got.Session.IdleExpiresAt.Equal(newer.Add(auth.SessionIdleLifetime)) {
+		t.Fatal("older activity rolled the session back", err)
+	}
+	if err := touch(older, user.AuthRevision+1); !errors.Is(err, auth.ErrAuthRepositoryRejected) {
+		t.Fatal("wrong auth revision accepted", err)
+	}
+	if err := touch(got.Session.IdleExpiresAt, user.AuthRevision); !errors.Is(err, auth.ErrAuthRepositoryRejected) {
+		t.Fatal("expired session extended", err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE sessions SET revoked_at_us=$1, revoke_reason_code='auth.logout' WHERE id=$2`, newer.UnixMicro(), string(session.ID)); err != nil {
+		t.Fatal("set fixture revocation", err)
+	}
+	if err := touch(older, user.AuthRevision); !errors.Is(err, auth.ErrAuthRepositoryRejected) {
+		t.Fatal("revoked session accepted an old touch", err)
+	}
+}
+
 func TestAuthRepositoryInitialSetupRaceCommitsOneCompleteState(t *testing.T) {
 	store := openAuthRepositoryTestStore(t)
 	ctx := context.Background()
