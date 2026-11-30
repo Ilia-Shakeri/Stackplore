@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "source_revision": "4f35d09da4a16f6d9da5b5407fc9f1b6af2228f4",
+  "run_id": 46488278149,
+  "job_id": 142113554318,
+  "status": "passed",
+  "scope": "Real application, PostgreSQL and pinned processor alive; read workload and UI clear/reopen cycles, not process restart or active generation soak",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "host_memory_bytes": 16464277504
+  },
+  "cpu_allocation": {
+    "processor": "0,1,2",
+    "application_database_browser": "3",
+    "shared": null
+  },
+  "duration_ms": 3600020,
+  "completed_cycles": 100,
+  "successful_reads": 8000,
+  "health_checks": 200,
+  "cleared_views": 100,
+  "max_read_p95_ms": 152,
+  "resources": {
+    "status": "passed",
+    "samples": 126,
+    "last_elapsed_ms": 3750252
+  },
+  "final_database": {
+    "waiting_connections": 0,
+    "queued_runs": 0,
+    "active_runs": 0,
+    "uncertain_runs": 0,
+    "total_runs": 6
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

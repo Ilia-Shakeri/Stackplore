@@ -49,6 +49,12 @@ completed all 160 comparison reads with full generation overlap on the
 four-CPU Intel Xeon 8573C runner. Feature-off/on p95 was 37/188 ms, outside
 the 10% ceiling. Its [receipt](load-4f-summary.json) preserves the failed
 capacity result separately from the container outage proof.
+The [independent soak job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46488278149/job/142113554318)
+passed at the same `4f35d09` source. It measured 3,600,020 ms, completing
+100 read/interface cycles, 8,000 scoped reads, 200 health checks and 126
+resource samples within limits. Final database waits, queued, active and
+uncertain runs were zero. [Soak receipt](read-soak-4f-summary.json).
+
 The [exact-tag load run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46497285395)
 at `6014a27` also completed all 160 reads with full overlap. Its off/on
 p95 was 32/57 ms (78.125% regression) on four CPUs. The acceptance
