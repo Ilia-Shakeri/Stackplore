@@ -44,6 +44,13 @@ feature-off/on. The enabled idle/busy ratio remains visible for diagnosis. Activ
 with cancellation, reconnection and restart, semantic quality and a pilot
 still require evidence.
 
+At `9533bba`, the two-core processor limit hit the Persian evidence deadline
+on two different hosts before the load could start. The next load rehearsal
+uses three processor CPUs and two application CPUs with one shared logical
+CPU. Both timed modes use the same application affinity. Soak uses three
+processor CPUs and one separate application CPU. The phase, CPU allocation,
+failure and attempt are retained separately in the hosted receipts.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

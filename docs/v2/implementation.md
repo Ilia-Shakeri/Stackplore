@@ -1,11 +1,11 @@
 # Version 2 implementation ledger
 
-> Candidate **2.0.0-alpha.8.3**, schema22, adds same-worker load comparison
-> against a disabled installation and a separate one-hour read/interface soak.
-> The earlier soak passed at `48266ca`. Both measurements at `a198b61` failed
-> on concurrent session renewal. The correction and the published-archive
-> recovery rehearsal await their hosted results. Independent quality, actual
-> cancel/reconnect/restart and pilot acceptance remain open.
+> Checkpoint **2.0.0-alpha.8.3**, schema 22, fixes concurrent session renewal at
+> `9533bba`. The eight source jobs and Linux amd64 release trial passed.
+> Native 1.0.3 upgrade and rollback passed for the branch-built archive.
+> The earlier one-hour read/interface soak passed at `48266ca`. The two
+> `9533bba` load attempts hit the Persian processor deadline before measurement.
+> Independent quality, actual cancel/reconnect/restart and pilot remain open.
 > [Candidate evidence](../evidence/2.0.0-alpha.8.3/README.md).
 > [Stable release acceptance](stable-release-checklist.md).
 

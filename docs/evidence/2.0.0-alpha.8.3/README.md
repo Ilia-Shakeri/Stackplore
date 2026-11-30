@@ -1,8 +1,7 @@
 # Alpha8.3 — actual application workload and soak candidate
 
-Candidate version **2.0.0-alpha.8.3**, schema22. No acceptance result is recorded
-until exact-source GitHub Actions receipts exist. No test, build or service runs
-on the workstation. Runtime product defaults, limits and authority stay unchanged.
+Candidate version **2.0.0-alpha.8.3**, schema 22. This record links each result
+to its exact source and hosted run. Maintainer execution uses GitHub Actions.
 
 ## Load
 
@@ -18,9 +17,9 @@ The observer records safe wall-clock start and duration metadata for actual
 generation. Acceptance requires exactly one completed generation overlapping the
 busy batch, no generation overlapping idle, exact source, all160 reads, no missing
 samples and at most10% p95 regression. The ratio is recomputed from observations.
-This compares an enabled but idle profile with one admitted real generation on
-the same application/worker. A separate disabled application on the same worker
-and CPU allocation now supplies the feature-off baseline. The disposable
+The spare enabled-idle measurement uses the same application and worker.
+A disabled application on the same worker and CPU allocation supplies the
+feature-off baseline. The disposable
 authenticated installation must expose no assistant history route and admit zero
 runs. The enabled busy batch must start after dispatch and finish before the
 same successful processor response ends. Both installations run one full
@@ -141,6 +140,31 @@ were enforced. The roadmap's acceptance comparison is feature-off versus
 feature-on on the same runner. The diagnostic threshold outcome stays
 visible. An equal 80-read warm-up now precedes measurement in both
 installations. A new hosted run owns the revised comparison.
+
+At `9533bba`, the [first load attempt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432010427/attempts/1)
+and [retry](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432010427/attempts/2)
+both stopped before the browser benchmark. The Persian evidence probe hit
+the 40-second deadline on Intel Xeon (40.04 s) and AMD EPYC (40.05 s). The
+processor and owned database stopped in both attempts. The same-name runner
+artifacts were selected by upload ID: [first](attempt-953-processor.json)
+(`15386785301`) and [retry](attempt-953-processor-retry.json)
+(`15385627511`). Later workload artifacts include the attempt number.
+
+The next load experiment gives the processor three logical CPUs and gives
+the application, database and browser two, with one shared CPU. The
+processor keeps niceness 10; both off/on installations use the same two
+application CPUs. The dedicated soak keeps its disjoint three-plus-one
+allocation. The 40-second deadline, full bilingual checks and 10% comparison
+remain. The experiment requires a fresh hosted run.
+
+At the same `9533bba` source, the [signed package trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432016430)
+passed the package gates and the five native 1.0.3 upgrade and rollback
+checks, with owned cleanup. The [native rehearsal receipt](native-recovery-953.json)
+records the branch-built archive digest. The [public development evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432008573)
+completed 72/72 observations in three passes. Its [aggregate receipt](development-953-quality.json)
+records zero missing, rejected or uncertain-usage cases.
+All eight [source verification jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46432008588)
+passed, including the PostgreSQL session regression.
 
 At `0f76264`, all three public development passes and aggregation succeeded,
 with 72/72 structurally complete observations. That result is scoped to the

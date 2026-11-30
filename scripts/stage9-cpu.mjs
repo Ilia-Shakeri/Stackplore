@@ -17,13 +17,14 @@ function allowedCPUs(status) {
   return cpus;
 }
 
-export function workloadCPUSet(status, processorCount = 3) {
+export function workloadCPUSet(status, mode) {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
-  if (processorCount !== 2 && processorCount !== 3) throw new Error('stage9_cpu.processor_count');
+  if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
   return {
-    processor: cpus.slice(0, processorCount).join(','),
-    application_database_browser: cpus.slice(processorCount).join(','),
+    processor: cpus.slice(0, 3).join(','),
+    application_database_browser: cpus.slice(mode === 'load' ? 2 : 3).join(','),
+    shared: mode === 'load' ? String(cpus[2]) : null,
   };
 }
 

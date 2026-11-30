@@ -467,11 +467,10 @@ async function main() {
       });
     });
     report.phase = 'start';
-    const processorThreads = process.env.SP_STAGE9_SOAK === 'true' ? 3 : 2;
     if (workload === 'true') {
       report.cpu_allocation = workloadCPUSet(
         await readFile('/proc/self/status', 'utf8'),
-        processorThreads,
+        process.env.SP_STAGE9_MODE,
       );
       const runID = process.env.GITHUB_RUN_ID,
         attempt = process.env.GITHUB_RUN_ATTEMPT;
@@ -498,7 +497,7 @@ async function main() {
       )
         throw new Error('hosted_processor.database_cpu_budget');
     }
-    report.processor_threads = workload === 'true' ? processorThreads : 4;
+    report.processor_threads = workload === 'true' ? 3 : 4;
     report.processor_niceness = workload === 'true' ? 10 : 0;
     child = spawn(
       workload === 'true' ? 'taskset' : executable,
