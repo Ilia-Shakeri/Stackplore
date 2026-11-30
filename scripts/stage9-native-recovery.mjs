@@ -41,11 +41,30 @@ async function digest(path, maximum) {
 }
 
 function download(environment, name, path, maximum) {
-  command('curl', [
-    '--fail', '--silent', '--location', '--max-redirs', '4', '--proto', '=https',
-    '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '90',
-    '--max-filesize', String(maximum), '--output', path, `${oldRelease}/${name}`,
-  ], { env: environment, timeout: 95_000 });
+  command(
+    'curl',
+    [
+      '--fail',
+      '--silent',
+      '--location',
+      '--max-redirs',
+      '4',
+      '--proto',
+      '=https',
+      '--proto-redir',
+      '=https',
+      '--connect-timeout',
+      '10',
+      '--max-time',
+      '90',
+      '--max-filesize',
+      String(maximum),
+      '--output',
+      path,
+      `${oldRelease}/${name}`,
+    ],
+    { env: environment, timeout: 95_000 },
+  );
 }
 
 async function extractTools(environment, work, archive, version, includeStorage) {
@@ -56,9 +75,11 @@ async function extractTools(environment, work, archive, version, includeStorage)
     const listing = command('tar', ['-tvzf', archive, '--', member], { env: environment });
     requireState(listing.startsWith('-') && !listing.includes('\n'), 'archive_member');
   }
-  command('tar', [
-    '-xzf', archive, '-C', work, '--no-same-owner', '--no-same-permissions', '--', ...members,
-  ], { env: environment });
+  command(
+    'tar',
+    ['-xzf', archive, '-C', work, '--no-same-owner', '--no-same-permissions', '--', ...members],
+    { env: environment },
+  );
   for (const member of members) {
     const file = await lstat(join(work, member));
     requireState(file.isFile() && file.nlink === 1 && (file.mode & 0o111) !== 0, 'archive_tool');
@@ -88,11 +109,14 @@ function startServer(executable, work, environment, databaseURL, origin, proof) 
       STACKPLORE_DATABASE_URL: databaseURL.toString(),
       STACKPLORE_DATA_DIRECTORY: join(work, 'runtime'),
       STACKPLORE_HTTP_SHUTDOWN_TIMEOUT: '3s',
-      ...(proof ? {
-        STACKPLORE_SETUP_BOOTSTRAP_PROOF: proof,
-        STACKPLORE_SETUP_BOOTSTRAP_EXPIRES_AT: new Date(Date.now() + 300_000)
-          .toISOString().replace(/\.\d{3}Z$/u, 'Z'),
-      } : {}),
+      ...(proof
+        ? {
+            STACKPLORE_SETUP_BOOTSTRAP_PROOF: proof,
+            STACKPLORE_SETUP_BOOTSTRAP_EXPIRES_AT: new Date(Date.now() + 300_000)
+              .toISOString()
+              .replace(/\.\d{3}Z$/u, 'Z'),
+          }
+        : {}),
     },
     stdio: 'ignore',
   });
@@ -142,9 +166,11 @@ function browser(origin) {
         Accept: 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(proof ? { 'X-Stackplore-Preauth': proof } : {}),
-        ...(cookies.size ? {
-          Cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        } : {}),
+        ...(cookies.size
+          ? {
+              Cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+            }
+          : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
       redirect: 'error',
@@ -177,23 +203,53 @@ function browser(origin) {
 
 async function main() {
   requireState(
-    process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
-      process.env.GITHUB_WORKFLOW === 'release' && process.platform === 'linux' &&
-      process.arch === 'x64' && isAbsolute(process.env.RUNNER_TEMP ?? ''),
+    process.env.GITHUB_ACTIONS === 'true' &&
+      process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
+      process.env.GITHUB_WORKFLOW === 'release' &&
+      process.platform === 'linux' &&
+      process.arch === 'x64' &&
+      isAbsolute(process.env.RUNNER_TEMP ?? ''),
     'hosted_only',
   );
   const { GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt, GITHUB_SHA: revision } = process.env;
   const container = process.env.SP_RELEASE_POSTGRES_CONTAINER;
-  requireState(/^[0-9]+$/u.test(run ?? '') && /^[0-9]+$/u.test(attempt ?? '') &&
-    /^[a-f0-9]{40}$/u.test(revision ?? '') && /^[a-f0-9]{64}$/u.test(container ?? ''), 'identity');
+  requireState(
+    /^[0-9]+$/u.test(run ?? '') &&
+      /^[0-9]+$/u.test(attempt ?? '') &&
+      /^[a-f0-9]{40}$/u.test(revision ?? '') &&
+      /^[a-f0-9]{64}$/u.test(container ?? ''),
+    'identity',
+  );
   const admin = new globalThis.URL(process.env.SP_RELEASE_ADMIN_URL ?? '');
-  requireState(admin.protocol === 'postgresql:' && admin.hostname === '127.0.0.1' &&
-    admin.port === '5432' && admin.pathname === '/postgres' && admin.username === 'postgres' &&
-    /^[a-f0-9]{48}$/u.test(admin.password) && admin.search === '?sslmode=disable' && !admin.hash, 'database');
-  const environment = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'UTC' };
+  requireState(
+    admin.protocol === 'postgresql:' &&
+      admin.hostname === '127.0.0.1' &&
+      admin.port === '5432' &&
+      admin.pathname === '/postgres' &&
+      admin.username === 'postgres' &&
+      /^[a-f0-9]{48}$/u.test(admin.password) &&
+      admin.search === '?sslmode=disable' &&
+      !admin.hash,
+    'database',
+  );
+  const environment = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    LANG: 'C.UTF-8',
+    TZ: 'UTC',
+  };
   const docker = (args, options = {}) => command('docker', args, { env: environment, ...options });
-  const ownership = docker(['inspect', '--format', '{{.Name}} {{index .Config.Labels "stackplore.test-owner"}} {{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostIp}} {{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}', container]);
-  requireState(ownership === `/stackplore-release-postgres-${run}-${attempt} ${run}-${attempt}-release 127.0.0.1 5432`, 'fixture_owner');
+  const ownership = docker([
+    'inspect',
+    '--format',
+    '{{.Name}} {{index .Config.Labels "stackplore.test-owner"}} {{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostIp}} {{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}',
+    container,
+  ]);
+  requireState(
+    ownership ===
+      `/stackplore-release-postgres-${run}-${attempt} ${run}-${attempt}-release 127.0.0.1 5432`,
+    'fixture_owner',
+  );
 
   const root = resolve(import.meta.dirname, '..');
   const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
@@ -206,10 +262,23 @@ async function main() {
   const privateDir = `/tmp/${databasePrefix}`;
   const incoming = `${privateDir}/previous.dump`;
   const previousStorage = `${privateDir}/previous-storage`;
-  const sql = (database, statement) => docker([
-    'exec', '--user', 'postgres', container, 'psql', '--no-psqlrc', '--set', 'ON_ERROR_STOP=on',
-    '--tuples-only', '--no-align', '--dbname', database, '-c', statement,
-  ]);
+  const sql = (database, statement) =>
+    docker([
+      'exec',
+      '--user',
+      'postgres',
+      container,
+      'psql',
+      '--no-psqlrc',
+      '--set',
+      'ON_ERROR_STOP=on',
+      '--tuples-only',
+      '--no-align',
+      '--dbname',
+      database,
+      '-c',
+      statement,
+    ]);
   const databases = [];
   const database = (name) => {
     const db = `${databasePrefix}_${name}`;
@@ -219,15 +288,37 @@ async function main() {
     url.pathname = `/${db}`;
     return { db, url };
   };
-  const ledger = ({ db }) => sql(db, `SELECT version||':'||filename||':'||encode(checksum_sha256,'hex')||':'||applied_at FROM schema_migrations ORDER BY version`).split('\n');
-  const storage = (executable, { url }, ...args) => docker([
-    'exec', '--user', 'postgres', '--env', 'STACKPLORE_DATABASE_URL', container, executable, ...args,
-  ], { env: { ...environment, STACKPLORE_DATABASE_URL: url.toString() }, timeout: 120_000 });
+  const ledger = ({ db }) =>
+    sql(
+      db,
+      `SELECT version||':'||filename||':'||encode(checksum_sha256,'hex')||':'||applied_at FROM schema_migrations ORDER BY version`,
+    ).split('\n');
+  const storage = (executable, { url }, ...args) =>
+    docker(
+      [
+        'exec',
+        '--user',
+        'postgres',
+        '--env',
+        'STACKPLORE_DATABASE_URL',
+        container,
+        executable,
+        ...args,
+      ],
+      { env: { ...environment, STACKPLORE_DATABASE_URL: url.toString() }, timeout: 120_000 },
+    );
 
   const receipt = {
-    schema_version: 1, revision, version, source_archive_revision: oldRevision,
-    source_archive_version: oldVersion, source_manifest_sha256: oldManifestDigest,
-    platform: 'linux/amd64', status: 'failed', checks: [], started_at: new Date().toISOString(),
+    schema_version: 1,
+    revision,
+    version,
+    source_archive_revision: oldRevision,
+    source_archive_version: oldVersion,
+    source_manifest_sha256: oldManifestDigest,
+    platform: 'linux/amd64',
+    status: 'failed',
+    checks: [],
+    started_at: new Date().toISOString(),
   };
   let stage = 'download';
   let privateDirCreated = false;
@@ -236,11 +327,20 @@ async function main() {
     const manifest = join(work, 'SHA256SUMS');
     const oldName = 'stackplore_1.0.3_linux_amd64.tar.gz';
     const previousArchive = join(work, oldName);
-    const candidateArchive = join(temporary, 'stackplore-release', `stackplore_${version}_linux_amd64.tar.gz`);
+    const candidateArchive = join(
+      temporary,
+      'stackplore-release',
+      `stackplore_${version}_linux_amd64.tar.gz`,
+    );
     download(environment, 'SHA256SUMS', manifest, 64 * 1024);
     requireState((await digest(manifest, 64 * 1024)) === oldManifestDigest, 'previous_manifest');
-    const entries = (await readFile(manifest, 'utf8')).split('\n').filter((line) => line.endsWith(`  ${oldName}`));
-    requireState(entries.length === 1 && /^[a-f0-9]{64} {2}/u.test(entries[0]), 'previous_archive_entry');
+    const entries = (await readFile(manifest, 'utf8'))
+      .split('\n')
+      .filter((line) => line.endsWith(`  ${oldName}`));
+    requireState(
+      entries.length === 1 && /^[a-f0-9]{64} {2}/u.test(entries[0]),
+      'previous_archive_entry',
+    );
     download(environment, oldName, previousArchive, maxArchive);
     receipt.source_archive_sha256 = await digest(previousArchive, maxArchive);
     requireState(receipt.source_archive_sha256 === entries[0].slice(0, 64), 'previous_archive');
@@ -261,8 +361,13 @@ async function main() {
     const login = { login_name: 'recovery_fixture', password };
     const checkVersion = async (expected) => {
       const settings = await request('/settings/application');
-      requireState(settings.application_version === expected && settings.mutation_mode?.enabled === false &&
-        settings.mutation_mode?.docker_write_enabled === false && settings.mutation_mode?.kubernetes_write_enabled === false, 'application_version');
+      requireState(
+        settings.application_version === expected &&
+          settings.mutation_mode?.enabled === false &&
+          settings.mutation_mode?.docker_write_enabled === false &&
+          settings.mutation_mode?.kubernetes_write_enabled === false,
+        'application_version',
+      );
     };
     const launch = async (tool, target, bootstrapProof) => {
       activeServer = startServer(tool, work, environment, target.url, origin, bootstrapProof);
@@ -274,9 +379,15 @@ async function main() {
     };
     await launch(old.server, installed, proof);
     const setup = await request('/auth/preflight', { status: 201, body: { purpose: 'setup' } });
-    await request('/setup', { status: 201, proof: setup.preauth_proof, body: {
-      ...login, display_name: 'Recovery fixture', bootstrap_proof: proof,
-    } });
+    await request('/setup', {
+      status: 201,
+      proof: setup.preauth_proof,
+      body: {
+        ...login,
+        display_name: 'Recovery fixture',
+        bootstrap_proof: proof,
+      },
+    });
     await request('/auth/session');
     await checkVersion(oldVersion);
     const baselineLedger = ledger(installed);
@@ -293,8 +404,13 @@ async function main() {
     await request('/auth/session');
     await checkVersion(version);
     const upgradedLedger = ledger(installed);
-    requireState(upgradedLedger.length === candidateLedgerCount &&
-      upgradedLedger.slice(0, oldLedgerCount).every((entry, index) => entry === baselineLedger[index]), 'upgraded_ledger');
+    requireState(
+      upgradedLedger.length === candidateLedgerCount &&
+        upgradedLedger
+          .slice(0, oldLedgerCount)
+          .every((entry, index) => entry === baselineLedger[index]),
+      'upgraded_ledger',
+    );
     await stop();
     receipt.checks.push('candidate_schema22_and_preserved_previous_ledger_and_session');
 
@@ -302,7 +418,10 @@ async function main() {
     const rollback = database('rollback');
     storage(previousStorage, rollback, 'restore', '--source', incoming);
     requireState(ledger(rollback).join('\n') === baselineLedger.join('\n'), 'rollback_ledger');
-    const restored = sql(rollback, `SELECT restore_generation || ':' || (SELECT count(*) FROM sessions) FROM installation_metadata WHERE singleton_id=1`);
+    const restored = sql(
+      rollback,
+      `SELECT restore_generation || ':' || (SELECT count(*) FROM sessions) FROM installation_metadata WHERE singleton_id=1`,
+    );
     requireState(restored === '1:0', 'rollback_generation');
     await launch(old.server, rollback);
     await request('/auth/session', { status: 401 });
@@ -328,14 +447,27 @@ async function main() {
     }
     if (privateDirCreated) {
       try {
-        docker(['exec', '--user', 'postgres', container, 'rm', '-f', '--', incoming, previousStorage]);
+        docker([
+          'exec',
+          '--user',
+          'postgres',
+          container,
+          'rm',
+          '-f',
+          '--',
+          incoming,
+          previousStorage,
+        ]);
         docker(['exec', '--user', 'postgres', container, 'rmdir', '--', privateDir]);
       } catch {
         cleaned = false;
       }
     }
     try {
-      requireState(/^stackplore-native-recovery-[a-zA-Z0-9]+$/u.test(relative(temporary, work)), 'cleanup_path');
+      requireState(
+        /^stackplore-native-recovery-[a-zA-Z0-9]+$/u.test(relative(temporary, work)),
+        'cleanup_path',
+      );
       await rm(work, { recursive: true });
     } catch {
       cleaned = false;
@@ -343,7 +475,10 @@ async function main() {
     receipt.cleanup = cleaned ? 'passed' : 'failed';
     if (!cleaned) receipt.status = 'failed';
     receipt.finished_at = new Date().toISOString();
-    await writeFile(outcomePath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+    await writeFile(outcomePath, `${JSON.stringify(receipt, null, 2)}\n`, {
+      flag: 'wx',
+      mode: 0o600,
+    });
   }
   requireState(receipt.status === 'passed', 'rehearsal_failed');
 }
