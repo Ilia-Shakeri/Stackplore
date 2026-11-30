@@ -40,8 +40,8 @@ func TestExactGuideQuoteCannotBorrowAnObservationCitation(t *testing.T) {
 	}
 }
 
-func TestGuidanceCannotBecomeAReportedFactOrBeDowngradedByBackend(t *testing.T) {
-	for _, kind := range []string{"facts", "hypotheses", "next_checks"} {
+func TestGuidanceStaysInQualifiedSectionsAndCannotBeReclassifiedByBackend(t *testing.T) {
+	for _, kind := range []string{"facts", "gaps", "hypotheses", "next_checks"} {
 		gateway := fixtureGateway(t, func(backend *fixtureBackend) {
 			original := backend.count
 			backend.count = func(ctx context.Context, request Request) (CountedInput, error) {
@@ -65,10 +65,11 @@ func TestGuidanceCannotBecomeAReportedFactOrBeDowngradedByBackend(t *testing.T) 
 		}
 		request.Evidence[0].Guidance = false
 		_, err = gateway.Dispatch(context.Background(), prepared)
-		if kind == "facts" && err != ErrInvalidOutput {
-			t.Fatal("guide cited as observed fact", err)
+		qualified := kind == "hypotheses" || kind == "next_checks"
+		if !qualified && err != ErrInvalidOutput {
+			t.Fatal("guide cited outside a qualified section", err)
 		}
-		if kind != "facts" && err != nil {
+		if qualified && err != nil {
 			t.Fatal("qualified guide use rejected", err)
 		}
 	}

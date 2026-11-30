@@ -511,8 +511,7 @@ async function main() {
         throw new Error('hosted_processor.database_cpu_budget');
     }
     report.processor_threads = workload === 'true' ? 3 : 4;
-    const workloadNiceness = process.env.SP_STAGE9_MODE === 'load' ? 15 : 10;
-    report.processor_niceness = workload === 'true' ? workloadNiceness : 0;
+    report.processor_niceness = workload === 'true' ? 10 : 0;
     child = spawn(
       workload === 'true' ? 'taskset' : executable,
       [

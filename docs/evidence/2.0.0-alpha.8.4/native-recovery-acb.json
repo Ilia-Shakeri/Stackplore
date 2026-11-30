@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "revision": "acb7f2ef438798c307e0a4bc233928419d10d934",
+  "version": "2.0.0-alpha.8.4",
+  "source_archive_revision": "656581cf05d4774358d5644a6e1af3c69a210f81",
+  "source_archive_version": "1.0.3",
+  "source_manifest_sha256": "5f67f8cfc7236b2e808c3b87864fb38ebc169466d6e5c93a2d890999238f8bdd",
+  "platform": "linux/amd64",
+  "status": "passed",
+  "checks": [
+    "both_archives_verified_and_extracted",
+    "published_previous_release_ready_with_schema17",
+    "previous_release_live_backup_and_graceful_stop",
+    "candidate_schema22_and_preserved_previous_ledger_and_session",
+    "interrupted_migration18_rolls_back_and_restarts_with_preserved_session",
+    "separate_restore_target_revokes_previous_session_and_accepts_fresh_login",
+    "candidate_schema22_online_backup_and_matching_separate_restore",
+    "candidate_restore_advances_generation_revokes_session_and_accepts_login"
+  ],
+  "started_at": "2026-11-30T15:06:05.270Z",
+  "source_archive_sha256": "0988c262df6186a2b79794c302f8e63679c9edf233b2b1457439c9e28db4926b",
+  "candidate_archive_sha256": "8a1dfeadc59c2b9759999a4fa5978833c76f5e38da3e96c9e87ea89e297c2642",
+  "candidate_backup_restore": {
+    "ledger_rows": 22,
+    "source_restore_generation": 0,
+    "source_session_rows": 2,
+    "online_backup": true,
+    "separate_target": true,
+    "ledger_matches": true,
+    "restored_generation": 1,
+    "restored_session_rows": 0,
+    "previous_session_denied": true,
+    "fresh_login": true
+  },
+  "cleanup": "passed",
+  "finished_at": "2026-11-30T15:06:17.513Z"
+}

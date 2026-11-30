@@ -42,6 +42,9 @@ original evidence before calling a backend. Counting and generation use the same
 closed mapping; unknown or repeated guide IDs are rejected. This extends the
 internal ADR-0019 encoding only: public canonical citations and authority do not
 change, and post-generation fact/citation validation remains mandatory.
+The local output schema separates observed facts and gaps from hypotheses and
+next checks. Only the latter sections can emit guide handles. Final answer
+validation enforces the same rule for every backend.
 The gateway also captures recognized literal guide excerpts before backend
 counting. An exact excerpt in an answer must cite its guide; borrowing an
 observation citation is rejected rather than repaired or published. This is a

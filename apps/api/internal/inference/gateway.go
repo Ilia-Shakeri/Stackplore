@@ -147,7 +147,7 @@ func (gateway *Gateway) Dispatch(ctx context.Context, prepared *Prepared) (Resul
 		if guides, known := prepared.quotes[section.Text]; known && !slices.ContainsFunc(section.Citations, func(id string) bool { return slices.Contains(guides, id) }) {
 			return Result{}, ErrInvalidOutput
 		}
-		if section.Kind != SectionFacts {
+		if section.Kind == SectionHypotheses || section.Kind == SectionNextChecks {
 			continue
 		}
 		for _, id := range section.Citations {

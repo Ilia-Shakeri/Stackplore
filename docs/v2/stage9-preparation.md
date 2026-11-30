@@ -83,9 +83,28 @@ its own artifact and does not add files to the release package.
 [English procedure](../operations/upgrade-rollback.md#hosted-linux-rehearsal-for-ledger-17-to-22)
 and [Persian procedure](../operations/upgrade-rollback.fa.md).
 
-The result requires a completed hosted run for the candidate archive. Interrupted
-migration boundaries, current-schema restore, and independent acceptance still
-require the corresponding evidence.
+The branch-built archive at `acb7f2e` passed interruption before migration 18
+commit, restart, rollback and current-schema restore. Further interrupted
+boundaries and independent installation acceptance have their own evidence.
+[Native receipt](../evidence/2.0.0-alpha.8.4/native-recovery-acb.json).
+
+## Container deployment evidence
+
+The `compose-install` job covers first launch, authenticated UI and API,
+migration, restart and persistent data with the feature off. The
+`helm-install` job covers the chart, real external PostgreSQL TLS, ingress
+configuration and application readiness with the feature off. The downloaded
+Linux binary smoke covers guest and normal authentication with the feature off.
+
+An enabled Compose fixture needs a processor that shares the API network
+namespace. An enabled Helm fixture needs a processor in the API Pod. The
+current profile uses a literal loopback address and the chart has no
+extension for a sibling container. Keep the processor bound to loopback,
+without a published port or service-account credential, with read-only model
+files and separate CPU and memory budgets. Require readiness while the
+processor is unavailable, then an authenticated read and a validated real
+result once the pinned processor starts. Record the exact archive or image
+digest and owned cleanup.
 
 ## Independent entry gate
 
@@ -123,3 +142,5 @@ the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-re
 و امنیت گام ۸ باید مدرک داشته باشند. نصب، ارتقا، برگشت، یک ساعت دوام و صد
 چرخهٔ عمر هر کدام رسید جدا می‌خواهند. پایلوت و ارزیاب فعلاً در دسترس نیستند.
 همهٔ اجرای فعلی روی GitHub Actions است؛ اجرای محلی مجاز نیست.
+Compose و Helm با قابلیت خاموش تست شده‌اند. حالت روشن به تست پردازشگر
+در همان شبکهٔ برنامه و رسید جدا نیاز دارد.
