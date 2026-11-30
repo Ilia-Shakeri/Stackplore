@@ -96,6 +96,13 @@ migration, restart and persistent data with the feature off. The
 configuration and application readiness with the feature off. The downloaded
 Linux binary smoke covers guest and normal authentication with the feature off.
 
+Alpha.8.5 adds a second check inside each disposable Compose and Helm
+installation. With the profile enabled and the literal loopback processor
+unavailable, it verifies readiness and authenticated reads, safe admission
+failure and known usage settlement in history. It also checks disabled
+history access before enabling the profile. The job removes the test
+installation and its private fixture files.
+
 An enabled Compose fixture needs a processor that shares the API network
 namespace. An enabled Helm fixture needs a processor in the API Pod. The
 current profile uses a literal loopback address and the chart has no

@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 40
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.4
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -133,11 +133,11 @@ jobs:
           corepack pnpm exec prettier --write scripts/stage9-*.mjs apps/web/tests/browser/hosted-workload.ts .github/workflows/stage9-workload.yml scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs .github/workflows/stage8-quality.yml .github/workflows/stage9-lifecycle.yml docs/v2/stage9-preparation.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md scripts/check-v2-corpus.mjs scripts/check-v2-corpus.test.mjs scripts/corpus-test-fixture.mjs docs/v2/stage8-readiness.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/v2/evaluation.md docs/v2/threat-model.md docs/operations/release.md docs/operations/release.fa.md scripts/runtime-image-policy.mjs scripts/runtime-images.test.mjs apps/web/src/app/router.tsx apps/web/src/app/App.test.tsx apps/web/src/app/shell/navigation.ts apps/web/src/routes/RoutePages.tsx apps/web/src/routes/HelpPage.tsx apps/web/src/routes/HelpPage.test.tsx apps/web/src/i18n/catalog.ts apps/web/src/features/product/WorkspaceNavigation.tsx apps/web/src/features/product/workspace.messages.en.json apps/web/src/features/product/workspace.messages.fa.json apps/web/src/features/product/product-view-search.ts apps/web/src/features/product/overview-refresh.test.tsx apps/web/src/features/auth/PasswordChangeDialog.tsx apps/web/src/features/auth/UserMenu.tsx apps/web/src/features/auth/auth-flow.test.tsx apps/web/src/features/users/UserActionDialog.tsx apps/web/src/features/users/user-admin-flow.test.tsx apps/web/src/i18n/locale-provider.tsx apps/web/src/i18n/locale-provider.test.tsx packages/ui/src/theme/theme-provider.tsx apps/web/src/test/ui-state.test.tsx apps/web/tests/browser/release.spec.ts packages/ui/src/components/dialog.tsx packages/ui/src/styles/overlays.css packages/ui/src/styles/tokens.css apps/web/src/app/shell/CommandPalette.tsx apps/web/src/app/shell/CommandPalette.test.tsx packages/ui/src/styles/controls.css apps/web/src/features/product/DashboardLayout.tsx apps/web/src/features/product/DashboardLayout.test.tsx apps/web/src/features/product/ProductPages.tsx apps/web/src/features/product/trend.messages.en.json apps/web/src/features/product/trend.messages.fa.json apps/web/src/features/product/MetricTrend.tsx apps/web/src/features/product/MetricTrend.test.tsx apps/web/src/styles/app.css packages/ui/src/styles/themes.css docs/v2/implementation.md docs/v2/runbooks.md docs/v2/runbook-approval.md docs/adr/0023-selected-document-guidance.md docs/adr/0024-compact-observation-reference-metadata.md docs/adr/0019-request-local-citation-handles.md docs/adr/README.md docs/evidence/2.0.0-alpha.7.1/README.md docs/evidence/2.0.0-alpha.7.2/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/implementation-plan.md docs/README.md CHANGELOG.md SPEC.md contracts/openapi.yaml contracts/fixtures/assistant-ready.json scripts/runbook-contract-policy.mjs scripts/hosted-processor-observer.mjs scripts/hosted-processor-observer.test.mjs scripts/check-openapi-policy.mjs apps/web/src/features/auth/auth-api.ts scripts/assistant-contract-policy.mjs scripts/runbook-contract-policy.mjs packages/api-client/src/runbook-client.ts packages/api-client/src/runbook-reference.ts packages/api-client/src/runbook-client.test.ts packages/api-client/src/assistant-*.ts packages/api-client/src/contract.ts packages/api-client/src/index.ts apps/web/src/features/assistant apps/web/tests/browser/runbook-journey.ts apps/web/tests/browser/normal-auth.spec.ts scripts/release.mjs scripts/release.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs apps/web/tests/browser/assistant-journey.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/assistant-guidance-journey.ts scripts/hosted-assistant-profile.mjs scripts/hosted-assistant-profile.test.mjs scripts/browser-gate.mjs
           node scripts/gofmt.mjs --write
           git diff --binary -- scripts/stage9-*.mjs apps/web/tests/browser/hosted-workload.ts .github/workflows/stage9-workload.yml scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs .github/workflows/stage8-quality.yml .github/workflows/stage9-lifecycle.yml docs/v2/stage9-preparation.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md scripts/check-v2-corpus.mjs scripts/check-v2-corpus.test.mjs scripts/corpus-test-fixture.mjs docs/v2/stage8-readiness.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/v2/evaluation.md docs/v2/threat-model.md docs/operations/release.md docs/operations/release.fa.md scripts/runtime-image-policy.mjs scripts/runtime-images.test.mjs apps/web/src/app/router.tsx apps/web/src/app/App.test.tsx apps/web/src/app/shell/navigation.ts apps/web/src/routes/RoutePages.tsx apps/web/src/routes/HelpPage.tsx apps/web/src/routes/HelpPage.test.tsx apps/web/src/i18n/catalog.ts apps/web/src/features/product/WorkspaceNavigation.tsx apps/web/src/features/product/workspace.messages.en.json apps/web/src/features/product/workspace.messages.fa.json apps/web/src/features/product/product-view-search.ts apps/web/src/features/product/overview-refresh.test.tsx apps/web/src/features/auth/PasswordChangeDialog.tsx apps/web/src/features/auth/UserMenu.tsx apps/web/src/features/auth/auth-flow.test.tsx apps/web/src/features/users/UserActionDialog.tsx apps/web/src/features/users/user-admin-flow.test.tsx apps/web/src/i18n/locale-provider.tsx apps/web/src/i18n/locale-provider.test.tsx packages/ui/src/theme/theme-provider.tsx apps/web/src/test/ui-state.test.tsx apps/web/tests/browser/release.spec.ts packages/ui/src/components/dialog.tsx packages/ui/src/styles/overlays.css packages/ui/src/styles/tokens.css apps/web/src/app/shell/CommandPalette.tsx apps/web/src/app/shell/CommandPalette.test.tsx packages/ui/src/styles/controls.css apps/web/src/features/product/DashboardLayout.tsx apps/web/src/features/product/DashboardLayout.test.tsx apps/web/src/features/product/ProductPages.tsx apps/web/src/features/product/trend.messages.en.json apps/web/src/features/product/trend.messages.fa.json apps/web/src/features/product/MetricTrend.tsx apps/web/src/features/product/MetricTrend.test.tsx apps/web/src/styles/app.css packages/ui/src/styles/themes.css apps/api/cmd/server/assistant_product.go apps/api/internal/assistant apps/api/internal/auth/types.go apps/api/internal/auth/recent_mutation.go apps/api/internal/auth/recent_mutation_test.go apps/api/internal/postgres/runbooks.go apps/api/internal/postgres/assistant_runbook.go apps/api/internal/postgres/assistant_runbook_integration_test.go apps/api/internal/postgres/runbooks_integration_test.go apps/api/internal/postgres/assistant_history.go apps/api/internal/postgres/assistant_history_integration_test.go apps/api/internal/postgres/incident_history_migration_test.go apps/api/internal/postgres/release_upgrade_integration_test.go apps/api/internal/domain/incident_history.go apps/api/internal/domain/incident_history_test.go apps/api/internal/postgres/incident_alert_history.go apps/api/internal/postgres/incident_alert_history_test.go apps/api/internal/postgres/incident_workload_history.go apps/api/internal/postgres/incident_workload_history_test.go docs/v2/implementation.md docs/v2/runbooks.md docs/v2/runbook-approval.md docs/adr/0023-selected-document-guidance.md docs/adr/0024-compact-observation-reference-metadata.md docs/adr/0019-request-local-citation-handles.md docs/adr/README.md docs/evidence/2.0.0-alpha.7.1/README.md docs/evidence/2.0.0-alpha.7.2/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/implementation-plan.md docs/README.md CHANGELOG.md SPEC.md contracts/openapi.yaml contracts/fixtures/assistant-ready.json apps/api/internal/httpapi/metrics.go apps/api/internal/httpapi/metrics_version_test.go apps/api/internal/httpapi/assistant_history.go apps/api/internal/httpapi/assistant_history_test.go apps/api/internal/httpapi/assistant_report.go apps/api/internal/httpapi/assistant_report_test.go apps/api/internal/httpapi/router.go apps/api/internal/httpapi/runbooks.go apps/api/internal/httpapi/runbooks_test.go apps/api/cmd/server/main.go apps/api/cmd/server/runbooks.go apps/api/internal/incidentreport apps/api/internal/runbook apps/api/internal/runbookservice apps/api/internal/assistanthistory apps/api/internal/postgres/assistant_wire_integration_test.go scripts/hosted-processor-observer.mjs scripts/hosted-processor-observer.test.mjs scripts/check-openapi-policy.mjs apps/web/src/features/auth/auth-api.ts scripts/assistant-contract-policy.mjs scripts/runbook-contract-policy.mjs packages/api-client/src apps/web/src/features/assistant apps/web/tests/browser/runbook-journey.ts apps/web/tests/browser/normal-auth.spec.ts apps/api/internal/assistantconversation apps/api/internal/httpapi/assistant_contract.go apps/api/internal/httpapi/assistant_contract_test.go apps/api/internal/httpapi/assistant_handlers.go apps/api/internal/httpapi/assistant_investigation_test.go apps/api/internal/assistantplan apps/api/internal/assistantservice apps/api/internal/assistantevidence apps/api/internal/contextbuilder apps/api/internal/inference apps/api/internal/provider/inference scripts/release.mjs scripts/release.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs apps/web/tests/browser/assistant-journey.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/assistant-guidance-journey.ts scripts/hosted-assistant-profile.mjs scripts/hosted-assistant-profile.test.mjs scripts/browser-gate.mjs apps/api/internal/provider/inference/local_integration_test.go apps/api/internal/provider/inference/local_evidence_integration_test.go apps/api/internal/inference/types.go apps/api/internal/inference/gateway.go apps/api/internal/inference/gateway_test.go apps/api/internal/provider/inference/local.go apps/api/internal/provider/inference/local_test.go apps/api/internal/config/assistant_profile.go apps/api/internal/config/assistant_profile_test.go apps/api/internal/provider/inference/profile.go > .tmp/source-format.patch
-      - name: Include published verifier in the formatting correction
+      - name: Include release and installed verifiers in the formatting correction
         if: failure() && hashFiles('.tmp/source-format.patch') != ''
         run: |
-          corepack pnpm exec prettier --write scripts/stage10-published-check.mjs
-          git diff --binary -- scripts/stage10-published-check.mjs >> .tmp/source-format.patch
+          corepack pnpm exec prettier --write scripts/stage10-published-check.mjs scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml
+          git diff --binary -- scripts/stage10-published-check.mjs scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml >> .tmp/source-format.patch
       - name: Retain source formatting correction
         if: failure() && hashFiles('.tmp/source-format.patch') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -258,6 +258,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
       - name: Prepare disposable first-run configuration
         run: |
           password="$(openssl rand -hex 24)"
@@ -306,6 +309,21 @@ jobs:
           test "$migration_count" = "$migration_count_after"
           curl --fail --silent --show-error -b "$cookie_jar" http://localhost:18080/api/v1/auth/session >/dev/null
           test -n "$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/settings/application)"
+      - name: Verify Compose with the processor enabled but unavailable
+        run: |
+          overlay="$RUNNER_TEMP/stackplore-compose-processor-unavailable.json"
+          trap 'rm -f "$overlay"' EXIT
+          node scripts/check-installed-processor-unavailable.mjs compose off
+          profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
+          jq '{services: {api: {environment: .}}}' <<< "$profile" > "$overlay"
+          port="$(jq -er '.STACKPLORE_ASSISTANT_ORIGIN | split(":") | last | tonumber' <<< "$profile")"
+          printf -v listen_port '%04X' "$port"
+          unset STACKPLORE_SETUP_BOOTSTRAP_PROOF STACKPLORE_SETUP_BOOTSTRAP_EXPIRES_AT
+          docker compose -f compose.yaml -f "$overlay" up -d --no-deps --force-recreate --wait --wait-timeout 120 api
+          docker compose -f compose.yaml -f "$overlay" exec -T api awk -v port="$listen_port" '
+            $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
+          ' /proc/net/tcp /proc/net/tcp6
+          node scripts/check-installed-processor-unavailable.mjs compose unavailable
       - name: Show bounded service diagnostics on failure
         if: failure()
         run: |
@@ -314,13 +332,18 @@ jobs:
           docker compose logs --no-color --tail 20 postgres
       - name: Stop disposable Compose stack and remove its volumes
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: |
+          rm -f "$RUNNER_TEMP/stackplore-smoke-cookies"
+          docker compose down --volumes --remove-orphans
 
   helm-install:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
       - uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
         with:
           version: v3.17.3
@@ -341,8 +364,8 @@ jobs:
           cluster_name="stackplore-install-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "STACKPLORE_INSTALL_KIND_NAME=$cluster_name" >> "$GITHUB_ENV"
           kind create cluster --name "$cluster_name" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 180s
-          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.4 .
-          kind load docker-image stackplore-postgres:2.0.0-alpha.8.4 --name "$cluster_name"
+          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.5 .
+          kind load docker-image stackplore-postgres:2.0.0-alpha.8.5 --name "$cluster_name"
           docker build --file deploy/Dockerfile.api --tag stackplore-api:verify .
           kind load docker-image stackplore-api:verify --name "$cluster_name"
       - name: Validate long chart names against the Kubernetes API
@@ -391,7 +414,7 @@ jobs:
                   fsGroup: 70
                 containers:
                   - name: postgres
-                    image: stackplore-postgres:2.0.0-alpha.8.4
+                    image: stackplore-postgres:2.0.0-alpha.8.5
                     imagePullPolicy: Never
                     args: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/tls/tls.crt", "-c", "ssl_key_file=/tls/tls.key"]
                     env:
@@ -455,12 +478,13 @@ jobs:
             --set api.databaseTLS.caCertificateKey=ca.crt \
             --set api.setup.enabled=true \
             --set api.publicOrigin=https://stackplore.test \
+            --set-string 'api.trustedProxyPrefixes=127.0.0.1/32\,::1/128' \
             --set ingress.enabled=true \
             --set ingress.host=stackplore.test \
             --wait --timeout 8m
           kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
           kubectl -n stackplore get ingress verify-stackplore -o json | jq -e '.spec.rules[0].host == "stackplore.test" and .spec.tls[0].hosts[0] == "stackplore.test" and .spec.tls[0].secretName == "stackplore-tls" and .spec.rules[0].http.paths[0].backend.service.name == "verify-stackplore-api" and .spec.rules[0].http.paths[0].backend.service.port.name == "http"' >/dev/null
-          kubectl -n stackplore port-forward service/verify-stackplore-api 18081:80 > "$RUNNER_TEMP/stackplore-port-forward.log" 2>&1 &
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18081:80 > "$RUNNER_TEMP/stackplore-port-forward.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/stackplore-port-forward.pid"
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:18081/readyz >/dev/null; then break; fi
@@ -470,6 +494,30 @@ jobs:
           page="$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18081/settings/application)"
           printf '%s' "$page" | grep -q 'Stackplore'
           kubectl -n stackplore get pods -o json | jq -e '[.items[] | select(.metadata.labels["app.kubernetes.io/component"] == "api") | .spec.containers[0].volumeMounts[] | select(.mountPath == "/var/run/stackplore/database-ca" and .readOnly == true)] | length == 1' >/dev/null
+          mkdir -m 0700 "$RUNNER_TEMP/stackplore-helm-processor"
+          proof="$(kubectl -n stackplore get secret stackplore-runtime -o jsonpath='{.data.setup-bootstrap-proof}' | base64 --decode)"
+          STACKPLORE_INSTALL_BOOTSTRAP_PROOF="$proof" node scripts/check-installed-processor-unavailable.mjs helm off
+      - name: Verify Helm with the processor enabled but unavailable
+        run: |
+          trap 'if test -n "${forward_pid:-}"; then kill "$forward_pid" 2>/dev/null || true; fi' EXIT
+          profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
+          port="$(jq -er '.STACKPLORE_ASSISTANT_ORIGIN | split(":") | last | tonumber' <<< "$profile")"
+          printf -v listen_port '%04X' "$port"
+          assignments="$(jq -er 'to_entries[] | "\(.key)=\(.value)"' <<< "$profile")"
+          mapfile -t profile_env <<< "$assignments"
+          kubectl -n stackplore set env deployment/verify-stackplore-api --containers=api "${profile_env[@]}"
+          kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
+          kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- awk -v port="$listen_port" '
+            $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
+          ' /proc/net/tcp /proc/net/tcp6
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18082:80 > "$RUNNER_TEMP/stackplore-processor-port-forward.log" 2>&1 &
+          forward_pid="$!"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18082/readyz >/dev/null; then break; fi
+            kill -0 "$forward_pid"
+            sleep 2
+          done
+          node scripts/check-installed-processor-unavailable.mjs helm unavailable
       - name: Show bounded cluster diagnostics on failure
         if: failure() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |
@@ -481,6 +529,7 @@ jobs:
         if: always() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |
           if test -f "$RUNNER_TEMP/stackplore-port-forward.pid"; then kill "$(cat "$RUNNER_TEMP/stackplore-port-forward.pid")" || true; fi
+          rm -f "$RUNNER_TEMP/stackplore-helm-processor/session"
           kind delete cluster --name "$STACKPLORE_INSTALL_KIND_NAME"
 
   docker-provider:

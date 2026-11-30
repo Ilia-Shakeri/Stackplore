@@ -1,5 +1,10 @@
 # Version 2 implementation ledger
 
+> Candidate **2.0.0-alpha.8.5**, schema 22, adds a hosted failure-mode check
+> to each installed Compose and Helm application. It exercises the enabled
+> profile with its loopback processor unavailable.
+> [Scope and receipts](../evidence/2.0.0-alpha.8.5/README.md).
+
 > Tagged **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source jobs,
 > the four bilingual reviewed-guide journeys, 72 development observations
 > and the signed trial with eight native recovery checks passed. Hosted

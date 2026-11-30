@@ -28,6 +28,9 @@ failed on shard 1's formatter step. All 12 jobs in the
 [full run at `17f5764`](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46441806938)
 then passed. Its [receipt](real-transport-17-full.json) confirms 100/100
 cycles and a slowest cancellation of 281 ms.
+The [full run on the tagged source](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46484926315)
+passed all 12 jobs at `3472da6`. It verified another 100/100 cycles, with a
+slowest cancellation of 90 ms. [Exact-source receipt](real-transport-347-full.json).
 
 The [lower-priority experiment at `acb7f2e`](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46444826904)
 collected 42/60 ms in the English off/on samples, then the Persian incident

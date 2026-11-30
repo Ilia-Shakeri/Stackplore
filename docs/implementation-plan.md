@@ -1,5 +1,9 @@
 # Stackplore active implementation evidence
 
+**2026-11-30 — alpha.8.5 candidate:** the Compose and Helm installation jobs
+exercise the enabled profile during a local processor outage.
+[Verification scope](evidence/2.0.0-alpha.8.5/README.md).
+
 **2026-11-30 — alpha.8.4:** immutable tag at `3472da6`. All eight source
 jobs and the signed native recovery rehearsal passed. The 100-cycle real
 transport run and the one-hour read/interface soak passed on the documented

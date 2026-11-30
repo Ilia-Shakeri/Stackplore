@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.8.5] - 2026-11-30
+
+- Check that installed Compose and Helm applications keep readiness and
+  authenticated reads when the enabled local processor is unavailable.
+- Verify disabled route handling, authenticated admission and bounded failure
+  history against the disposable installations.
+
 ## [2.0.0-alpha.8.4] - 2026-11-30
 
 - Rehearse post-dispatch cancellation, authenticated status replay and an

@@ -1,5 +1,9 @@
 # Documentation
 
+Candidate **2.0.0-alpha.8.5** adds hosted Compose and Helm checks for the
+enabled profile with the processor unavailable.
+[Scope and receipts](evidence/2.0.0-alpha.8.5/README.md).
+
 Tagged **2.0.0-alpha.8.4**, schema 22, at `3472da6`. Eight source jobs,
 reviewed-guide tests and the Linux native recovery trial passed. Read/interface
 soak, transport cycles and downloaded archive verification have separate
