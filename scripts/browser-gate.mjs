@@ -269,7 +269,10 @@ for (const mode of requestedModes) {
     }
     if (!ready) throw new Error('Disposable browser server not ready');
     if (process.env.SP_STAGE9_WORKLOAD === 'true' && locale === 'en') {
-      assertCPUSet(await readFile(`/proc/${server.pid}/status`, 'utf8'), process.env.SP_STAGE9_APPLICATION_CPUSET);
+      assertCPUSet(
+        await readFile(`/proc/${server.pid}/status`, 'utf8'),
+        process.env.SP_STAGE9_APPLICATION_CPUSET,
+      );
       const processorPID = Number(process.env.SP_STAGE9_PROCESSOR_PID);
       const started = Date.now();
       const sample = async () => {

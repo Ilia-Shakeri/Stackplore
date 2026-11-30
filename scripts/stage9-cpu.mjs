@@ -5,7 +5,8 @@ function allowedCPUs(status) {
   for (const part of value.split(',')) {
     const match = /^(0|[1-9][0-9]{0,3})(?:-(0|[1-9][0-9]{0,3}))?$/u.exec(part);
     if (!match) throw new Error('stage9_cpu.affinity');
-    const start = Number(match[1]), end = Number(match[2] ?? match[1]);
+    const start = Number(match[1]),
+      end = Number(match[2] ?? match[1]);
     if (end < start || end - start > 3) throw new Error('stage9_cpu.affinity');
     for (let id = start; id <= end; id++) {
       if (cpus.includes(id) || cpus.length === 4) throw new Error('stage9_cpu.affinity');

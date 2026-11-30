@@ -461,14 +461,29 @@ async function main() {
     report.phase = 'start';
     if (workload === 'true') {
       report.cpu_allocation = workloadCPUSet(await readFile('/proc/self/status', 'utf8'));
-      const runID = process.env.GITHUB_RUN_ID, attempt = process.env.GITHUB_RUN_ATTEMPT;
+      const runID = process.env.GITHUB_RUN_ID,
+        attempt = process.env.GITHUB_RUN_ATTEMPT;
       if (!/^[0-9]+$/u.test(runID ?? '') || !/^[0-9]+$/u.test(attempt ?? ''))
         throw new Error('hosted_processor.database_owner');
       const container = `stackplore-code-postgres-${runID}-${attempt}`;
-      if (run('docker', ['inspect', '--format', '{{index .Config.Labels "stackplore.test-owner"}}', container]).trim() !== `${runID}-${attempt}-code`)
+      if (
+        run('docker', [
+          'inspect',
+          '--format',
+          '{{index .Config.Labels "stackplore.test-owner"}}',
+          container,
+        ]).trim() !== `${runID}-${attempt}-code`
+      )
         throw new Error('hosted_processor.database_owner');
-      run('docker', ['update', '--cpuset-cpus', report.cpu_allocation.application_database_browser, container], { stdio: 'ignore' });
-      if (run('docker', ['inspect', '--format', '{{.HostConfig.CpusetCpus}}', container]).trim() !== report.cpu_allocation.application_database_browser)
+      run(
+        'docker',
+        ['update', '--cpuset-cpus', report.cpu_allocation.application_database_browser, container],
+        { stdio: 'ignore' },
+      );
+      if (
+        run('docker', ['inspect', '--format', '{{.HostConfig.CpusetCpus}}', container]).trim() !==
+        report.cpu_allocation.application_database_browser
+      )
         throw new Error('hosted_processor.database_cpu_budget');
     }
     report.processor_threads = workload === 'true' ? 3 : 4;
@@ -476,7 +491,9 @@ async function main() {
     child = spawn(
       workload === 'true' ? 'taskset' : executable,
       [
-        ...(workload === 'true' ? ['-c', report.cpu_allocation.processor, 'nice', '-n', '10', executable] : []),
+        ...(workload === 'true'
+          ? ['-c', report.cpu_allocation.processor, 'nice', '-n', '10', executable]
+          : []),
         '--model',
         model,
         '--alias',
@@ -684,19 +701,32 @@ async function main() {
       run('corepack', ['pnpm', 'run', 'build:web'], { stdio: 'ignore' });
       run('node', ['scripts/embed-web-assets.mjs'], { stdio: 'ignore' });
       report.phase = 'application_browser';
-      const browser = spawnSync(workload === 'true' ? 'taskset' : 'node', workload === 'true' ? ['-c', report.cpu_allocation.application_database_browser, 'node', 'scripts/browser-gate.mjs'] : ['scripts/browser-gate.mjs'], {
-        cwd: root,
-        stdio: 'ignore',
-        timeout: workload === 'true' ? 4_800_000 : 600_000,
-        env: {
-          ...process.env,
-          SP_BROWSER_MODES: 'normal-en,normal-fa',
-          SP_BROWSER_REAL_ASSISTANT: 'true',
-          SP_BROWSER_WORK_ROOT: temporary,
-          ...(workload === 'true' ? { SP_STAGE9_PROCESSOR_PID: String(child.pid) } : {}),
-          ...(workload === 'true' ? { SP_STAGE9_APPLICATION_CPUSET: report.cpu_allocation.application_database_browser } : {}),
+      const browser = spawnSync(
+        workload === 'true' ? 'taskset' : 'node',
+        workload === 'true'
+          ? [
+              '-c',
+              report.cpu_allocation.application_database_browser,
+              'node',
+              'scripts/browser-gate.mjs',
+            ]
+          : ['scripts/browser-gate.mjs'],
+        {
+          cwd: root,
+          stdio: 'ignore',
+          timeout: workload === 'true' ? 4_800_000 : 600_000,
+          env: {
+            ...process.env,
+            SP_BROWSER_MODES: 'normal-en,normal-fa',
+            SP_BROWSER_REAL_ASSISTANT: 'true',
+            SP_BROWSER_WORK_ROOT: temporary,
+            ...(workload === 'true' ? { SP_STAGE9_PROCESSOR_PID: String(child.pid) } : {}),
+            ...(workload === 'true'
+              ? { SP_STAGE9_APPLICATION_CPUSET: report.cpu_allocation.application_database_browser }
+              : {}),
+          },
         },
-      });
+      );
       report.application_browser = {
         cases: [],
         journeys: [],
