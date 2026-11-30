@@ -1,14 +1,14 @@
 # Version 2 implementation ledger
 
-> Candidate **2.0.0-alpha.8.5**, schema 22, adds a hosted failure-mode check
-> to each installed Compose and Helm application. It exercises the enabled
-> profile with its loopback processor unavailable.
+> Tagged **2.0.0-alpha.8.5**, schema 22, at `6014a27`. All eight source jobs
+> passed, including the enabled-profile outage check in Compose and Helm.
 > [Scope and receipts](../evidence/2.0.0-alpha.8.5/README.md).
 
-> Tagged **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source jobs,
-> the four bilingual reviewed-guide journeys, 72 development observations
-> and the signed trial with eight native recovery checks passed. Hosted
-> transport and read/interface soak have their own source-bound receipts.
+> Published **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source
+> and exact-tag jobs, four reviewed-guide journeys, 72 development
+> observations, eight native recovery checks, the one-hour read soak and
+> 100 transport cycles passed. The downloaded Linux archive passed a
+> separate integrity and startup check.
 > Four-CPU load and independent stable acceptance remain open.
 > [Scope and receipts](../evidence/2.0.0-alpha.8.4/README.md).
 

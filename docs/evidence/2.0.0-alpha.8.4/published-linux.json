@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "repository": "Ilia-Shakeri/Stackplore",
+  "platform": "linux/amd64",
+  "scope": "published_archive_checksum_and_provenance",
+  "status": "passed",
+  "checks": [
+    "tag_commit",
+    "published_download",
+    "manifest_provenance",
+    "archive_checksum",
+    "archive_provenance",
+    "database_checksum",
+    "database_provenance",
+    "tag_commit_after_download"
+  ],
+  "tag": "v2.0.0-alpha.8.4",
+  "expected_commit": "3472da6ed9f8b650ec444585496e378836411676",
+  "verifier_commit": "6014a273c7fb6cbb57f31b8951e08607bd04da2d",
+  "run_id": "46491408964",
+  "run_attempt": "1",
+  "source_ref": "refs/tags/v2.0.0-alpha.8.4",
+  "signer": "https://github.com/Ilia-Shakeri/Stackplore/.github/workflows/release.yml@refs/tags/v2.0.0-alpha.8.4",
+  "release_id": 463815078,
+  "published_at": "2026-11-30T19:04:59Z",
+  "prerelease": true,
+  "asset_digests": {
+    "SHA256SUMS": "e781113d849579cd68d5c176eb65691e496b457678001f51417ecd1981cdf5d3",
+    "provenance.sigstore.json": "e26d6288fb6c21353e4fca331f4cf275f0f537db3091ebb8b64d53a76adb5ca4",
+    "stackplore_2.0.0-alpha.8.4_linux_amd64.tar.gz": "4eaef8c6f8d84d80ca95b3e4c3dd30b65efd6503ecc6dbee06897e52e1d37eb0",
+    "stackplore_2.0.0-alpha.8.4_postgres_image.tar.gz": "c762e0183346e00ae858b62ba5431d7e1a84a3b1f762fc49d9617b3baa708c6f"
+  },
+  "checked_at": "2026-11-30T19:06:22.270Z"
+}

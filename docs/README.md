@@ -1,13 +1,13 @@
 # Documentation
 
-Candidate **2.0.0-alpha.8.5** adds hosted Compose and Helm checks for the
-enabled profile with the processor unavailable.
+Tagged **2.0.0-alpha.8.5** passes hosted Compose and Helm checks for the
+enabled profile with the processor unavailable, and all eight source jobs.
 [Scope and receipts](evidence/2.0.0-alpha.8.5/README.md).
 
-Tagged **2.0.0-alpha.8.4**, schema 22, at `3472da6`. Eight source jobs,
-reviewed-guide tests and the Linux native recovery trial passed. Read/interface
-soak, transport cycles and downloaded archive verification have separate
-source-bound receipts. [Current scope and receipts](evidence/2.0.0-alpha.8.4/README.md).
+Published **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source
+and exact-tag jobs passed. Read/interface soak, transport, native recovery
+and independent downloaded archive verification have source-bound receipts.
+[Scope and receipts](evidence/2.0.0-alpha.8.4/README.md).
 
 Tagged **2.0.0-alpha.8.3**, schema 22, at `9533bba`: the session renewal fix
 passes all eight source jobs. The Linux native upgrade and rollback passed

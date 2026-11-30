@@ -1,13 +1,13 @@
 # Stackplore active implementation evidence
 
-**2026-11-30 — alpha.8.5 candidate:** the Compose and Helm installation jobs
-exercise the enabled profile during a local processor outage.
+**2026-11-30 — alpha.8.5:** immutable tag at `6014a27`. All eight source
+jobs passed, including both installed Compose and Helm outage checks.
 [Verification scope](evidence/2.0.0-alpha.8.5/README.md).
 
-**2026-11-30 — alpha.8.4:** immutable tag at `3472da6`. All eight source
-jobs and the signed native recovery rehearsal passed. The 100-cycle real
-transport run and the one-hour read/interface soak passed on the documented
-revisions. The four-CPU load threshold and independent stable acceptance
+**2026-11-30 — alpha.8.4:** published at `3472da6`. All eight source and
+exact-tag jobs passed. The 100-cycle transport run and one-hour soak
+passed on the tagged source. The public Linux archive passed a separate
+downloaded-artifact check. The four-CPU load and stable acceptance
 remain open. [Receipts and remaining gates](evidence/2.0.0-alpha.8.4/README.md).
 
 **2026-11-30 — alpha.8.3:** immutable tag at `9533bba`. All eight source
