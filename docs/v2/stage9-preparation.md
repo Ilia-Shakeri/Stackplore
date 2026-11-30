@@ -63,6 +63,15 @@ CPU. Both timed modes use the same application affinity. Soak uses three
 processor CPUs and one separate application CPU. The phase, CPU allocation,
 failure and attempt are retained separately in the hosted receipts.
 
+The shared-CPU run collected all reads but exceeded the off/on p95 limit
+(38 ms off and 55 ms busy, with 61 ms enabled idle). A new rehearsal warms
+both applications at the same desktop viewport with the assistant panel
+closed and records their idle-expiry budgets. It moves synchronous diagnostic
+database probes before and after the load browser process. The soak keeps
+its periodic sampler. Each load result preserves ten round timings, four
+route percentiles, and the gap between idle and busy. The feature-off
+installation stays separate so enabled workers cannot run during its baseline.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

@@ -48,18 +48,38 @@ export async function prepareWorkload(page: Page): Promise<Map<string, string>> 
   return queries;
 }
 
+function percentiles(durations: number[]) {
+  const sorted = [...durations].sort((a, b) => a - b);
+  return {
+    latency_p50_ms: sorted[Math.ceil(sorted.length * 0.5) - 1] ?? 0,
+    latency_p95_ms: sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0,
+  };
+}
+
 // Preserve the release workload: ten rounds, eight concurrent reads, 600 ms spacing.
 export async function measureReads(page: Page, queries: Map<string, string>) {
   assertHostedWorkload();
   const durations: number[] = [];
+  const breakdown = process.env.SP_STAGE9_SOAK !== 'true';
+  const routeDurations = new Map(paths.map((path) => [path, [] as number[]]));
+  const roundTimings: {
+    round: number;
+    started_after_ms: number;
+    last_read_after_ms: number;
+    requests: number;
+    latency_p50_ms: number;
+    latency_p95_ms: number;
+  }[] = [];
   const started = Date.now();
   let readsFinished = started;
   for (let round = 0; round < 10; round++) {
     const roundStarted = Date.now();
+    const roundDurations: number[] = [];
     await Promise.all(
       Array.from({ length: 8 }, async (_, index) => {
         const path = paths[index % paths.length];
-        const query = path === undefined ? undefined : queries.get(path);
+        if (path === undefined) throw new Error('Hosted workload route missing');
+        const query = queries.get(path);
         if (query === undefined) throw new Error('Hosted workload query missing');
         const before = Date.now();
         const response = await page.request.get(query, { timeout: 10_000 });
@@ -94,13 +114,26 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
           throw new Error('Hosted workload envelope invalid');
         }
         const finished = Date.now();
-        durations.push(finished - before);
+        const elapsed = finished - before;
+        durations.push(elapsed);
+        if (breakdown) {
+          roundDurations.push(elapsed);
+          routeDurations.get(path)?.push(elapsed);
+        }
         readsFinished = Math.max(readsFinished, finished);
       }),
     );
+    if (breakdown) {
+      roundTimings.push({
+        round: round + 1,
+        started_after_ms: roundStarted - started,
+        last_read_after_ms: readsFinished - started,
+        requests: roundDurations.length,
+        ...percentiles(roundDurations),
+      });
+    }
     await pause(Math.max(0, 600 - (Date.now() - roundStarted)));
   }
-  const sorted = [...durations].sort((a, b) => a - b);
   return {
     started_epoch_ms: started,
     finished_epoch_ms: Date.now(),
@@ -109,8 +142,17 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
     parallel: 8,
     rounds: 10,
     spacing_ms: 600,
-    latency_p50_ms: sorted[39] ?? 0,
-    latency_p95_ms: sorted[75] ?? 0,
+    ...percentiles(durations),
+    ...(breakdown
+      ? {
+          round_timings: roundTimings,
+          route_timings: [...routeDurations].map(([route, values]) => ({
+            route,
+            requests: values.length,
+            ...percentiles(values),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -127,6 +169,24 @@ export async function warmHostedReads(page: Page, queries: Map<string, string>) 
   const warmup = await measureReads(page, queries);
   await pause(2500);
   return warmup.requests;
+}
+
+// Observe only the idle expiry budget. Keep the authenticated response out of receipts.
+export async function hostedSessionTiming(page: Page) {
+  assertHostedWorkload();
+  const session = await page.request.get('/api/v1/auth/session', { timeout: 5000 });
+  try {
+    if (session.status() !== 200) throw new Error('Hosted workload session unavailable');
+    const value = (await session.json().catch(() => null)) as { idle_expires_at?: unknown } | null;
+    const observed = Date.now();
+    const idleTTL =
+      typeof value?.idle_expires_at === 'string' ? Date.parse(value.idle_expires_at) - observed : 0;
+    if (!Number.isSafeInteger(idleTTL) || idleTTL < 1 || idleTTL > 2_000_000)
+      throw new Error('Hosted workload session timing invalid');
+    return { observed_epoch_ms: observed, idle_ttl_ms: idleTTL };
+  } finally {
+    await session.dispose();
+  }
 }
 
 export function readHostedCompletionSignal() {
@@ -178,13 +238,16 @@ export async function realFeatureOffBaseline(page: Page) {
   await history.dispose();
   if (!authenticated || historyStatus !== 404) throw new Error('Hosted feature-off proof failed');
   const queries = await prepareWorkload(page);
+  await page.setViewportSize({ width: 1536, height: 960 });
   const warmupReads = await warmHostedReads(page, queries);
+  const sessionTiming = await hostedSessionTiming(page);
   workloadReceipt('feature-off', {
     status: 'collected',
     feature_enabled: false,
     authenticated,
     history_status: historyStatus,
     warmup_reads: warmupReads,
+    session_timing: sessionTiming,
     sample: await measureReads(page, queries),
   });
 }

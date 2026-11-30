@@ -8,6 +8,8 @@
   Require all same-attempt processor and cleanup receipts before aggregation.
 - Record bounded answer-section and citation categories to diagnose rejected
   model output on hosted runs.
+- Match the off/on load warm-up view and session timing. Keep diagnostic
+  database probes outside timed reads and report route and round timings.
 - Rehearse an online schema 22 backup with the candidate storage tool and
   restore into a separate PostgreSQL database.
 - Verify the signed Linux and PostgreSQL artifacts downloaded from a published

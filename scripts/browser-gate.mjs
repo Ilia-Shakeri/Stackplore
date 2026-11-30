@@ -166,6 +166,7 @@ for (const mode of modes) {
   let startupReason = 'unknown';
   let created = false;
   let failure;
+  let sampleResources;
   let resourceTimer;
   let resourcePending = Promise.resolve();
   let resourceError = false;
@@ -286,7 +287,7 @@ for (const mode of modes) {
     if (process.env.SP_STAGE9_WORKLOAD === 'true' && mode === 'normal-en') {
       const processorPID = Number(process.env.SP_STAGE9_PROCESSOR_PID);
       const started = Date.now();
-      const sample = async () => {
+      sampleResources = async () => {
         try {
           if (resourceSamples.length >= 180) throw new Error('resource_samples');
           const [application, processor] = await Promise.all([
@@ -304,11 +305,14 @@ for (const mode of modes) {
           resourceError = true;
         }
       };
-      await sample();
-      resourceTimer = globalThis.setInterval(() => {
-        resourcePending = resourcePending.then(sample);
-      }, 30_000);
-      resourceTimer.unref();
+      await sampleResources();
+      if (!featureComparison) {
+        const sample = sampleResources;
+        resourceTimer = globalThis.setInterval(() => {
+          resourcePending = resourcePending.then(sample);
+        }, 30_000);
+        resourceTimer.unref();
+      }
     }
     const test = spawn(process.execPath, [cli, 'test', '--config', 'playwright.config.ts'], {
       cwd: resolve(root, 'apps/web'),
@@ -342,9 +346,11 @@ for (const mode of modes) {
   } catch (error) {
     failure = error;
   } finally {
-    if (resourceTimer !== undefined) {
-      globalThis.clearInterval(resourceTimer);
+    if (sampleResources !== undefined) {
+      if (resourceTimer !== undefined) globalThis.clearInterval(resourceTimer);
       await resourcePending;
+      // The controlled load pair needs no synchronous diagnostic SQL during browser reads.
+      if (featureComparison) await sampleResources();
       let summary = { status: 'failed' };
       try {
         const measured = validateResourceSamples(
@@ -365,7 +371,7 @@ for (const mode of modes) {
       }
       await writeFile(
         resolve(root, '.tmp/hosted-resources.json'),
-        `${JSON.stringify({ source_revision: process.env.GITHUB_SHA, ...summary, observations: resourceSamples })}\n`,
+        `${JSON.stringify({ source_revision: process.env.GITHUB_SHA, ...summary, sampling: featureComparison ? 'before_and_after_browser' : 'periodic', observations: resourceSamples })}\n`,
         { mode: 0o600 },
       );
     }

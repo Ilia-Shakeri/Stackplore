@@ -4,6 +4,7 @@ import { expect, type Page, type Request, type Response } from '@playwright/test
 import { parseAssistantRunResponse } from '@stackplore/api-client';
 import { waitForLiveAssistant } from './assistant-live-state';
 import {
+  hostedSessionTiming,
   measureDuringHostedCompletion,
   measureReads,
   prepareWorkload,
@@ -98,6 +99,11 @@ export async function assistantLiveJourney(
   page.on('request', observe);
   page.on('response', observeReply);
   try {
+    const strictQueries = process.env.SP_STAGE9_COMPLETION_SIGNAL ? loadQueries : undefined;
+    const warmupReads = strictQueries === undefined ? 0 : await warmHostedReads(page, strictQueries);
+    const sessionTiming = strictQueries === undefined ? undefined : await hostedSessionTiming(page);
+    let idleReads =
+      strictQueries === undefined ? undefined : await measureReads(page, strictQueries);
     await page.getByRole('button', { name: label('assistant.open'), exact: true }).click();
     const panel = page.locator('.assistant');
     if (goal === 'investigate_incident') {
@@ -113,11 +119,9 @@ export async function assistantLiveJourney(
         : 'Return only one facts section. Copy text exactly from evidence[0].text.records[0].resource_id. Set citations to [evidence[0].id]. No other sections.';
     expect(admissions).toBe(0);
     await input.fill(question);
-    const warmupReads =
-      loadQueries && process.env.SP_STAGE9_COMPLETION_SIGNAL
-        ? await warmHostedReads(page, loadQueries)
-        : 0;
-    const idleReads = loadQueries === undefined ? undefined : await measureReads(page, loadQueries);
+    if (idleReads === undefined && loadQueries !== undefined) {
+      idleReads = await measureReads(page, loadQueries);
+    }
     await input.press('Tab');
     await expect(
       panel.getByRole('button', { name: label('assistant.send'), exact: true }),
@@ -145,6 +149,8 @@ export async function assistantLiveJourney(
           idle: idleReads,
           busy: busyReads,
           warmup_reads: warmupReads,
+          session_timing: sessionTiming,
+          idle_to_busy_gap_ms: busyReads.started_epoch_ms - idleReads.finished_epoch_ms,
           maximum_p95_ratio: 1.1,
           p95_ratio: busyReads.latency_p95_ms / Math.max(1, idleReads.latency_p95_ms),
           release_accepted: false,
