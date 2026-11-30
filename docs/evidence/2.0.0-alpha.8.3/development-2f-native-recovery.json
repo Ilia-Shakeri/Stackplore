@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "revision": "2feee7d8b707c9b9261d7f31eea5fb013b533dbb",
+  "version": "2.0.0-alpha.8.3",
+  "source_archive_revision": "656581cf05d4774358d5644a6e1af3c69a210f81",
+  "source_archive_version": "1.0.3",
+  "source_manifest_sha256": "5f67f8cfc7236b2e808c3b87864fb38ebc169466d6e5c93a2d890999238f8bdd",
+  "platform": "linux/amd64",
+  "status": "passed",
+  "checks": [
+    "both_archives_verified_and_extracted",
+    "published_previous_release_ready_with_schema17",
+    "previous_release_live_backup_and_graceful_stop",
+    "candidate_schema22_and_preserved_previous_ledger_and_session",
+    "separate_restore_target_revokes_previous_session_and_accepts_fresh_login"
+  ],
+  "started_at": "2026-11-30T13:42:36.808Z",
+  "source_archive_sha256": "0988c262df6186a2b79794c302f8e63679c9edf233b2b1457439c9e28db4926b",
+  "candidate_archive_sha256": "22acfb56ec8c0e88cd41f209eda49056fd31547bdc7e169f89db1e736e5456bb",
+  "cleanup": "passed",
+  "finished_at": "2026-11-30T13:42:43.937Z"
+}

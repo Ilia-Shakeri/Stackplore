@@ -103,8 +103,10 @@ function featureFixture() {
     feature_enabled: false,
     authenticated: true,
     history_status: 404,
+    warmup_reads: 80,
     sample: sample(90000, 20),
   };
+  load.warmup_reads = 80;
   load.busy.completion_ordinal = 2;
   load.busy.reads_finished_epoch_ms = 115800;
   Object.assign(inference.calls[0], {
@@ -134,6 +136,13 @@ test('feature-off and full generation overlap are required for the same-worker c
   assert.equal(validateFeatureLoad(baseline, load, inference, source).status, 'failed');
 });
 
+test('enabled-idle diagnosis can fail while the roadmap comparison passes', () => {
+  const { baseline, load, inference } = featureFixture();
+  load.idle.latency_p95_ms = 15;
+  assert.equal(validateWorkload(load, inference, source).status, 'failed');
+  assert.equal(validateFeatureLoad(baseline, load, inference, source).status, 'passed');
+});
+
 test('feature comparison rejects an invalid baseline or partial upstream overlap', () => {
   for (const change of [
     ({ baseline }) => {
@@ -150,6 +159,12 @@ test('feature comparison rejects an invalid baseline or partial upstream overlap
     },
     ({ baseline }) => {
       baseline.sample.requests = 79;
+    },
+    ({ baseline }) => {
+      baseline.warmup_reads = 79;
+    },
+    ({ load }) => {
+      load.warmup_reads = 0;
     },
     ({ load }) => {
       load.busy.completion_ordinal = 3;

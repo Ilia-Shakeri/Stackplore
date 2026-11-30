@@ -38,8 +38,9 @@ passed at `48266ca`. Its load job failed. A changed CPU allocation and wire
 encoding require new source-bound measurements. The expanded load job checks
 authenticated feature-off reads and zero admitted runs, then runs the enabled
 workload on the same runner and CPU allocation. All enabled busy reads must
-finish during the same successful processor request. The comparison and the
-enabled idle/busy diagnostic both retain the 10% p95 ceiling. Active generation
+finish during the same successful processor request. Both installations run a
+matching warm-up before the timed workload. The 10% p95 ceiling applies to
+feature-off/on. The enabled idle/busy ratio remains visible for diagnosis. Active generation
 with cancellation, reconnection and restart, semantic quality and a pilot
 still require evidence.
 

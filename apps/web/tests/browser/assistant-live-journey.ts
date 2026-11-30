@@ -8,6 +8,7 @@ import {
   measureReads,
   prepareWorkload,
   readHostedCompletionSignal,
+  warmHostedReads,
   workloadReceipt,
 } from './hosted-workload';
 
@@ -112,6 +113,10 @@ export async function assistantLiveJourney(
         : 'Return only one facts section. Copy text exactly from evidence[0].text.records[0].resource_id. Set citations to [evidence[0].id]. No other sections.';
     expect(admissions).toBe(0);
     await input.fill(question);
+    const warmupReads =
+      loadQueries && process.env.SP_STAGE9_COMPLETION_SIGNAL
+        ? await warmHostedReads(page, loadQueries)
+        : 0;
     const idleReads = loadQueries === undefined ? undefined : await measureReads(page, loadQueries);
     await input.press('Tab');
     await expect(
@@ -139,6 +144,7 @@ export async function assistantLiveJourney(
             'Same-source enabled profile: idle versus one actual admitted generation; not feature-off/on baseline',
           idle: idleReads,
           busy: busyReads,
+          warmup_reads: warmupReads,
           maximum_p95_ratio: 1.1,
           p95_ratio: busyReads.latency_p95_ms / Math.max(1, idleReads.latency_p95_ms),
           release_accepted: false,

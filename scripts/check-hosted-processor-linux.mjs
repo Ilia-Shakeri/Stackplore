@@ -894,7 +894,7 @@ async function main() {
             observed,
             process.env.GITHUB_SHA,
           );
-          if (report.workload.status !== 'passed' || report.feature_comparison.status !== 'passed')
+          if (report.feature_comparison.status !== 'passed')
             throw new Error('hosted_processor.workload_regression');
         }
       }

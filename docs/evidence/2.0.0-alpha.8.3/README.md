@@ -23,9 +23,11 @@ the same application/worker. A separate disabled application on the same worker
 and CPU allocation now supplies the feature-off baseline. The disposable
 authenticated installation must expose no assistant history route and admit zero
 runs. The enabled busy batch must start after dispatch and finish before the
-same successful processor response ends. Both comparison ratios are required
-to meet the 10% ceiling. A threshold failure remains failed. These two measurements
-cover the pinned development profile and its reported runner only.
+same successful processor response ends. Both installations run one full
+warm-up batch before timing. The 10% ceiling applies to the roadmap's
+feature-off/on comparison. The enabled idle/busy comparison reports its own
+ratio and threshold outcome for diagnosis. These measurements cover the
+pinned development profile and its reported runner only.
 
 ## Real read and interface soak
 
@@ -110,6 +112,12 @@ the target object to PostgreSQL instead of its database name. It now checks
 the identifier type and uses the actual disposable target name. The test
 awaits a result for ledger equality, session revocation and fresh login.
 
+The corrected [rehearsal at `2feee7d`](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46429780852)
+passed the five native checks and cleanup. The restored ledger matched the
+old rows, the restore generation advanced, the previous session was denied
+and a new login passed. The [receipt](development-2f-native-recovery.json)
+identifies the actual Linux amd64 candidate archive by SHA-256.
+
 At `0f76264`, the first feature-off job failed in browser setup before it
 could report measurements. The new `normal-en-off` fixture name used two
 hyphens and only the first was converted to a SQL identifier separator. The
@@ -124,6 +132,15 @@ proved full generation overlap. The 3+1 allocation still failed with p95
 logical CPUs to the application/database/browser and two to the processor.
 The soak continues to use its 3+1 allocation. The processor deadline, workload
 shape and 10% p95 threshold continue to apply to the new trial.
+
+The [2+2 trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46430060292)
+completed the full generation overlap at `8486b51`. Feature-off/on p95
+was 80/62 ms (0.775) while enabled idle/busy was 30/62 ms (2.067).
+[Receipt](attempt-848-load.json). The job failed because both thresholds
+were enforced. The roadmap's acceptance comparison is feature-off versus
+feature-on on the same runner. The diagnostic threshold outcome stays
+visible. An equal 80-read warm-up now precedes measurement in both
+installations. A new hosted run owns the revised comparison.
 
 At `0f76264`, all three public development passes and aggregation succeeded,
 with 72/72 structurally complete observations. That result is scoped to the

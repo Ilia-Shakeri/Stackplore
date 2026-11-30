@@ -66,7 +66,9 @@ export function validateFeatureLoad(baseline, load, inference, source) {
     baseline.status !== 'collected' ||
     baseline.feature_enabled !== false ||
     baseline.authenticated !== true ||
-    baseline.history_status !== 404
+    baseline.history_status !== 404 ||
+    baseline.warmup_reads !== 80 ||
+    load.warmup_reads !== 80
   )
     throw new Error('stage9_workload.disabled_baseline');
   const off = baseline.sample;

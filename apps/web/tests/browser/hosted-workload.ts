@@ -123,6 +123,12 @@ export function workloadReceipt(name: 'load' | 'soak' | 'feature-off', value: ob
   );
 }
 
+export async function warmHostedReads(page: Page, queries: Map<string, string>) {
+  const warmup = await measureReads(page, queries);
+  await pause(2500);
+  return warmup.requests;
+}
+
 export function readHostedCompletionSignal() {
   assertHostedWorkload();
   const path = process.env.SP_STAGE9_COMPLETION_SIGNAL;
@@ -172,11 +178,13 @@ export async function realFeatureOffBaseline(page: Page) {
   await history.dispose();
   if (!authenticated || historyStatus !== 404) throw new Error('Hosted feature-off proof failed');
   const queries = await prepareWorkload(page);
+  const warmupReads = await warmHostedReads(page, queries);
   workloadReceipt('feature-off', {
     status: 'collected',
     feature_enabled: false,
     authenticated,
     history_status: historyStatus,
+    warmup_reads: warmupReads,
     sample: await measureReads(page, queries),
   });
 }
