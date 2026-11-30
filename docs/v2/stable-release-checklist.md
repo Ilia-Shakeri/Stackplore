@@ -6,14 +6,14 @@ candidate and to accept stable 2.0. Maintainer execution uses GitHub Actions.
 Record the source SHA on every result. For downloaded assets, also record
 the tag, release ID and SHA-256 of the tested archive.
 
-| Evidence | Work to verify | What remains open in alpha8.3 |
+| Evidence | Work to verify | Current status |
 | --- | --- | --- |
 | Quality and security | Match the reviewed corpus to its digest. Run three held-out passes per supported pinned profile. Report authorization, grounding, abstention and security outcomes against the roadmap thresholds. Review telemetry and new policy/runtime coverage. | The public development corpus has 12 paired cases and 18 adversarial cases. The independent scored corpus and sealed holdout are pending. |
 | Installed app | Test native, Compose and Helm with the feature off and on. Record engine/profile, access restrictions, provider coverage, quotas, stop switch and graceful cleanup. | Hosted install verification covers selected paths. The complete enabled/disabled pilot matrix is pending. |
-| Upgrade and recovery | Verify the matching archive and backup, each interrupted upgrade boundary, rollback to a separate target and current-schema restore. Check the expected restore generation and old-session revocation. | The hosted Linux amd64 rehearsal at `9533bba` passed upgrade and pre-upgrade rollback. Current-schema recovery and interrupted-boundary acceptance remain open. |
-| Load and lifecycle | Match CPU allocation, database and workload for the off/on comparison. Record p95, waits and memory. Complete the 60-minute test and 100 real cancel/reconnect/restart cycles. | The original read/interface soak passed on `48266ca`. The two `9533bba` load attempts stopped at the Persian processor deadline before measurement. Current-source soak and the real lifecycle suite remain open. |
+| Upgrade and recovery | Verify the matching archive and backup, each interrupted upgrade boundary, rollback to a separate target and current-schema restore. Check the expected restore generation and old-session revocation. | The Linux amd64 rehearsal at `9533bba` passed upgrade and pre-upgrade rollback. Alpha.8.4 adds a current-schema rehearsal. Interrupted-boundary acceptance remains open. |
+| Load and lifecycle | Match CPU allocation, database and workload for the off/on comparison. Record p95, waits and memory. Complete the 60-minute test and 100 real cancel/reconnect/restart cycles. | The original read/interface soak passed on `48266ca`. Both `9533bba` load attempts stopped at the Persian processor deadline. Alpha.8.4 adds a separate three-cycle transport rehearsal. |
 | Pilot | Record the opted-in environment, supported providers, profile settings, limits, both desktop languages, recovery and operator sign-off. | No opted-in pilot or sign-off is available. |
-| Release candidate and stable | Freeze support scope and operational docs. Verify CI, signed provenance, vulnerabilities and licenses for each source. Test the actual stable downloads independently, including native recovery on the declared platforms. | Signed alpha checkpoints exist. Release candidate and stable artifact acceptance are pending. |
+| Release candidate and stable | Freeze support scope and operational docs. Verify CI, signed provenance, vulnerabilities and licenses for each source. Test the actual stable downloads independently, including native recovery on the declared platforms. | A hosted verifier passed against the published alpha.8.2 Linux archive and image, including native startup. Release candidate and stable artifact acceptance are pending. |
 
 ## Release receipt
 

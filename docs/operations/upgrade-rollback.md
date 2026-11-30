@@ -18,6 +18,12 @@ storage executable and the pre-upgrade archive on a separate empty database.
 The restored migration ledger must match the original, the restore generation
 must advance, the old session must be denied, and a fresh login must succeed.
 
+The alpha.8.4 procedure also runs the candidate's matching storage executable
+against the live upgraded database and restores its backup into a third,
+empty database. It requires the exact schema 22 ledger, a one-step restore
+generation increase, zero restored sessions, rejection of the original
+candidate session and a new successful login.
+
 The workflow keeps a `stage9-native-recovery-<revision>` artifact with archive
 digests, completed checks, and cleanup status. Confirm that receipt on the
 candidate revision before reporting a passed rehearsal. The signed release

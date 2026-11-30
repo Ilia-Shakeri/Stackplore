@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.0-alpha.8.4] - 2026-11-30
+
+- Rehearse post-dispatch cancellation, authenticated status replay and an
+  owned application restart with the pinned local processor.
+- Rehearse an online schema 22 backup with the candidate storage tool and
+  restore into a separate PostgreSQL database.
+- Verify the signed Linux and PostgreSQL artifacts downloaded from a published
+  tag and execute the two native startup modes on a separate hosted runner.
+
 ## [2.0.0-alpha.8.3] - 2026-11-14
 
 ### Hosted workload and real read/interface soak candidate

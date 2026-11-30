@@ -242,12 +242,21 @@ async function main() {
   )
     throw new Error('hosted_processor.soak_scope');
   const seedEvaluation = process.env.SP_STAGE8_SEED_EVALUATION;
+  const realLifecycle = process.env.SP_STAGE9_REAL_LIFECYCLE;
   const seedPass = Number(process.env.SP_STAGE8_SEED_PASS);
   if (
     seedEvaluation !== undefined &&
     (seedEvaluation !== 'true' || process.env.GITHUB_WORKFLOW !== 'stage8-quality')
   )
     throw new Error('hosted_processor.evaluation_scope');
+  if (
+    realLifecycle !== undefined &&
+    (realLifecycle !== 'true' ||
+      process.env.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
+      workload !== undefined ||
+      seedEvaluation !== undefined)
+  )
+    throw new Error('hosted_processor.real_lifecycle_scope');
   if (
     seedEvaluation === 'true' &&
     (![1, 2, 3].includes(seedPass) || String(seedPass) !== process.env.SP_STAGE8_SEED_PASS)
@@ -270,7 +279,9 @@ async function main() {
     scope:
       seedEvaluation === 'true'
         ? 'One real public-seed development pass; not application, blind or human quality acceptance'
-        : 'Real bilingual protocol and desktop application with synthetic Demo evidence; not Windows runtime or general quality acceptance',
+        : realLifecycle === 'true'
+          ? 'Pinned processor and real application lifecycle over authenticated HTTP with synthetic Demo evidence'
+          : 'Real bilingual protocol and desktop application with synthetic Demo evidence; not Windows runtime or general quality acceptance',
     archive_sha256: archiveHash,
     model_sha256: modelHash,
     model_revision: modelRevision,
@@ -711,6 +722,15 @@ async function main() {
       report.phase = 'web_build';
       run('corepack', ['pnpm', 'run', 'build:web'], { stdio: 'ignore' });
       run('node', ['scripts/embed-web-assets.mjs'], { stdio: 'ignore' });
+    }
+    if (realLifecycle === 'true') {
+      report.phase = 'real_lifecycle';
+      run('node', ['scripts/stage9-real-lifecycle.mjs'], {
+        stdio: 'inherit',
+        timeout: 360_000,
+      });
+      await measure();
+    } else if (seedEvaluation !== 'true') {
       report.phase = 'application_browser';
       const browser = spawnSync(
         workload === 'true' ? 'taskset' : 'node',

@@ -105,9 +105,9 @@ function download(environment, name, path, maximum) {
   );
 }
 
-async function extractTools(environment, work, archive, version, includeStorage) {
+async function extractTools(environment, work, archive, version) {
   const prefix = `stackplore_${version}_linux_amd64`;
-  const names = includeStorage ? ['server', 'storage'] : ['server'];
+  const names = ['server', 'storage'];
   const members = names.map((name) => `${prefix}/stackplore-${name}`);
   for (const member of members) {
     const listing = command('tar', ['-tvzf', archive, '--', member], { env: environment });
@@ -300,6 +300,8 @@ async function main() {
   const privateDir = `/tmp/${databasePrefix}`;
   const incoming = `${privateDir}/previous.dump`;
   const previousStorage = `${privateDir}/previous-storage`;
+  const candidateBackup = `${privateDir}/candidate.dump`;
+  const candidateStorage = `${privateDir}/candidate-storage`;
   const sql = (database, statement) => {
     requireState(
       typeof database === 'string' && /^[a-z0-9_]+$/u.test(database),
@@ -375,6 +377,7 @@ async function main() {
   let privateDirCreated = false;
   let activeServer;
   let rollback;
+  let restoredCandidate;
   try {
     const manifest = join(work, 'SHA256SUMS');
     const oldName = 'stackplore_1.0.3_linux_amd64.tar.gz';
@@ -397,8 +400,8 @@ async function main() {
     receipt.source_archive_sha256 = await digest(previousArchive, maxArchive);
     requireState(receipt.source_archive_sha256 === entries[0].slice(0, 64), 'previous_archive');
     receipt.candidate_archive_sha256 = await digest(candidateArchive, maxArchive);
-    const old = await extractTools(environment, work, previousArchive, oldVersion, true);
-    const current = await extractTools(environment, work, candidateArchive, version, false);
+    const old = await extractTools(environment, work, previousArchive, oldVersion);
+    const current = await extractTools(environment, work, candidateArchive, version);
     receipt.checks.push('both_archives_verified_and_extracted');
 
     stage = 'previous_setup';
@@ -411,8 +414,8 @@ async function main() {
     const password = `Recovery-8-${randomBytes(32).toString('base64url')}!`;
     const proof = randomBytes(32).toString('base64url');
     const login = { login_name: 'recovery_fixture', password };
-    const checkVersion = async (expected) => {
-      const settings = await request('/settings/application');
+    const checkVersion = async (expected, client = request) => {
+      const settings = await client('/settings/application');
       requireState(
         settings.application_version === expected &&
           settings.mutation_mode?.enabled === false &&
@@ -428,6 +431,13 @@ async function main() {
     const stop = async () => {
       requireState(await stopServer(activeServer), 'server_stop');
       activeServer = undefined;
+    };
+    const signIn = async (client) => {
+      const preflight = await client('/auth/preflight', {
+        status: 201,
+        body: { purpose: 'login' },
+      });
+      await client('/auth/login', { proof: preflight.preauth_proof, body: login });
     };
     await launch(old.server, installed, proof);
     const setup = await request('/auth/preflight', { status: 201, body: { purpose: 'setup' } });
@@ -481,20 +491,90 @@ async function main() {
     stage = 'rollback_relaunch';
     await launch(old.server, rollback);
     await request('/auth/session', { status: 401 });
-    const preflight = await request('/auth/preflight', { status: 201, body: { purpose: 'login' } });
-    await request('/auth/login', { proof: preflight.preauth_proof, body: login });
+    await signIn(request);
     await checkVersion(oldVersion);
     await request('/auth/session');
     await stop();
     receipt.checks.push('separate_restore_target_revokes_previous_session_and_accepts_fresh_login');
+
+    stage = 'candidate_backup_launch';
+    docker(['cp', current.storage, `${container}:${candidateStorage}`]);
+    const candidateRequest = browser(origin);
+    await launch(current.server, installed);
+    await signIn(candidateRequest);
+    await candidateRequest('/auth/session');
+    await checkVersion(version, candidateRequest);
+    requireState(ledger(installed).join('\n') === upgradedLedger.join('\n'), 'candidate_ledger');
+    const restoreState = ({ db }) =>
+      sql(
+        db,
+        `SELECT restore_generation || ':' || (SELECT count(*) FROM sessions) FROM installation_metadata WHERE singleton_id=1`,
+      );
+    const sourceState = /^(\d{1,3}):([1-9]\d{0,2})$/u.exec(restoreState(installed));
+    requireState(sourceState, 'candidate_backup_session');
+    const recovery = {
+      ledger_rows: upgradedLedger.length,
+      source_restore_generation: Number(sourceState[1]),
+      source_session_rows: Number(sourceState[2]),
+    };
+    receipt.candidate_backup_restore = recovery;
+
+    stage = 'candidate_backup_live';
+    storage(candidateStorage, installed, 'backup', '--destination', candidateBackup);
+    await candidateRequest('/auth/session');
+    await stop();
+    recovery.online_backup = true;
+
+    stage = 'candidate_restore_target';
+    restoredCandidate = database('candidate_restore');
+    requireState(
+      restoredCandidate.db !== installed.db && restoredCandidate.db !== rollback.db,
+      'candidate_target',
+    );
+    recovery.separate_target = true;
+    stage = 'candidate_restore';
+    storage(candidateStorage, restoredCandidate, 'restore', '--source', candidateBackup);
+    stage = 'candidate_restore_ledger';
+    requireState(
+      ledger(restoredCandidate).join('\n') === upgradedLedger.join('\n'),
+      'candidate_restore_ledger',
+    );
+    recovery.ledger_matches = true;
+    receipt.checks.push('candidate_schema22_online_backup_and_matching_separate_restore');
+
+    stage = 'candidate_restore_sessions';
+    const expectedGeneration = recovery.source_restore_generation + 1;
+    requireState(
+      restoreState(restoredCandidate) === `${expectedGeneration}:0`,
+      'candidate_restore_generation',
+    );
+    recovery.restored_generation = expectedGeneration;
+    recovery.restored_session_rows = 0;
+
+    stage = 'candidate_restore_relaunch';
+    await launch(current.server, restoredCandidate);
+    await candidateRequest('/auth/session', { status: 401 });
+    recovery.previous_session_denied = true;
+    await signIn(candidateRequest);
+    await candidateRequest('/auth/session');
+    await checkVersion(version, candidateRequest);
+    await stop();
+    recovery.fresh_login = true;
+    receipt.checks.push('candidate_restore_advances_generation_revokes_session_and_accepts_login');
     receipt.status = 'passed';
   } catch (error) {
     receipt.failed_stage = stage;
     receipt.failure_code = safeError(error);
-    if (stage === 'rollback_restore' && rollback) {
+    const failedRestore =
+      stage === 'rollback_restore'
+        ? rollback
+        : stage === 'candidate_restore'
+          ? restoredCandidate
+          : undefined;
+    if (failedRestore) {
       try {
         const shape = sql(
-          rollback.db,
+          failedRestore.db,
           `SELECT concat_ws(':',
             (SELECT count(*) FROM information_schema.tables
               WHERE table_schema='public' AND table_type='BASE TABLE'),
@@ -510,11 +590,11 @@ async function main() {
         };
         receipt.restore_failure_target = facts;
         if (facts.migration_ledger_present) {
-          const count = sql(rollback.db, 'SELECT count(*) FROM public.schema_migrations');
+          const count = sql(failedRestore.db, 'SELECT count(*) FROM public.schema_migrations');
           if (/^\d{1,3}$/u.test(count)) facts.migration_rows = Number(count);
         }
         if (facts.sessions_present) {
-          const count = sql(rollback.db, 'SELECT count(*) FROM public.sessions');
+          const count = sql(failedRestore.db, 'SELECT count(*) FROM public.sessions');
           if (/^\d{1,3}$/u.test(count)) facts.session_rows = Number(count);
         }
       } catch {
@@ -543,6 +623,8 @@ async function main() {
           '--',
           incoming,
           previousStorage,
+          candidateBackup,
+          candidateStorage,
         ]);
         docker(['exec', '--user', 'postgres', container, 'rmdir', '--', privateDir]);
       } catch {

@@ -178,6 +178,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
       });
       outgoing.on('close', () => {
         if (!outgoing.writableFinished && observation) {
+          observation.finished_epoch_ms = Date.now();
           observation.elapsed_ms = Math.round(performance.now() - started);
           observation.fault = 'client_closed';
         }

@@ -22,6 +22,14 @@ or failed cases and the complete separate eight-job source gate. This closes onl
 the deterministic service-regression precursor, not the lifecycle matrix below.
 [Exact receipt scope](../evidence/2.0.0-alpha.8.2/README.md).
 
+Alpha.8.4 adds a separate `real-transport` job. Each of its three cycles
+requires a real processor dispatch, authenticated disconnect and replay,
+explicit cancellation, and a separate in-flight run followed by a graceful
+application restart against the same database and data directory. The receipt
+keeps terminal run, lease, step and reservation counts. Browser lifecycle,
+abrupt termination, the full 100-cycle count and the pilot remain open.
+[Owning candidate evidence](../evidence/2.0.0-alpha.8.4/README.md).
+
 ## Actual workload and read/interface soak candidate
 
 Version2.0.0-alpha.8.3 adds a dedicated hosted `stage9-workload` workflow with

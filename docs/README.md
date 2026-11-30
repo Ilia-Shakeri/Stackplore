@@ -1,8 +1,12 @@
 # Documentation
 
-Candidate **2.0.0-alpha.8.3**, schema22: actual application idle/busy load and
-one-hour read/interface soak, hosted only. Results remain pending; no product
-permission or processing limit changes. [Scope and limits](evidence/2.0.0-alpha.8.3/README.md).
+Candidate **2.0.0-alpha.8.4**, schema 22: hosted transport and restart
+rehearsal, schema 22 backup and restore, and independent published archive
+verification. [Current scope and receipts](evidence/2.0.0-alpha.8.4/README.md).
+
+Tagged **2.0.0-alpha.8.3**, schema 22, at `9533bba`: the session renewal fix
+passes all eight source jobs. The Linux native upgrade and rollback passed
+with the branch-built archive. [Scope and load results](evidence/2.0.0-alpha.8.3/README.md).
 
 Tagged **2.0.0-alpha.8.2**, schema22, at `01b8cfc`: all eight source jobs,
 72/72 structural development observations, 800/800 repeated service-boundary

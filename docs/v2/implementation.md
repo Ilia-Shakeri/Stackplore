@@ -1,5 +1,10 @@
 # Version 2 implementation ledger
 
+> Candidate **2.0.0-alpha.8.4**, schema 22, adds the real transport lifecycle
+> precursor and the schema 22 backup/restore rehearsal. The independent
+> Linux archive verifier passed against the published alpha.8.2 assets.
+> [Candidate scope and receipts](../evidence/2.0.0-alpha.8.4/README.md).
+
 > Checkpoint **2.0.0-alpha.8.3**, schema 22, fixes concurrent session renewal at
 > `9533bba`. The eight source jobs and Linux amd64 release trial passed.
 > Native 1.0.3 upgrade and rollback passed for the branch-built archive.
