@@ -1,7 +1,8 @@
 # Stackplore active implementation evidence
 
-**2026-12-02 — alpha.8.19:** immutable tag at `83f3cee`. All eight
-source jobs and the exact-source 100-cycle lifecycle matrix passed.
+**2026-12-02 — alpha.8.19:** public prerelease with 39 assets at `83f3cee`.
+All eight source and exact-tag jobs and the exact-source 100-cycle lifecycle
+matrix passed. The independently downloaded Linux package started successfully.
 The AMD run met the end-to-end load gate at 105/66 ms. The Intel repeat
 measured 54/84 ms and missed the limit. [Evidence and scope](evidence/2.0.0-alpha.8.19/README.md).
 

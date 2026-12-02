@@ -5,6 +5,21 @@ Tag `v2.0.0-alpha.8.19` identifies source
 All eight [source jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46884848530)
 passed, including active Compose and Helm installation checks.
 
+## Public release
+
+All eight [exact-tag jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46888524103)
+passed. The [signed prerelease](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.19)
+has 39 assets and release ID `466364949`.
+The [publication workflow](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46888523974)
+built and scanned the source, archives and images. An
+[independent hosted run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46894547986)
+downloaded the published Linux amd64 and PostgreSQL archives, verified
+checksums and provenance, and started the application in guest and normal
+modes. The verified SHA-256 values were
+
+- Linux amd64 archive `118e236e247809e55402322ad5f4aa799bb38790eb1bd9477b074d0183e12d3c`.
+- PostgreSQL archive `95ae75143a65edb7352be1e8d922a00e0eda868e9079f0c03b8863b1fdd42b09`.
+
 ## Load with three dedicated processor CPUs
 
 Each host used the same CPU allocation in both modes. The processor used
