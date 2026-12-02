@@ -46,7 +46,12 @@ recovered two abrupt stops in about 30 seconds each. The third cycle hit
 the old diagnostic observer cap before its ninth planned dispatch.
 Alpha.8.11 sets the observer budget to nine calls for the three-cycle
 precursor and 30 calls for ten-cycle shards. Product quotas and the
-observer limit for regular browser checks are unchanged.
+observer limit for regular browser checks are unchanged. The alpha.8.11
+[precursor](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46873257320)
+passed all three cycles. Abrupt recovery took 30.34 to 30.38 seconds and
+cancellation closed the processor connection in 20 to 46 ms. The full
+[100-cycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46873300114)
+has its own receipt.
 
 The English and Persian desktop administrator journeys also interrupt their
 first live status request and use the visible reconnect control on the same
@@ -118,7 +123,19 @@ and labels the strict enabled-idle probes for the API receipt. Its
 [load retry](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872372604)
 stopped at lint. Alpha.8.10 stores evidence observed by the browser
 event callback in one state object and applies the hosted style fix
-to the recovery aggregate.
+to the recovery aggregate. The
+[alpha.8.10 load run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872832898)
+completed all 160 comparison reads with full overlap. Its end-to-end p95
+was 44 ms off and 60 ms busy. The API handler p95 was 24 ms off, 32 ms
+enabled-idle and 41 ms busy across 80 reads per phase. The gate failed.
+
+Alpha.8.13 gives the application, browser and database two logical CPUs,
+with two separate CPUs for the processor in both load states. The processor
+wait pools still block instead of polling. Earlier two-core processor
+attempts hit the Persian deadline with a different runtime schedule. The
+updated allocation must complete both language journeys and all timed
+reads within the original budgets. The hour soak keeps three processor
+CPUs and one application CPU.
 
 ## Native upgrade and rollback rehearsal
 

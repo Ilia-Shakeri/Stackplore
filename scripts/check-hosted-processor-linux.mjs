@@ -624,7 +624,8 @@ async function main() {
       )
         throw new Error('hosted_processor.database_cpu_budget');
     }
-    report.processor_threads = workload === 'true' ? 3 : 4;
+    report.processor_threads =
+      workload === 'true' ? report.cpu_allocation.processor.split(',').length : 4;
     const poll =
       workload === 'true' && process.env.SP_STAGE9_MODE === 'load'
         ? ['--poll', '0', '--poll-batch', '0']

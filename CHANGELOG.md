@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.13] - 2026-12-02
+
+- Give hosted application reads two dedicated cores during the load check.
+  Keep the original workload, bilingual processor deadlines and p95 limit.
+- Record the separate API timing and three passing abrupt-recovery cycles.
+
 ## [2.0.0-alpha.8.12] - 2026-12-02
 
 - Pin the fixed BusyBox package set in the PostgreSQL and application images

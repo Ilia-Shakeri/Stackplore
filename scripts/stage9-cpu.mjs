@@ -21,9 +21,10 @@ export function workloadCPUSet(status, mode) {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
   if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
+  const processorCPUs = mode === 'load' ? 2 : 3;
   return {
-    processor: cpus.slice(0, 3).join(','),
-    application_database_browser: cpus.slice(3).join(','),
+    processor: cpus.slice(0, processorCPUs).join(','),
+    application_database_browser: cpus.slice(processorCPUs).join(','),
     shared: null,
   };
 }

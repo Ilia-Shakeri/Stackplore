@@ -1,5 +1,12 @@
 # Stackplore active implementation evidence
 
+**2026-12-02 — Stage 9:** hosted Compose and Helm passed startup and
+authenticated processing with an active pinned processor at 3509352.
+The hosted desktop processor job passed English and Persian reconnect
+checks at dab57a7. Abrupt lifecycle recovery passed three cycles at
+6ae1777. The 44/60 ms off/on load result still misses the 10% limit.
+[Exact receipts and current work](v2/stage9-preparation.md).
+
 **2026-11-30 — alpha.8.5:** published at `6014a27`. All eight source and
 exact-tag jobs passed, including both installed Compose and Helm outage
 checks. The exact-tag off/on load p95 was 32/57 ms and missed its gate.

@@ -17,15 +17,15 @@ test('load and soak give the application and processor disjoint CPU budgets', ()
     shared: null,
   });
   assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t2,4,6-7\n', 'load'), {
-    processor: '2,4,6',
-    application_database_browser: '7',
+    processor: '2,4',
+    application_database_browser: '6,7',
     shared: null,
   });
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t0-2\n', '0,1,2'));
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t3\n', '3'));
   assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t0-3\n', 'load'), {
-    processor: '0,1,2',
-    application_database_browser: '3',
+    processor: '0,1',
+    application_database_browser: '2,3',
     shared: null,
   });
   assert.throws(() => workloadCPUSet('Cpus_allowed_list:\t0-3\n', 'both'), /stage9_cpu.mode/u);
