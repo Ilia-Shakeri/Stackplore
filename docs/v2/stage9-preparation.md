@@ -161,7 +161,10 @@ Its [retry](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46873865887)
 passed image and archive scans and the native recovery rehearsal. The
 source dependency scan then found vulnerable `cross-spawn` and `minimatch`
 versions. Alpha.8.14 pins the fixed versions, updates the lockfile from
-the public registry integrity metadata and repeats the complete scan.
+the public registry integrity metadata. Its first hosted build passed the
+frozen install and rejected the old lockfile hash in the web notices.
+Alpha.8.15 refreshes that digest. The changed packages are development
+dependencies. The installed production license set must still verify.
 
 ## Container deployment evidence
 
