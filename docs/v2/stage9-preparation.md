@@ -52,7 +52,10 @@ passed all three cycles. Abrupt recovery took 30.34 to 30.38 seconds and
 cancellation closed the processor connection in 20 to 46 ms. The full
 [100-cycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46873300114)
 passed all 100 cycles at 6ae1777. The slowest observed cancellation was
-538 ms and the slowest abrupt recovery was 30.651 seconds.
+538 ms and the slowest abrupt recovery was 30.651 seconds. The
+[alpha.8.19 exact-source rerun](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46888175454)
+also passed all 100 cycles. Its slowest cancellation was 718 ms and its
+slowest abrupt recovery was 31.058 seconds.
 
 The English and Persian desktop administrator journeys also interrupt their
 first live status request and use the visible reconnect control on the same
@@ -63,13 +66,13 @@ It runs separately from the read-latency workload.
 
 ## Actual workload and read/interface soak candidate
 
-Version2.0.0-alpha.8.3 adds a dedicated hosted `stage9-workload` workflow with
-independent load and soak jobs. The former measures the unchanged80-read workload
+Version 2.0.0-alpha.8.3 adds a dedicated hosted `stage9-workload` workflow with
+independent load and soak jobs. The former measures the unchanged 80-read workload
 idle and during one real admitted generation and verifies actual overlap before
-applying the10% p95 ceiling. The latter keeps actual application/database/processor
-processes alive for60 minutes with100 clear/reopen/read cycles,8000 reads and200
+applying the 10% p95 ceiling. The latter keeps actual application/database/processor
+processes alive for 60 minutes with 100 clear/reopen/read cycles, 8,000 reads and 200
 health checks. Owned-process RSS/descriptors and database wait/queue metadata are
-sampled every30 seconds. Counts, limits and open gates are specified in the
+sampled every 30 seconds. Counts, limits and open gates are specified in the
 [candidate evidence](../evidence/2.0.0-alpha.8.3/README.md).
 
 The [original read/interface soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/43641543919/job/132590176093)
@@ -177,7 +180,18 @@ Alpha.8.19 adds a named `processor` allocation for an additional hosted
 comparison of the same application changes. It reserves three logical
 CPUs for generation and one separate logical CPU for the application,
 database and browser. Both feature states use that same allocation.
-The request schedule, language checks and p95 limit stay the same.
+The request schedule, language checks and p95 limit stay the same. The
+[first exact-source trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46884792567)
+passed the end-to-end gate with 105 ms off and 66 ms busy over all 160
+comparison reads. Both languages passed. The API handler p95 was 31 ms
+off and 43 ms busy. This records one passing host and retains the separate
+API slowdown and earlier failed measurements. The
+[repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46887332714)
+also completed both languages and all 160 comparison reads. Its p95 was
+54 ms off and 84 ms busy, above the ceiling. API p95 was 34/55 ms.
+The exact same source and named profile produced different results on
+the AMD EPYC 9V74 and Intel Xeon 8370C hosted runners.
+[Both receipts](../evidence/2.0.0-alpha.8.19/README.md).
 
 ## Native upgrade and rollback rehearsal
 

@@ -1,5 +1,15 @@
 # Stackplore active implementation evidence
 
+**2026-12-02 — alpha.8.19:** immutable tag at `83f3cee`. All eight
+source jobs and the exact-source 100-cycle lifecycle matrix passed.
+The AMD run met the end-to-end load gate at 105/66 ms. The Intel repeat
+measured 54/84 ms and missed the limit. [Evidence and scope](evidence/2.0.0-alpha.8.19/README.md).
+
+**2026-12-02 — alpha.8.17:** public prerelease with 39 assets at `69aa883`.
+Full source and exact-tag verification passed. The independently downloaded
+Linux amd64 archive matches the native recovery archive tested at all
+five pending migration boundaries. [Published evidence](evidence/2.0.0-alpha.8.17/README.md).
+
 **2026-12-02 — alpha.8.15:** public prerelease with 39 assets at `47c9bbd`.
 All eight source and exact-tag jobs passed. A separate hosted run downloaded
 the actual Linux amd64 archive and database image, checked provenance and
