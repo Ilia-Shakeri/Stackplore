@@ -908,6 +908,7 @@ async function main() {
                     'cleared',
                     'view_state',
                     'status_reconnections',
+                    'forced_status_disconnect_recovered',
                   ].map((key) => [key, journey[key]]),
                 ),
               );
@@ -944,6 +945,10 @@ async function main() {
         report.application_browser.journeys.some(
           (value) =>
             !validHostedIncidentReportMetadata(value) ||
+            (workload !== 'true' &&
+              value.goal === 'explain_resource' &&
+              value.role === 'administrator' &&
+              value.forced_status_disconnect_recovered !== true) ||
             !value.coverage_valid ||
             value.admissions !== 1 ||
             value.admission_status !== 202 ||

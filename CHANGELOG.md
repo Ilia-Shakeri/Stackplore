@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.8.9] - 2026-12-02
+
+- Verify that the desktop status stream can reconnect to the same admitted
+  run in English and Persian after a transport interruption.
+- Add abrupt application recovery alongside graceful lifecycle checks.
+- Apply the hosted formatter correction and label timed enabled-idle reads.
+
 ## [2.0.0-alpha.8.8] - 2026-12-02
 
 - Verify the Helm processor image under its full runtime name and exact ID.

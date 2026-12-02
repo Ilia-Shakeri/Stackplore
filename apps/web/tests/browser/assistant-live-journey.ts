@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type Page, type Request, type Response } from '@playwright/test';
+import { expect, type Page, type Request, type Response, type Route } from '@playwright/test';
 import { parseAssistantRunResponse } from '@stackplore/api-client';
 import { waitForLiveAssistant } from './assistant-live-state';
 import {
@@ -13,7 +13,7 @@ import {
   workloadReceipt,
 } from './hosted-workload';
 
-// No routes are intercepted. Replies pass through the production application.
+// Only the marked disconnect case interrupts transport. All replies come from the application.
 export async function assistantLiveJourney(
   page: Page,
   locale: 'en' | 'fa',
@@ -27,6 +27,23 @@ export async function assistantLiveJourney(
     goal === 'investigate_incident'
       ? await prepareWorkload(page)
       : undefined;
+  const verifyReconnect =
+    process.env.SP_STAGE9_WORKLOAD !== 'true' &&
+    role === 'administrator' &&
+    goal === 'explain_resource';
+  const eventsPath = /\/api\/v1\/assistant\/runs\/ar_[a-f0-9]{64}\/events$/u;
+  let interruptedPath: string | undefined;
+  let resumedSameStream = false;
+  const interruptOnce = async (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (interruptedPath === undefined) {
+      interruptedPath = path;
+      await route.abort('connectionreset');
+      return;
+    }
+    resumedSameStream ||= path === interruptedPath;
+    await route.continue();
+  };
   const metadata = {
     source_revision: process.env.GITHUB_SHA,
     locale,
@@ -51,6 +68,7 @@ export async function assistantLiveJourney(
     cleared: false,
     view_state: 'not_visible',
     status_reconnections: 0,
+    forced_status_disconnect_recovered: false,
   };
   let ownedRunID: string | undefined;
   const observeReply = (response: Response) => {
@@ -98,13 +116,14 @@ export async function assistantLiveJourney(
   };
   page.on('request', observe);
   page.on('response', observeReply);
+  if (verifyReconnect) await page.route(eventsPath, interruptOnce);
   try {
     const strictQueries = process.env.SP_STAGE9_COMPLETION_SIGNAL ? loadQueries : undefined;
     const warmupReads =
       strictQueries === undefined ? 0 : await warmHostedReads(page, strictQueries);
     const sessionTiming = strictQueries === undefined ? undefined : await hostedSessionTiming(page);
     let idleReads =
-      strictQueries === undefined ? undefined : await measureReads(page, strictQueries);
+      strictQueries === undefined ? undefined : await measureReads(page, strictQueries, 'idle');
     await page.getByRole('button', { name: label('assistant.open'), exact: true }).click();
     const panel = page.locator('.assistant');
     if (goal === 'investigate_incident') {
@@ -142,6 +161,11 @@ export async function assistantLiveJourney(
             : measureDuringHostedCompletion(page, loadQueries, previousCompletion.ordinal, sentAt),
       ]);
       metadata.status_reconnections = reconnections;
+      if (verifyReconnect) {
+        if (!resumedSameStream || reconnections < 1)
+          throw new Error('Interrupted browser status did not resume on the owning run');
+        metadata.forced_status_disconnect_recovered = true;
+      }
       if (idleReads !== undefined && busyReads !== undefined) {
         workloadReceipt('load', {
           status: 'collected',
@@ -367,6 +391,7 @@ export async function assistantLiveJourney(
   } finally {
     page.off('request', observe);
     page.off('response', observeReply);
+    if (verifyReconnect) await page.unroute(eventsPath, interruptOnce);
 
     metadata.admissions = admissions;
     try {

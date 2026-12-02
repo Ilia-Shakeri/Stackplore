@@ -186,7 +186,7 @@ const report = {
   run_id: process.env.GITHUB_RUN_ID,
   run_attempt: process.env.GITHUB_RUN_ATTEMPT,
   platform: 'linux-x64',
-  scope: 'Hosted transport and graceful owned application restart precursor',
+  scope: 'Hosted transport and graceful and abrupt owned application recovery',
   status: 'failed',
   shard,
   planned_cycles: cycles,
@@ -319,10 +319,13 @@ try {
       'application_ready',
     );
   };
-  const stop = async () => {
-    check(server.kill('SIGTERM'), 'application_signal');
+  const stop = async (abrupt) => {
+    check(server.kill(abrupt ? 'SIGKILL' : 'SIGTERM'), 'application_signal');
     const stopped = await Promise.race([exit, delay(20_000, undefined, { ref: false })]);
-    check(stopped?.code === 0 && stopped.signal === null, 'application_stop');
+    const acknowledged = abrupt
+      ? stopped?.code === null && stopped.signal === 'SIGKILL'
+      : stopped?.code === 0 && stopped.signal === null;
+    check(acknowledged, 'application_stop');
   };
 
   phase = 'setup';
@@ -411,12 +414,33 @@ try {
       'completion_cancel',
     );
 
+  const restart = async (ordinal, abrupt) => {
+    const interrupted = await admit();
+    await dispatch(ordinal);
+    const started = Date.now();
+    await stop(abrupt);
+    await closeObserved(ordinal);
+    await start();
+    const recovered = await until(
+      async () => {
+        const reply = await http.json(runPath + '/' + interrupted);
+        return ['interrupted', 'uncertain'].includes(reply.run?.state) && reply;
+      },
+      35_000,
+      'restart_recovery',
+    );
+    assertNoContent(recovered, ['interrupted', 'uncertain']);
+    await http.json('/api/v1/auth/session');
+    return Date.now() - started;
+  };
+
   for (let index = 0; index < cycles; index++) {
     const cycle = {
       index: Math.max(0, shard - 1) * cycles + index + 1,
       transport_reconnect: false,
       cancelled: false,
       restarted: false,
+      abrupt_restart: false,
     };
     report.cases.push(cycle);
     phase = 'cancel';
@@ -425,7 +449,7 @@ try {
     let resumeAfter;
     try {
       resumeAfter = await stream.read('running');
-      await dispatch(2 * index);
+      await dispatch(3 * index);
     } finally {
       stream.close();
     }
@@ -438,7 +462,7 @@ try {
         headers: auth,
       });
       check(cancel.run?.state === 'cancelled', 'cancel_state');
-      const closed = await closeObserved(2 * index);
+      const closed = await closeObserved(3 * index);
       cycle.cancel_ms = closed.finished_epoch_ms - cancelStarted;
       check(cycle.cancel_ms >= 0 && cycle.cancel_ms <= 2000, 'cancel_deadline');
       await resumed.read('cancelled');
@@ -450,24 +474,17 @@ try {
       resumed.close();
     }
 
-    phase = 'restart';
-    const interrupted = await admit();
-    await dispatch(2 * index + 1);
-    await stop();
-    await closeObserved(2 * index + 1);
-    await start();
-    const recovered = await until(
-      async () => {
-        const reply = await http.json(runPath + '/' + interrupted);
-        return ['interrupted', 'uncertain'].includes(reply.run?.state) && reply;
-      },
-      35_000,
-      'restart_recovery',
-    );
-    assertNoContent(recovered, ['interrupted', 'uncertain']);
-    await http.json('/api/v1/auth/session');
+    phase = 'graceful_restart';
+    await restart(3 * index + 1, false);
+    cycle.restarted = true;
+    phase = 'abrupt_restart';
+    cycle.abrupt_recovery_ms = await restart(3 * index + 2, true);
+    check(cycle.abrupt_recovery_ms <= 55_000, 'abrupt_recovery_deadline');
+    cycle.abrupt_restart = true;
+
+    phase = 'settlement';
     const state = counters();
-    const total = 2 * (index + 1);
+    const total = 3 * (index + 1);
     check(
       state.total === total &&
         state.terminal === total &&
@@ -477,7 +494,6 @@ try {
       'run_counts',
     );
     check(observer.snapshot().length === total, 'unexpected_dispatch');
-    cycle.restarted = true;
     report.completed_cycles++;
   }
   report.status = 'passed';

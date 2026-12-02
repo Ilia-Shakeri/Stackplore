@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       real_runtime:
-        description: Run all 100 owned transport and graceful application restart cycles
+        description: Run all 100 owned transport and application recovery cycles
         type: boolean
         default: false
 
@@ -89,7 +89,7 @@ jobs:
           done
       - name: Start the owned patched database
         run: bash scripts/start-test-postgres.sh start code
-      - name: Repeat real cancellation, status reconnection and graceful application restart
+      - name: Repeat real cancellation, status reconnection and application recovery
         env:
           SP_STAGE9_REAL_LIFECYCLE: 'true'
           SP_STAGE9_REAL_LIFECYCLE_SHARD: ${{ matrix.shard }}

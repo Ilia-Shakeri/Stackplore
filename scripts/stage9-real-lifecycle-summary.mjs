@@ -71,6 +71,10 @@ function validTransport(receipt, shard) {
         cycle.transport_reconnect === true &&
         cycle.cancelled === true &&
         cycle.restarted === true &&
+        cycle.abrupt_restart === true &&
+        Number.isInteger(cycle.abrupt_recovery_ms) &&
+        cycle.abrupt_recovery_ms >= 0 &&
+        cycle.abrupt_recovery_ms <= 55_000 &&
         Number.isInteger(cycle.cancel_ms) &&
         cycle.cancel_ms >= 0 &&
         cycle.cancel_ms <= 2000,
@@ -100,12 +104,14 @@ for (const shard of expectedShards) {
       continue;
     }
     const latencies = transport.cases.map((cycle) => cycle.cancel_ms);
+  const abruptRecoveries = transport.cases.map((cycle) => cycle.abrupt_recovery_ms);
     shards.push({
       shard,
       status: 'passed',
       verified_cycles: cyclesPerShard,
       fastest_cancel_ms: Math.min(...latencies),
       slowest_cancel_ms: Math.max(...latencies),
+    slowest_abrupt_recovery_ms: Math.max(...abruptRecoveries),
     });
   } catch {
     shards.push({ shard, status: 'unavailable', verified_cycles: 0 });
@@ -122,8 +128,7 @@ const summary = {
   source_revision: source,
   run_id: run,
   run_attempt: attempt,
-  scope:
-    'Real hosted HTTP transport and graceful application restart across isolated installations',
+  scope: 'Real hosted HTTP transport and graceful and abrupt recovery across isolated installations',
   status: passed ? 'passed' : 'failed',
   planned_cycles: shardCount * cyclesPerShard,
   verified_cycles: verifiedCycles,

@@ -34,6 +34,20 @@ bounded cancellation and owned cleanup. Browser lifecycle, abrupt termination
 and the pilot have separate checks.
 [Owning candidate evidence](../evidence/2.0.0-alpha.8.4/README.md).
 
+Alpha.8.9 adds a separate in-flight request inside every transport cycle.
+It kills the owned server process without a shutdown handler, checks that
+the processor request closes, starts the installation on the same data
+directory and database, and waits for the abandoned run to become terminal.
+The test requires no recovered answer, no duplicate dispatch and no held
+reservation. The full matrix requires all 100 abrupt recoveries along with
+the earlier graceful restarts and cancellation checks.
+
+The English and Persian desktop administrator journeys also interrupt their
+first live status request and use the visible reconnect control on the same
+run. Each journey still requires exactly one admission, its own grounded
+answer and citation, and successfully cleared content. This browser
+rehearsal is separate from the read-latency workload.
+
 ## Actual workload and read/interface soak candidate
 
 Version2.0.0-alpha.8.3 adds a dedicated hosted `stage9-workload` workflow with
@@ -92,6 +106,9 @@ request duration separately from the browser-side wait and body handling.
 Server samples are matched to fixed synthetic probe IDs. Only aggregate
 counts and percentiles enter the hosted artifacts. These measurements help
 diagnose the bottleneck while the full end-to-end p95 remains the gate.
+The [initial alpha.8.8 workload run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46871478227)
+stopped at the formatter. Alpha.8.9 applies the hosted format correction
+and labels the strict enabled-idle probes for the API receipt.
 
 ## Native upgrade and rollback rehearsal
 

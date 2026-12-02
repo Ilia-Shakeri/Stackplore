@@ -268,7 +268,10 @@ for (const mode of modes) {
       }
     });
     if (serverTiming !== undefined)
-      createInterface({ input: server.stderr, crlfDelay: Infinity }).on('line', serverTiming.record);
+      createInterface({ input: server.stderr, crlfDelay: Infinity }).on(
+        'line',
+        serverTiming.record,
+      );
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
       if (server.exitCode !== null)
@@ -411,7 +414,9 @@ for (const mode of modes) {
         ...serverTiming.summary(),
       };
       const name = featureOff ? 'hosted-server-timing-off.json' : 'hosted-server-timing-on.json';
-      await writeFile(resolve(root, '.tmp', name), JSON.stringify(metadata) + '\n', { mode: 0o600 });
+      await writeFile(resolve(root, '.tmp', name), JSON.stringify(metadata) + '\n', {
+        mode: 0o600,
+      });
     }
     if (created) {
       if (realAssistant) {
