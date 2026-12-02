@@ -1,5 +1,10 @@
 # Stackplore active implementation evidence
 
+**2026-12-02 — alpha.8.15:** public prerelease with 39 assets at `47c9bbd`.
+All eight source and exact-tag jobs passed. A separate hosted run downloaded
+the actual Linux amd64 archive and database image, checked provenance and
+booted guest and normal modes. [Published evidence](evidence/2.0.0-alpha.8.15/README.md).
+
 **2026-12-02 — Stage 9:** hosted Compose and Helm passed startup and
 authenticated processing with an active pinned processor at 3509352.
 The hosted desktop processor job passed English and Persian reconnect

@@ -163,7 +163,15 @@ Alpha.8.18 lets the existing installation recovery worker perform the
 periodic scan for both dispatch workers. Each production claim still needs
 a recent successful recovery and the original database authorization. A
 stale or failed recovery prevents new claims. The active heartbeat and its
-lease and authorization checks stay at their previous interval.
+lease and authorization checks stay at their previous interval. The first
+[alpha.8.18 load attempt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46880497991)
+collected 160 comparison reads, with 56 ms off and 55 ms busy in the
+English browser scenario. A Persian investigation then hit the 40-second
+processor deadline, so those samples did not establish capacity. The
+ordinary bilingual processor job passed at `6fc55de`. The
+[second hosted load attempt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46883354936)
+ran on an AMD EPYC 7763 runner. The Persian evidence protocol exceeded the
+same deadline at 40.03 seconds, before the workload could be measured.
 
 ## Native upgrade and rollback rehearsal
 
