@@ -99,6 +99,11 @@ its periodic sampler. Each load result preserves ten round timings, four
 route percentiles, and the gap between idle and busy. The feature-off
 installation stays separate so enabled workers cannot run during its baseline.
 
+The [alpha.8.6 rerun](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46868589794/job/143416859280)
+passed the read and interface soak in 3,600,001 ms. It completed 100
+cycles, 8,000 reads and 200 health checks. The largest observed per-cycle
+read p95 was 154 ms.
+
 ### Disjoint hosted CPU allocation
 
 Alpha.8.6 uses three logical CPUs for the processor and one separate logical
@@ -181,7 +186,9 @@ boundaries from migration 18 through 22. A fixture-only trigger blocks each
 selected ledger insert after its migration body runs. The test stops the
 owned candidate, then checks the visible ledger and relation inventory
 against the snapshot taken at the boundary. It removes the trigger before
-the successful upgrade and rechecks the original session and ledger.
+the successful upgrade and rechecks the original session and ledger. All five
+boundaries passed at `69aa883` along with image, archive, source dependency
+and secret scans. [Exact rehearsal](../evidence/2.0.0-alpha.8.17/README.md).
 
 The alpha.8.10 [package rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872888194)
 stopped before native recovery. Its image scan found CVE-2026-140044 in the
@@ -238,7 +245,8 @@ installation results. A subsequent alpha.8.16 job failed while the
 loaded image was still absent from the node's runtime lookup. Alpha.8.17
 uses its full name from image build through node import and requires
 registration with the same tag and ID within a bounded wait. The
-independent pilot gate remains open.
+corrected Compose and Helm checks both passed at `69aa883`. The independent
+pilot gate remains open.
 
 ## Independent entry gate
 
