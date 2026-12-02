@@ -57,9 +57,15 @@ function percentiles(durations: number[]) {
 }
 
 // Preserve the release workload: ten rounds, eight concurrent reads, 600 ms spacing.
-export async function measureReads(page: Page, queries: Map<string, string>) {
+export async function measureReads(
+  page: Page,
+  queries: Map<string, string>,
+  phase?: 'off' | 'idle' | 'busy',
+) {
   assertHostedWorkload();
   const durations: number[] = [];
+  const responseWait: number[] = [];
+  const bodyRead: number[] = [];
   const breakdown = process.env.SP_STAGE9_SOAK !== 'true';
   const routeDurations = new Map(paths.map((path) => [path, [] as number[]]));
   const roundTimings: {
@@ -82,7 +88,13 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
         const query = queries.get(path);
         if (query === undefined) throw new Error('Hosted workload query missing');
         const before = Date.now();
-        const response = await page.request.get(query, { timeout: 10_000 });
+        const response = await page.request.get(query, {
+          timeout: 10_000,
+          ...(phase === undefined
+            ? {}
+            : { headers: { 'X-Request-ID': ['stage9', phase, round, index].join('_') } }),
+        });
+        const received = Date.now();
         if (response.status() !== 200) {
           writeFileSync(
             resolve('../../.tmp/hosted-read-failure.json'),
@@ -116,6 +128,10 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
         const finished = Date.now();
         const elapsed = finished - before;
         durations.push(elapsed);
+        if (phase !== undefined) {
+          responseWait.push(received - before);
+          bodyRead.push(finished - received);
+        }
         if (breakdown) {
           roundDurations.push(elapsed);
           routeDurations.get(path)?.push(elapsed);
@@ -143,6 +159,14 @@ export async function measureReads(page: Page, queries: Map<string, string>) {
     rounds: 10,
     spacing_ms: 600,
     ...percentiles(durations),
+    ...(phase === undefined
+      ? {}
+      : {
+          client_timing: {
+            response_wait: percentiles(responseWait),
+            body_read: percentiles(bodyRead),
+          },
+        }),
     ...(breakdown
       ? {
           round_timings: roundTimings,
@@ -225,7 +249,7 @@ export async function measureDuringHostedCompletion(
   const signal = readHostedCompletionSignal();
   if (signal.ordinal !== previousOrdinal + 1 || signal.dispatched < sentAt)
     throw new Error('Hosted completion signal changed');
-  return { ...(await measureReads(page, queries)), completion_ordinal: signal.ordinal };
+  return { ...(await measureReads(page, queries, 'busy')), completion_ordinal: signal.ordinal };
 }
 
 export async function realFeatureOffBaseline(page: Page) {
@@ -248,7 +272,7 @@ export async function realFeatureOffBaseline(page: Page) {
     history_status: historyStatus,
     warmup_reads: warmupReads,
     session_timing: sessionTiming,
-    sample: await measureReads(page, queries),
+    sample: await measureReads(page, queries, 'off'),
   });
 }
 

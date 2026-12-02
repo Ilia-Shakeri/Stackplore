@@ -5,10 +5,12 @@ import { createServer, request } from 'node:http';
 import { isAbsolute, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import process from 'node:process';
+import { createInterface } from 'node:readline';
 import { hostedAssistantProfile } from './hosted-assistant-profile.mjs';
 import { startHostedProcessorObserver } from './hosted-processor-observer.mjs';
 import { readOwnedResources, validateResourceSamples } from './stage9-resources.mjs';
 import { assertCPUSet } from './stage9-cpu.mjs';
+import { createServerTiming } from './stage9-workload.mjs';
 
 if (
   process.env.SP_STAGE9_WORKLOAD !== undefined &&
@@ -171,6 +173,10 @@ for (const mode of modes) {
   let resourcePending = Promise.resolve();
   let resourceError = false;
   const resourceSamples = [];
+  const serverTiming =
+    featureComparison && locale === 'en'
+      ? createServerTiming(featureOff ? ['off'] : ['idle', 'busy'])
+      : undefined;
   try {
     if (realAssistant) observer = await startHostedProcessorObserver(process.env, completionSignal);
     sql(`CREATE DATABASE ${ownedDatabase}`);
@@ -261,6 +267,8 @@ for (const mode of modes) {
         }
       }
     });
+    if (serverTiming !== undefined)
+      createInterface({ input: server.stderr, crlfDelay: Infinity }).on('line', serverTiming.record);
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
       if (server.exitCode !== null)
@@ -396,6 +404,14 @@ for (const mode of modes) {
         exitCode = 1;
         if (failure === undefined) failure = new Error('Owned browser server cleanup failed');
       }
+    }
+    if (serverTiming !== undefined) {
+      const metadata = {
+        source_revision: process.env.GITHUB_SHA,
+        ...serverTiming.summary(),
+      };
+      const name = featureOff ? 'hosted-server-timing-off.json' : 'hosted-server-timing-on.json';
+      await writeFile(resolve(root, '.tmp', name), JSON.stringify(metadata) + '\n', { mode: 0o600 });
     }
     if (created) {
       if (realAssistant) {

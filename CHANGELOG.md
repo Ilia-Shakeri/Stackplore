@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.8] - 2026-12-02
+
+- Verify the Helm processor image under its full runtime name and exact ID.
+- Reduce processor wait polling in the hosted load trial. Capture API timing
+  separately from browser-side timing and retain the measured alpha.8.6 failure.
+
 ## [2.0.0-alpha.8.7] - 2026-12-02
 
 - Add hosted Compose and Helm checks with an active pinned processor alongside

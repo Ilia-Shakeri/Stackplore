@@ -228,7 +228,7 @@ export function safeArchiveLinks(text) {
   }
 }
 
-function processorArguments(model, processorPort, threads) {
+function processorArguments(model, processorPort, threads, poll = []) {
   return [
     '--model',
     model,
@@ -248,6 +248,7 @@ function processorArguments(model, processorPort, threads) {
     String(threads),
     '--threads-batch',
     String(threads),
+    ...poll,
     '--threads-http',
     '2',
     '--device',
@@ -624,6 +625,11 @@ async function main() {
         throw new Error('hosted_processor.database_cpu_budget');
     }
     report.processor_threads = workload === 'true' ? 3 : 4;
+    const poll =
+      workload === 'true' && process.env.SP_STAGE9_MODE === 'load'
+        ? ['--poll', '0', '--poll-batch', '0']
+        : [];
+    if (poll.length > 0) report.processor_wait_poll = { generation: 0, batch: 0 };
     report.processor_niceness = workload === 'true' ? 10 : 0;
     child = spawn(
       workload === 'true' ? 'taskset' : executable,
@@ -638,7 +644,7 @@ async function main() {
               executable,
             ]
           : []),
-        ...processorArguments(model, processorPort, report.processor_threads),
+        ...processorArguments(model, processorPort, report.processor_threads, poll),
       ],
       {
         cwd: work,

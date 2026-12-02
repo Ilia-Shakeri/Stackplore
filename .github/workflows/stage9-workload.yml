@@ -8,6 +8,7 @@ on:
       - 'scripts/stage9-*.mjs'
       - 'apps/web/tests/browser/hosted-workload.ts'
       - 'apps/web/tests/browser/assistant-live-journey.ts'
+      - 'apps/web/tests/browser/assistant-live-state.ts'
       - 'apps/web/tests/browser/normal-auth.spec.ts'
       - 'scripts/browser-gate.mjs'
       - 'scripts/check-hosted-processor-linux.mjs'
@@ -47,13 +48,13 @@ jobs:
         run: |
           node --test scripts/stage9-workload.test.mjs scripts/stage9-workload-summary.test.mjs
           corepack pnpm --filter @stackplore/web typecheck
-          corepack pnpm exec eslint scripts/stage9-*.mjs scripts/browser-gate.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/normal-auth.spec.ts
-          corepack pnpm exec prettier --check scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
+          corepack pnpm exec eslint scripts/stage9-*.mjs scripts/browser-gate.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts
+          corepack pnpm exec prettier --check scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
       - name: Prepare hosted formatting patch after a failed gate
         if: failure()
         run: |
           mkdir -p .tmp
-          corepack pnpm exec prettier --write scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
+          corepack pnpm exec prettier --write scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
           git diff --binary > .tmp/stage9-format.patch
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
@@ -123,6 +124,8 @@ jobs:
             .tmp/hosted-soak.json
             .tmp/hosted-resources.json
             .tmp/hosted-read-failure.json
+            .tmp/hosted-server-timing-off.json
+            .tmp/hosted-server-timing-on.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

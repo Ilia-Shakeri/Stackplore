@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateFeatureLoad, validateWorkload, validateSoak } from './stage9-workload.mjs';
+import {
+  createServerTiming,
+  validateFeatureLoad,
+  validateWorkload,
+  validateSoak,
+} from './stage9-workload.mjs';
 import { processResources, validateResourceSamples } from './stage9-resources.mjs';
 import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
 
@@ -28,6 +33,32 @@ test('load and soak give the application and processor disjoint CPU budgets', ()
   for (const value of ['0-1', '0-4', '0,0,1,2', '3-0', '0-3;evil', ''])
     assert.throws(() => workloadCPUSet(`Cpus_allowed_list:\t${value}\n`, 'load'), /stage9_cpu/u);
 });
+test('server timing requires every probe once and keeps only aggregate timings', () => {
+  const timing = createServerTiming(['off']);
+  const probe = {
+    msg: 'request complete',
+    method: 'get',
+    route: 'api_other',
+    status: 200,
+    duration_ms: 6,
+    private_field: 'never keep this field',
+  };
+  assert.equal(timing.summary().status, 'incomplete');
+  for (let round = 0; round < 10; round++) {
+    for (let index = 0; index < 8; index++) {
+      timing.record(
+        JSON.stringify({ ...probe, request_id: ['stage9', 'off', round, index].join('_') }),
+      );
+    }
+  }
+  assert.deepEqual(timing.summary(), {
+    status: 'collected',
+    samples: { off: { requests: 80, latency_p50_ms: 6, latency_p95_ms: 6 } },
+  });
+  timing.record(JSON.stringify({ ...probe, request_id: 'stage9_off_0_0' }));
+  assert.equal(timing.summary().status, 'incomplete');
+});
+
 const sample = (started, p95) => ({
   requests: 80,
   parallel: 8,

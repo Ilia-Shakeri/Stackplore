@@ -121,7 +121,7 @@ export async function assistantLiveJourney(
     expect(admissions).toBe(0);
     await input.fill(question);
     if (idleReads === undefined && loadQueries !== undefined) {
-      idleReads = await measureReads(page, loadQueries);
+      idleReads = await measureReads(page, loadQueries, 'idle');
     }
     await input.press('Tab');
     await expect(

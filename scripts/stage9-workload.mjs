@@ -1,3 +1,54 @@
+export function createServerTiming(phases) {
+  const records = new Map(phases.map((phase) => [phase, new Map()]));
+  let invalid = false;
+  return {
+    record(line) {
+      if (line.length > 2048 || !line.includes('"stage9_')) return;
+      let entry;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        return;
+      }
+      const match = /^stage9_(off|idle|busy)_([0-9])_([0-7])$/u.exec(entry?.request_id);
+      if (!match) return;
+      const samples = records.get(match[1]);
+      if (
+        !samples ||
+        samples.has(entry.request_id) ||
+        entry.msg !== 'request complete' ||
+        entry.method !== 'get' ||
+        entry.route !== 'api_other' ||
+        entry.status !== 200 ||
+        !Number.isInteger(entry.duration_ms) ||
+        entry.duration_ms < 0 ||
+        entry.duration_ms > 10_000
+      ) {
+        invalid = true;
+        return;
+      }
+      samples.set(entry.request_id, entry.duration_ms);
+    },
+    summary() {
+      const samples = Object.fromEntries(
+        [...records].map(([phase, values]) => {
+          const sorted = [...values.values()].sort((left, right) => left - right);
+          return [
+            phase,
+            {
+              requests: sorted.length,
+              latency_p50_ms: sorted[Math.ceil(sorted.length * 0.5) - 1] ?? null,
+              latency_p95_ms: sorted[Math.ceil(sorted.length * 0.95) - 1] ?? null,
+            },
+          ];
+        }),
+      );
+      const complete = !invalid && Object.values(samples).every((value) => value.requests === 80);
+      return { status: complete ? 'collected' : 'incomplete', samples };
+    },
+  };
+}
+
 function assertReadSample(sample) {
   if (
     sample?.requests !== 80 ||

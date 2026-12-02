@@ -79,8 +79,19 @@ CPU for the application, PostgreSQL and browser. The feature-off and
 feature-on measurements use the same application allocation, the same request
 schedule and the same 10% p95 ceiling. This addresses the shared logical CPU
 in the earlier fixture. GitHub Actions must measure the new allocation before
-any capacity claim. The earlier failed observations remain in the
+any capacity claim. The alpha.8.6 [hosted load attempt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46868589794/job/143416859188)
+measured 47 ms feature-off and 70 ms during generation across all 160 reads
+with full overlap. This exceeds the 10% ceiling. The earlier failed
+observations remain in the
 [alpha.8.5 record](../evidence/2.0.0-alpha.8.5/README.md).
+
+Alpha.8.8 keeps the allocation, workload and acceptance limit. Its load
+fixture disables busy polling in the processor wait pools and uses bounded
+polling in the test's browser status observer. It records the server's
+request duration separately from the browser-side wait and body handling.
+Server samples are matched to fixed synthetic probe IDs. Only aggregate
+counts and percentiles enter the hosted artifacts. These measurements help
+diagnose the bottleneck while the full end-to-end p95 remains the gate.
 
 ## Native upgrade and rollback rehearsal
 
@@ -127,7 +138,11 @@ owning citation, checks anonymous denial, verifies known usage in the run
 history and repeats authenticated application reads. Each job keeps a
 metadata-only receipt tied to the source revision, image ID and fixture
 digests. The image exists on the hosted runner only. The hosted run must
-pass before this case is marked verified.
+pass before this case is marked verified. The alpha.8.7
+[Compose job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46870168276)
+produced an active receipt at bc48e74. The Helm job loaded the image and
+failed the lookup of its short name in the cluster runtime. Alpha.8.8 uses
+the resolved registry name and requires the expected image ID and tag.
 
 ## Independent entry gate
 

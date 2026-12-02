@@ -17,7 +17,7 @@ export async function waitForLiveAssistant(page: Page, followLabel: string): Pro
             button.innerText.trim() === follow,
         ),
       followLabel,
-      { timeout: Math.max(1, deadline - Date.now()) },
+      { polling: 200, timeout: Math.max(1, deadline - Date.now()) },
     );
     if ((await page.locator('.assistant__turns .assistant__text').count()) > 0)
       return reconnections;
