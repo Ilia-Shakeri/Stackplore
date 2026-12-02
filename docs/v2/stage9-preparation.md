@@ -148,7 +148,17 @@ empty or there is no work to recover. Work that can change state still
 takes the original lock and checks current authorization and leases.
 A PostgreSQL integration test holds that row locked, verifies empty
 polls return, then admits and claims a run. The load workflow checks
-whether this improves the original off/on comparison.
+whether this improves the original off/on comparison. Its
+[alpha.8.16 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46878120968)
+completed both languages and all reads. API p95 was 12 ms off, 13 ms
+enabled-idle and 24 ms busy. End-to-end p95 was 25 ms off and 36 ms busy.
+The load gate still failed.
+
+Alpha.8.18 lets the existing installation recovery worker perform the
+periodic scan for both dispatch workers. Each production claim still needs
+a recent successful recovery and the original database authorization. A
+stale or failed recovery prevents new claims. The active heartbeat and its
+lease and authorization checks stay at their previous interval.
 
 ## Native upgrade and rollback rehearsal
 

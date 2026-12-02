@@ -56,6 +56,33 @@ func (repository *maintenanceRepository) counts() (int, int) {
 	return len(repository.recovery), len(repository.pruning)
 }
 
+func TestClaimRequiresFreshSuccessfulRecovery(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		repository := &maintenanceRepository{}
+		worker, err := New(Options{Repository: repository})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := worker.RequireRecentRecovery(); err != assistant.ErrUnavailable {
+			t.Fatalf("unstarted worker permitted a claim: %v", err)
+		}
+		ctx := context.Background()
+		worker.perform(ctx, true)
+		if err := worker.RequireRecentRecovery(); err != nil {
+			t.Fatalf("fresh successful recovery stopped claiming: %v", err)
+		}
+		time.Sleep(worker.recovery + worker.timeout + time.Millisecond)
+		if err := worker.RequireRecentRecovery(); err != assistant.ErrUnavailable {
+			t.Fatalf("stale recovery permitted a claim: %v", err)
+		}
+		repository.recover = func(context.Context) (int, error) { return 0, errors.New("database unavailable") }
+		worker.perform(ctx, true)
+		if err := worker.RequireRecentRecovery(); err != assistant.ErrUnavailable {
+			t.Fatalf("failed recovery permitted a claim: %v", err)
+		}
+	})
+}
+
 func TestDisabledFeatureMaintenanceBoundsAndNoCatchUpBurst(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		repository := &maintenanceRepository{prune: func(context.Context) (int, error) { return MaximumRetentionBatch, nil }}

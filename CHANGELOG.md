@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.18] - 2026-12-02
+
+- Share the existing recovery pass across production dispatch workers. Claims
+  require a fresh successful pass and retain current authorization checks.
+- Record the separate idle, busy, and one-hour hosted results.
+
 ## [2.0.0-alpha.8.17] - 2026-12-02
 
 - Verify rollback and restart at each pending native migration from 18 to 22.

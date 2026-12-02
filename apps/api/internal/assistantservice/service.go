@@ -58,6 +58,7 @@ type Options struct {
 	Workers                    int
 	PollInterval               time.Duration
 	Heartbeat                  time.Duration
+	RequireRecentRecovery      func() error
 	OutputLimit                int
 	AllowReviewedDocumentProse bool
 }
@@ -110,6 +111,7 @@ type Service struct {
 	workers        int
 	poll           time.Duration
 	heartbeat      time.Duration
+	recoveryCheck  func() error
 	output         int
 	allowDocuments bool
 	key            [32]byte
@@ -142,7 +144,7 @@ func New(options Options) (*Service, error) {
 		return nil, assistant.ErrInvalid
 	}
 	lifetime, stop := context.WithCancel(options.Lifetime)
-	service := &Service{repository: options.Repository, gateway: options.Gateway, authorizer: options.Authorizer, collector: options.Collector, lifetime: lifetime, stop: stop, now: options.Now, processID: options.ProcessID, workers: options.Workers, poll: options.PollInterval, heartbeat: options.Heartbeat, output: options.OutputLimit, admissions: make(chan struct{}, 1), entries: map[string]*memoryRun{}, conversations: map[string]conversation{}, allowDocuments: options.AllowReviewedDocumentProse}
+	service := &Service{repository: options.Repository, gateway: options.Gateway, authorizer: options.Authorizer, collector: options.Collector, lifetime: lifetime, stop: stop, now: options.Now, processID: options.ProcessID, workers: options.Workers, poll: options.PollInterval, heartbeat: options.Heartbeat, recoveryCheck: options.RequireRecentRecovery, output: options.OutputLimit, admissions: make(chan struct{}, 1), entries: map[string]*memoryRun{}, conversations: map[string]conversation{}, allowDocuments: options.AllowReviewedDocumentProse}
 	copy(service.key[:], options.FingerprintKey)
 	service.mu.Lock()
 	service.stopWatching = context.AfterFunc(lifetime, service.Close)

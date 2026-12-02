@@ -165,6 +165,19 @@ func (worker *Worker) perform(ctx context.Context, recovery bool) {
 	}
 }
 
+// RequireRecentRecovery allows dispatch only while this worker is settling leases.
+func (worker *Worker) RequireRecentRecovery() error {
+	if worker == nil {
+		return assistant.ErrUnavailable
+	}
+	recovery := worker.LastResult().Recovery
+	age := worker.now().Sub(recovery.AttemptedAt)
+	if recovery.Outcome != Succeeded || age < 0 || age > worker.recovery+worker.timeout {
+		return assistant.ErrUnavailable
+	}
+	return nil
+}
+
 func (worker *Worker) LastResult() Snapshot {
 	if worker == nil {
 		return Snapshot{}

@@ -171,7 +171,12 @@ func runWithStorage(
 		readiness.SetDatabaseReady(false)
 		return closeDatabase(errObservationStart)
 	}
-	assistantProduct, err = buildAssistantProduct(serviceContext, settings, database, providers, observations.providers, logger)
+	assistantMaintenance, err := buildAssistantMaintenance(database)
+	if err != nil {
+		readiness.SetDatabaseReady(false)
+		return closeDatabase(err)
+	}
+	assistantProduct, err = buildAssistantProduct(serviceContext, settings, database, providers, observations.providers, logger, assistantMaintenance.RequireRecentRecovery)
 	if err != nil {
 		readiness.SetDatabaseReady(false)
 		return closeDatabase(errAssistantStart)
@@ -196,11 +201,6 @@ func runWithStorage(
 	var reviewedDocuments httpapi.Runbooks
 	if runbooks != nil {
 		reviewedDocuments = runbooks
-	}
-	assistantMaintenance, err := buildAssistantMaintenance(database)
-	if err != nil {
-		readiness.SetDatabaseReady(false)
-		return closeDatabase(err)
 	}
 	historyReader, _ := database.(productHistoryReader)
 	var assistantRuns httpapi.AssistantRunReader
