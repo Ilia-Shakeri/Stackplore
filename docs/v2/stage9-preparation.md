@@ -173,6 +173,12 @@ ordinary bilingual processor job passed at `6fc55de`. The
 ran on an AMD EPYC 7763 runner. The Persian evidence protocol exceeded the
 same deadline at 40.03 seconds, before the workload could be measured.
 
+Alpha.8.19 adds a named `processor` allocation for an additional hosted
+comparison of the same application changes. It reserves three logical
+CPUs for generation and one separate logical CPU for the application,
+database and browser. Both feature states use that same allocation.
+The request schedule, language checks and p95 limit stay the same.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

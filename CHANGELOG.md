@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0-alpha.8.19] - 2026-12-02
+
+- Add an explicit processor CPU allocation for hosted capacity rehearsal.
+  Both feature states keep the same request schedule and acceptance limit.
+
 ## [2.0.0-alpha.8.18] - 2026-12-02
 
 - Share the existing recovery pass across production dispatch workers. Claims

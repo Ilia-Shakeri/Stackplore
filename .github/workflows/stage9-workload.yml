@@ -22,6 +22,11 @@ on:
         type: choice
         default: both
         options: [both, load, soak]
+      cpu_profile:
+        description: CPU allocation for the same hosted workload in both feature states
+        type: choice
+        default: balanced
+        options: [balanced, processor]
 
 permissions:
   contents: read
@@ -100,6 +105,7 @@ jobs:
         env:
           SP_STAGE9_WORKLOAD: 'true'
           SP_STAGE9_MODE: ${{ matrix.mode }}
+          SP_STAGE9_CPU_PROFILE: ${{ inputs.cpu_profile || 'balanced' }}
         run: |
           if [ "$SP_STAGE9_MODE" = soak ]; then export SP_STAGE9_SOAK=true; fi
           node scripts/check-hosted-processor-linux.mjs

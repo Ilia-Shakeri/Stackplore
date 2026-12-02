@@ -595,9 +595,11 @@ async function main() {
     });
     report.phase = 'start';
     if (workload === 'true') {
+      report.cpu_profile = process.env.SP_STAGE9_CPU_PROFILE ?? 'balanced';
       report.cpu_allocation = workloadCPUSet(
         await readFile('/proc/self/status', 'utf8'),
         process.env.SP_STAGE9_MODE,
+        report.cpu_profile,
       );
       const runID = process.env.GITHUB_RUN_ID,
         attempt = process.env.GITHUB_RUN_ATTEMPT;

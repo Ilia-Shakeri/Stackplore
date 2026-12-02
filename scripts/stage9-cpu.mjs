@@ -17,11 +17,12 @@ function allowedCPUs(status) {
   return cpus;
 }
 
-export function workloadCPUSet(status, mode) {
+export function workloadCPUSet(status, mode, profile = 'balanced') {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
   if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
-  const processorCPUs = mode === 'load' ? 2 : 3;
+  if (profile !== 'balanced' && profile !== 'processor') throw new Error('stage9_cpu.profile');
+  const processorCPUs = mode === 'load' && profile === 'balanced' ? 2 : 3;
   return {
     processor: cpus.slice(0, processorCPUs).join(','),
     application_database_browser: cpus.slice(processorCPUs).join(','),
