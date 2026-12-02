@@ -28,7 +28,7 @@ jobs:
       attestations: write
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.11
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.12
       TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db:2
       TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db:1
     steps:
@@ -89,10 +89,11 @@ jobs:
       - name: Execute extracted Linux amd64 archive against disposable PostgreSQL
         run: node scripts/release-smoke.mjs
       - name: Rehearse native upgrade and rollback from published 1.0.3
+        id: native_recovery
         if: github.event_name == 'workflow_dispatch' && inputs.native_recovery
         run: node scripts/stage9-native-recovery.mjs
       - name: Retain sanitized native rehearsal receipt
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.native_recovery
+        if: always() && (steps.native_recovery.outcome == 'success' || steps.native_recovery.outcome == 'failure')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: stage9-native-recovery-${{ github.sha }}

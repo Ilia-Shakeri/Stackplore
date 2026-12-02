@@ -136,6 +136,11 @@ commit, restart, rollback and current-schema restore. Further interrupted
 boundaries and independent installation acceptance have their own evidence.
 [Native receipt](../evidence/2.0.0-alpha.8.4/native-recovery-acb.json).
 
+The alpha.8.10 [package rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872888194)
+stopped before native recovery. Its image scan found CVE-2026-140044 in the
+PostgreSQL image's BusyBox packages. Alpha.8.12 pins the patched package
+set for each image's Alpine branch and requires the same release scans.
+
 ## Container deployment evidence
 
 The `compose-install` job covers first launch, authenticated UI and API,

@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.12] - 2026-12-02
+
+- Pin the fixed BusyBox package set in the PostgreSQL and application images
+  for CVE-2026-140044.
+- Upload a native recovery receipt only if the rehearsal step ran.
+
 ## [2.0.0-alpha.8.11] - 2026-12-02
 
 - Size the hosted diagnostic observer for three dispatches per lifecycle
