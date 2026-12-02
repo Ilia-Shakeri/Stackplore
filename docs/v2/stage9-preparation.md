@@ -51,13 +51,15 @@ observer limit for regular browser checks are unchanged. The alpha.8.11
 passed all three cycles. Abrupt recovery took 30.34 to 30.38 seconds and
 cancellation closed the processor connection in 20 to 46 ms. The full
 [100-cycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46873300114)
-has its own receipt.
+passed all 100 cycles at 6ae1777. The slowest observed cancellation was
+538 ms and the slowest abrupt recovery was 30.651 seconds.
 
 The English and Persian desktop administrator journeys also interrupt their
 first live status request and use the visible reconnect control on the same
 run. Each journey still requires exactly one admission, its own grounded
 answer and citation, and successfully cleared content. This browser
-rehearsal is separate from the read-latency workload.
+rehearsal passed in the [alpha.8.10 hosted processor job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872723044/job/143430828970).
+It runs separately from the read-latency workload.
 
 ## Actual workload and read/interface soak candidate
 

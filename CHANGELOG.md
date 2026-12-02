@@ -3,6 +3,9 @@
 ## [2.0.0-alpha.8.15] - 2026-12-02
 
 - Bind the checked web license manifest to the patched dependency lockfile.
+- Record the 100-cycle hosted recovery and bilingual browser reconnect results.
+  The load limit and independent pilot acceptance remain open.
+  See [Stage 9 results](docs/v2/stage9-preparation.md).
 
 ## [2.0.0-alpha.8.14] - 2026-12-02
 

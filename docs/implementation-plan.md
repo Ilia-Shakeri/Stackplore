@@ -3,7 +3,7 @@
 **2026-12-02 — Stage 9:** hosted Compose and Helm passed startup and
 authenticated processing with an active pinned processor at 3509352.
 The hosted desktop processor job passed English and Persian reconnect
-checks at dab57a7. Abrupt lifecycle recovery passed three cycles at
+checks at dab57a7. The full hosted lifecycle matrix passed all 100 cycles at
 6ae1777. The 44/60 ms off/on load result still misses the 10% limit.
 [Exact receipts and current work](v2/stage9-preparation.md).
 
