@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.14] - 2026-12-02
+
+- Pin cross-spawn 7.1.0 and minimatch 11.0.8 after the hosted source scan
+  reported CVE-2026-137199 and CVE-2026-140008. Update the transitive glob matcher
+  and retain the successful native rehearsal receipt.
+
 ## [2.0.0-alpha.8.13] - 2026-12-02
 
 - Give hosted application reads two dedicated cores during the load check.
