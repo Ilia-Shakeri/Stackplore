@@ -149,6 +149,15 @@ func (store *Store) RecoverAssistant(ctx context.Context, at time.Time, limit in
 	}
 	changed := 0
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		// A future admission will be visible on the next maintenance pass.
+		// Existing work still uses the locked recovery and settlement path.
+		var active bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assistant_runs WHERE state IN ('queued','running')) FROM assistant_control WHERE singleton_id=1`).Scan(&active); err != nil {
+			return err
+		}
+		if !active {
+			return nil
+		}
 		control, err := assistantLock(ctx, tx)
 		if err != nil {
 			return err

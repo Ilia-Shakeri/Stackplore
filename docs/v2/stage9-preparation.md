@@ -137,7 +137,18 @@ wait pools still block instead of polling. Earlier two-core processor
 attempts hit the Persian deadline with a different runtime schedule. The
 updated allocation must complete both language journeys and all timed
 reads within the original budgets. The hour soak keeps three processor
-CPUs and one application CPU.
+CPUs and one application CPU. The
+[alpha.8.13 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46875322007)
+passed both processor languages. It measured 28 ms feature-off and 36 ms
+during generation and still missed the ceiling. API p95 was 18/23 ms over
+the same read groups.
+
+Alpha.8.16 skips the database control row lock when the claim queue is
+empty or there is no work to recover. Work that can change state still
+takes the original lock and checks current authorization and leases.
+A PostgreSQL integration test holds that row locked, verifies empty
+polls return, then admits and claims a run. The load workflow checks
+whether this improves the original off/on comparison.
 
 ## Native upgrade and rollback rehearsal
 

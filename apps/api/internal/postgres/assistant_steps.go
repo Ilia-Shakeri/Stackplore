@@ -94,6 +94,18 @@ func (store *Store) ClaimAssistant(ctx context.Context, request assistant.Claim)
 	var result assistant.Run
 	claimed := false
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		// Idle workers can observe an empty queue without locking the control row.
+		// A queued run still takes the same lock and rechecks current authority.
+		var enabled, queued bool
+		if err := tx.QueryRow(ctx, `SELECT enabled, EXISTS(SELECT 1 FROM assistant_runs WHERE state='queued') FROM assistant_control WHERE singleton_id=1`).Scan(&enabled, &queued); err != nil {
+			return err
+		}
+		if !enabled {
+			return assistant.ErrDenied
+		}
+		if !queued {
+			return nil
+		}
 		control, err := assistantLock(ctx, tx)
 		if err != nil {
 			return err

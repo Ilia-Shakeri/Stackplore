@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.16] - 2026-12-02
+
+- Remove idle Smart Assistant claim and recovery lock contention. Keep the
+  existing state-change locks, lease checks and authorization rules.
+- Add a PostgreSQL regression check and retain the measured load result.
+
 ## [2.0.0-alpha.8.15] - 2026-12-02
 
 - Bind the checked web license manifest to the patched dependency lockfile.
