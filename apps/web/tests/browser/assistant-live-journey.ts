@@ -32,16 +32,15 @@ export async function assistantLiveJourney(
     role === 'administrator' &&
     goal === 'explain_resource';
   const eventsPath = /\/api\/v1\/assistant\/runs\/ar_[a-f0-9]{64}\/events$/u;
-  let interruptedPath: string | undefined;
-  let resumedSameStream = false;
+  const statusFault: { interruptedPath?: string; resumed: boolean } = { resumed: false };
   const interruptOnce = async (route: Route) => {
     const path = new URL(route.request().url()).pathname;
-    if (interruptedPath === undefined) {
-      interruptedPath = path;
+    if (statusFault.interruptedPath === undefined) {
+      statusFault.interruptedPath = path;
       await route.abort('connectionreset');
       return;
     }
-    resumedSameStream ||= path === interruptedPath;
+    statusFault.resumed ||= path === statusFault.interruptedPath;
     await route.continue();
   };
   const metadata = {
@@ -162,7 +161,7 @@ export async function assistantLiveJourney(
       ]);
       metadata.status_reconnections = reconnections;
       if (verifyReconnect) {
-        if (!resumedSameStream || reconnections < 1)
+        if (!statusFault.resumed || reconnections < 1)
           throw new Error('Interrupted browser status did not resume on the owning run');
         metadata.forced_status_disconnect_recovered = true;
       }

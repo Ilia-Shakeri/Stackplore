@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0-alpha.8.10] - 2026-12-02
+
+- Fix the hosted browser reconnect check and format the recovery aggregate.
+- Record the successful active processor receipts for Compose and Helm.
+
 ## [2.0.0-alpha.8.9] - 2026-12-02
 
 - Verify that the desktop status stream can reconnect to the same admitted

@@ -104,14 +104,14 @@ for (const shard of expectedShards) {
       continue;
     }
     const latencies = transport.cases.map((cycle) => cycle.cancel_ms);
-  const abruptRecoveries = transport.cases.map((cycle) => cycle.abrupt_recovery_ms);
+    const abruptRecoveries = transport.cases.map((cycle) => cycle.abrupt_recovery_ms);
     shards.push({
       shard,
       status: 'passed',
       verified_cycles: cyclesPerShard,
       fastest_cancel_ms: Math.min(...latencies),
       slowest_cancel_ms: Math.max(...latencies),
-    slowest_abrupt_recovery_ms: Math.max(...abruptRecoveries),
+      slowest_abrupt_recovery_ms: Math.max(...abruptRecoveries),
     });
   } catch {
     shards.push({ shard, status: 'unavailable', verified_cycles: 0 });
@@ -128,7 +128,8 @@ const summary = {
   source_revision: source,
   run_id: run,
   run_attempt: attempt,
-  scope: 'Real hosted HTTP transport and graceful and abrupt recovery across isolated installations',
+  scope:
+    'Real hosted HTTP transport and graceful and abrupt recovery across isolated installations',
   status: passed ? 'passed' : 'failed',
   planned_cycles: shardCount * cyclesPerShard,
   verified_cycles: verifiedCycles,

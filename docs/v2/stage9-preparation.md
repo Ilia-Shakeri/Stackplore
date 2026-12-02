@@ -108,7 +108,11 @@ counts and percentiles enter the hosted artifacts. These measurements help
 diagnose the bottleneck while the full end-to-end p95 remains the gate.
 The [initial alpha.8.8 workload run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46871478227)
 stopped at the formatter. Alpha.8.9 applies the hosted format correction
-and labels the strict enabled-idle probes for the API receipt.
+and labels the strict enabled-idle probes for the API receipt. Its
+[load retry](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872372604)
+stopped at lint. Alpha.8.10 stores evidence observed by the browser
+event callback in one state object and applies the hosted style fix
+to the recovery aggregate.
 
 ## Native upgrade and rollback rehearsal
 
@@ -160,6 +164,11 @@ pass before this case is marked verified. The alpha.8.7
 produced an active receipt at bc48e74. The Helm job loaded the image and
 failed the lookup of its short name in the cluster runtime. Alpha.8.8 uses
 the resolved registry name and requires the expected image ID and tag.
+Both [Compose](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46871478255/job/143426493305)
+and [Helm](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46871478255/job/143426493352)
+passed at 3509352. Both image receipts match the running fixture and retain
+the same verified archive and model digests. These are disposable
+installation results. The independent pilot gate remains open.
 
 ## Independent entry gate
 
