@@ -550,7 +550,7 @@ async function main() {
     if (installImage === 'true') {
       report.scope = 'Disposable installation processor image with verified public fixture';
       report.phase = 'image_build';
-      const image = 'stackplore-stage9-processor:' + runID + '-' + runAttempt;
+      const image = 'docker.io/library/stackplore-stage9-processor:' + runID + '-' + runAttempt;
       const binary = '/processor/' + relative(runtime, executable);
       const command = [binary, ...processorArguments('/fixtures/model.gguf', processorPort, 4)];
       const dockerfile = [

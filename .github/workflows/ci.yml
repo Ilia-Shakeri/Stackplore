@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 40
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.16
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.17
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -332,7 +332,7 @@ jobs:
             $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
           ' /proc/net/tcp /proc/net/tcp6
           node scripts/check-installed-processor-unavailable.mjs compose unavailable
-          image="stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="docker.io/library/stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
           jq --arg image "$image" '
             .services.processor = {image: $image, pull_policy: "never", network_mode: "service:api",
@@ -400,8 +400,8 @@ jobs:
           cluster_name="stackplore-install-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "STACKPLORE_INSTALL_KIND_NAME=$cluster_name" >> "$GITHUB_ENV"
           kind create cluster --name "$cluster_name" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 180s
-          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.16 .
-          kind load docker-image stackplore-postgres:2.0.0-alpha.8.16 --name "$cluster_name"
+          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.17 .
+          kind load docker-image stackplore-postgres:2.0.0-alpha.8.17 --name "$cluster_name"
           docker build --file deploy/Dockerfile.api --tag stackplore-api:verify .
           kind load docker-image stackplore-api:verify --name "$cluster_name"
       - name: Validate long chart names against the Kubernetes API
@@ -450,7 +450,7 @@ jobs:
                   fsGroup: 70
                 containers:
                   - name: postgres
-                    image: stackplore-postgres:2.0.0-alpha.8.16
+                    image: stackplore-postgres:2.0.0-alpha.8.17
                     imagePullPolicy: Never
                     args: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/tls/tls.crt", "-c", "ssl_key_file=/tls/tls.key"]
                     env:
@@ -567,14 +567,24 @@ jobs:
           kill "$forward_pid"
           wait "$forward_pid" || true
           unset forward_pid
-          image="stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="docker.io/library/stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
           kind load docker-image "$image" --name "$STACKPLORE_INSTALL_KIND_NAME"
-          image="docker.io/library/$image"
-          node_image="$(docker exec "${STACKPLORE_INSTALL_KIND_NAME}-control-plane" crictl inspecti "$image")"
-          jq -e --arg image "$image" --arg id "$image_id" '
-            .status.id == $id and (.status.repoTags | index($image) != null)
-          ' <<< "$node_image" >/dev/null
+          node="${STACKPLORE_INSTALL_KIND_NAME}-control-plane"
+          verify_node_image() {
+            timeout 5s docker exec "$node" crictl inspecti "$image" 2>/dev/null | jq -e --arg image "$image" --arg id "$image_id" '
+              .status.id == $id and (.status.repoTags | index($image) != null)
+            ' >/dev/null
+          }
+          for attempt in $(seq 1 12); do
+            if verify_node_image; then break; fi
+            sleep 2
+          done
+          if ! verify_node_image; then
+            docker exec "$node" ctr --namespace k8s.io images list --quiet | grep -F '/stackplore-stage9-processor:' || true
+            echo "Pinned processor image did not register in the owned node" >&2
+            exit 1
+          fi
           jq -n --arg image "$image" '
             {spec: {template: {spec: {automountServiceAccountToken: false, containers: [{
               name: "processor", image: $image, imagePullPolicy: "Never",

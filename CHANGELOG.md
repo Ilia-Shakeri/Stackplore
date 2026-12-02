@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.17] - 2026-12-02
+
+- Verify rollback and restart at each pending native migration from 18 to 22.
+- Use the same full processor image name from build through Helm registration
+  and wait for the expected tag and image ID on the owned node.
+
 ## [2.0.0-alpha.8.16] - 2026-12-02
 
 - Remove idle Smart Assistant claim and recovery lock contention. Keep the

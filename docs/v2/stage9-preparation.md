@@ -166,6 +166,13 @@ commit, restart, rollback and current-schema restore. Further interrupted
 boundaries and independent installation acceptance have their own evidence.
 [Native receipt](../evidence/2.0.0-alpha.8.4/native-recovery-acb.json).
 
+Alpha.8.17 extends the hosted native rehearsal to all five upgrade
+boundaries from migration 18 through 22. A fixture-only trigger blocks each
+selected ledger insert after its migration body runs. The test stops the
+owned candidate, then checks the visible ledger and relation inventory
+against the snapshot taken at the boundary. It removes the trigger before
+the successful upgrade and rechecks the original session and ledger.
+
 The alpha.8.10 [package rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872888194)
 stopped before native recovery. Its image scan found CVE-2026-140044 in the
 PostgreSQL image's BusyBox packages. Alpha.8.12 pins the patched package
@@ -217,7 +224,11 @@ Both [Compose](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/468714782
 and [Helm](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46871478255/job/143426493352)
 passed at 3509352. Both image receipts match the running fixture and retain
 the same verified archive and model digests. These are disposable
-installation results. The independent pilot gate remains open.
+installation results. A subsequent alpha.8.16 job failed while the
+loaded image was still absent from the node's runtime lookup. Alpha.8.17
+uses its full name from image build through node import and requires
+registration with the same tag and ID within a bounded wait. The
+independent pilot gate remains open.
 
 ## Independent entry gate
 

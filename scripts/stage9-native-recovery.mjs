@@ -186,8 +186,25 @@ async function waitForProbe(probe, matches, code) {
   throw new Error(`stage9_recovery.${code}`);
 }
 
-async function interruptFirstMigration({ container, environment, db, sql, start, checkRollback }) {
+const interruptionLockClass = 0x53503931;
+const interruptionTrigger = 'stackplore_stage9_hold_migration';
+
+async function interruptMigration({
+  container,
+  environment,
+  db,
+  sql,
+  start,
+  targetVersion,
+  snapshot,
+}) {
   requireState(/^stage9_recovery_[a-f0-9]{16}_installed$/u.test(db), 'interrupt_target');
+  requireState(
+    Number.isInteger(targetVersion) &&
+      targetVersion > oldLedgerCount &&
+      targetVersion <= candidateLedgerCount,
+    'interrupt_version',
+  );
   const label = 'stackplore-stage9-migration-barrier';
   const lockClass = 0x53544143;
   const migrationLock = 0x4b504c52;
@@ -197,12 +214,13 @@ async function interruptFirstMigration({ container, environment, db, sql, start,
     WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
   ), ledger_locks AS (
     SELECT pid, mode, granted FROM fixture_locks
-    WHERE locktype = 'relation' AND relation = 'public.schema_migrations'::regclass
+    WHERE locktype = 'advisory' AND classid = ${interruptionLockClass}::oid
+      AND objid = ${targetVersion}::oid AND objsubid = 2
   ), activity AS (
     SELECT * FROM pg_stat_activity WHERE datname = current_database()
   ), barrier AS (
     SELECT l.pid FROM ledger_locks l JOIN activity a USING (pid)
-    WHERE l.granted AND l.mode = 'ShareLock' AND a.application_name = '${label}'
+    WHERE l.granted AND l.mode = 'ExclusiveLock' AND a.application_name = '${label}'
       AND a.client_addr IS NULL AND a.xact_start IS NOT NULL
   ), owner_locks AS (
     SELECT l.pid, l.objid FROM fixture_locks l
@@ -247,7 +265,7 @@ async function interruptFirstMigration({ container, environment, db, sql, start,
     holder.stdin.write(`BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL idle_in_transaction_session_timeout = '45s';
-LOCK TABLE public.schema_migrations IN SHARE MODE;
+SELECT pg_advisory_xact_lock(${interruptionLockClass}, ${targetVersion});
 `);
     const holderPid = await waitForProbe(
       () => probe('SELECT pid FROM barrier'),
@@ -261,7 +279,7 @@ LOCK TABLE public.schema_migrations IN SHARE MODE;
           FROM ledger_locks waiting JOIN activity a USING (pid)
           JOIN owner_locks migrating USING (pid)
           CROSS JOIN owner_locks runtime JOIN activity r ON r.pid = runtime.pid
-          WHERE NOT waiting.granted AND waiting.mode = 'RowExclusiveLock'
+          WHERE NOT waiting.granted AND waiting.mode = 'ExclusiveLock'
             AND migrating.objid = ${migrationLock}::oid AND runtime.objid = ${runtimeLock}::oid
             AND a.application_name = 'stackplore-api' AND a.client_addr IS NOT NULL
             AND r.application_name = 'stackplore-api' AND r.client_addr IS NOT NULL
@@ -273,6 +291,8 @@ LOCK TABLE public.schema_migrations IN SHARE MODE;
       'interrupt_waiter',
     );
     const [migrationPid, runtimePid] = observed.split(':');
+    const before = snapshot();
+    requireState(before.ledger.length === targetVersion - 1, 'interrupt_ledger');
     requireState(candidate.child.kill('SIGKILL'), 'interrupt_signal');
     const ended = await Promise.race([candidate.done, delay(5000, null, { ref: false })]);
     requireState(ended && candidate.child.signalCode === 'SIGKILL', 'interrupt_exit');
@@ -285,8 +305,11 @@ LOCK TABLE public.schema_migrations IN SHARE MODE;
       (result) => result === '1',
       'interrupt_connections',
     );
-    checkRollback();
+    const after = snapshot();
+    requireState(after.ledger.join('\n') === before.ledger.join('\n'), 'interrupt_ledger');
+    requireState(after.relations === before.relations, 'interrupt_relations');
     rollbackChecked = true;
+    return after.ledger;
   } finally {
     if (candidate && candidate.child.exitCode === null && candidate.child.signalCode === null) {
       candidate.child.kill('SIGKILL');
@@ -600,20 +623,51 @@ async function main() {
          WHERE n.nspname = 'public' ORDER BY relname`,
       );
     const previousRelations = relationInventory();
-    await interruptFirstMigration({
-      container,
-      environment,
-      db: installed.db,
-      sql,
-      start: () => startServer(current.server, work, environment, installed.url, origin),
-      checkRollback: () => {
+    const snapshot = () => ({ ledger: ledger(installed), relations: relationInventory() });
+    const interruptedLedgers = [];
+    receipt.interrupted_migrations = [];
+    sql(
+      installed.db,
+      `CREATE FUNCTION public.${interruptionTrigger}() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          PERFORM pg_advisory_xact_lock(${interruptionLockClass}, NEW.version::integer);
+          RETURN NEW;
+        END;
+      $$;
+      CREATE TRIGGER ${interruptionTrigger} BEFORE INSERT ON public.schema_migrations
+        FOR EACH ROW EXECUTE FUNCTION public.${interruptionTrigger}()`,
+    );
+    try {
+      for (
+        let targetVersion = oldLedgerCount + 1;
+        targetVersion <= candidateLedgerCount;
+        targetVersion++
+      ) {
+        const preserved = await interruptMigration({
+          container,
+          environment,
+          db: installed.db,
+          sql,
+          start: () => startServer(current.server, work, environment, installed.url, origin),
+          targetVersion,
+          snapshot,
+        });
         requireState(
-          ledger(installed).join('\n') === baselineLedger.join('\n'),
-          'interrupt_ledger',
+          preserved.slice(0, oldLedgerCount).join('\n') === baselineLedger.join('\n'),
+          'interrupt_previous_ledger',
         );
-        requireState(relationInventory() === previousRelations, 'interrupt_relations');
-      },
-    });
+        if (targetVersion === oldLedgerCount + 1)
+          requireState(relationInventory() === previousRelations, 'interrupt_previous_relations');
+        interruptedLedgers.push(preserved);
+        receipt.interrupted_migrations.push(targetVersion);
+      }
+    } finally {
+      sql(
+        installed.db,
+        `DROP TRIGGER ${interruptionTrigger} ON public.schema_migrations;
+         DROP FUNCTION public.${interruptionTrigger}()`,
+      );
+    }
 
     stage = 'upgrade';
     await launch(current.server, installed);
@@ -624,12 +678,15 @@ async function main() {
       upgradedLedger.length === candidateLedgerCount &&
         upgradedLedger
           .slice(0, oldLedgerCount)
-          .every((entry, index) => entry === baselineLedger[index]),
+          .every((entry, index) => entry === baselineLedger[index]) &&
+        interruptedLedgers.every((preserved) =>
+          preserved.every((entry, index) => entry === upgradedLedger[index]),
+        ),
       'upgraded_ledger',
     );
     await stop();
     receipt.checks.push('candidate_schema22_and_preserved_previous_ledger_and_session');
-    receipt.checks.push('interrupted_migration18_rolls_back_and_restarts_with_preserved_session');
+    receipt.checks.push('five_interrupted_migrations_roll_back_and_restart_with_preserved_session');
 
     stage = 'rollback_create';
     rollback = database('rollback');
