@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 40
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.6
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.7
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -96,6 +96,10 @@ jobs:
         run: corepack pnpm exec prettier --check scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs .github/workflows/stage8-quality.yml .github/workflows/stage9-lifecycle.yml
       - name: Verify stage8 script boundaries before heavy tests
         run: corepack pnpm exec eslint scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs
+      - name: Check installed processor verification source
+        run: |
+          corepack pnpm exec prettier --check scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml
+          corepack pnpm exec eslint scripts/check-installed-processor-unavailable.mjs
       - name: Build patched database and start owned PostgreSQL fixture
         run: bash scripts/start-test-postgres.sh start code
       - name: Verify out-of-order authenticated activity updates on PostgreSQL
@@ -255,7 +259,7 @@ jobs:
 
   compose-install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -309,9 +313,13 @@ jobs:
           test "$migration_count" = "$migration_count_after"
           curl --fail --silent --show-error -b "$cookie_jar" http://localhost:18080/api/v1/auth/session >/dev/null
           test -n "$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/settings/application)"
-      - name: Verify Compose with the processor enabled but unavailable
+      - name: Build the verified disposable processor image
+        env:
+          SP_STAGE9_INSTALL_IMAGE: 'true'
+        run: node scripts/check-hosted-processor-linux.mjs
+      - name: Verify Compose with the processor off, unavailable, and active
         run: |
-          overlay="$RUNNER_TEMP/stackplore-compose-processor-unavailable.json"
+          overlay="$RUNNER_TEMP/stackplore-compose-processor.json"
           trap 'rm -f "$overlay"' EXIT
           node scripts/check-installed-processor-unavailable.mjs compose off
           profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
@@ -324,6 +332,34 @@ jobs:
             $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
           ' /proc/net/tcp /proc/net/tcp6
           node scripts/check-installed-processor-unavailable.mjs compose unavailable
+          image="stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
+          jq --arg image "$image" '
+            .services.processor = {image: $image, pull_policy: "never", network_mode: "service:api",
+              read_only: true, security_opt: ["no-new-privileges:true"], cap_drop: ["ALL"],
+              cpus: 4, mem_limit: "8g"}
+          ' "$overlay" > "$overlay.active"
+          mv "$overlay.active" "$overlay"
+          docker compose -f compose.yaml -f "$overlay" up -d --no-recreate processor
+          container="$(docker compose -f compose.yaml -f "$overlay" ps -q processor)"
+          test "$(docker inspect --format '{{.Image}}' "$container")" = "$image_id"
+          test -z "$(docker port "$container")"
+          for attempt in $(seq 1 60); do
+            if docker compose -f compose.yaml -f "$overlay" exec -T api wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null; then break; fi
+            sleep 2
+          done
+          docker compose -f compose.yaml -f "$overlay" exec -T api wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null
+          SP_STAGE9_INSTALL_IMAGE_ID="$image_id" node scripts/check-installed-processor-unavailable.mjs compose active
+      - name: Retain Compose installation metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installed-processor-compose-attempt-${{ github.run_attempt }}
+          path: |
+            .tmp/installed-processor-image.json
+            .tmp/installed-processor-compose.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Show bounded service diagnostics on failure
         if: failure()
         run: |
@@ -338,7 +374,7 @@ jobs:
 
   helm-install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -364,8 +400,8 @@ jobs:
           cluster_name="stackplore-install-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "STACKPLORE_INSTALL_KIND_NAME=$cluster_name" >> "$GITHUB_ENV"
           kind create cluster --name "$cluster_name" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 180s
-          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.6 .
-          kind load docker-image stackplore-postgres:2.0.0-alpha.8.6 --name "$cluster_name"
+          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.7 .
+          kind load docker-image stackplore-postgres:2.0.0-alpha.8.7 --name "$cluster_name"
           docker build --file deploy/Dockerfile.api --tag stackplore-api:verify .
           kind load docker-image stackplore-api:verify --name "$cluster_name"
       - name: Validate long chart names against the Kubernetes API
@@ -414,7 +450,7 @@ jobs:
                   fsGroup: 70
                 containers:
                   - name: postgres
-                    image: stackplore-postgres:2.0.0-alpha.8.6
+                    image: stackplore-postgres:2.0.0-alpha.8.7
                     imagePullPolicy: Never
                     args: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/tls/tls.crt", "-c", "ssl_key_file=/tls/tls.key"]
                     env:
@@ -503,7 +539,11 @@ jobs:
           mkdir -m 0700 "$RUNNER_TEMP/stackplore-helm-processor"
           proof="$(kubectl -n stackplore get secret stackplore-runtime -o jsonpath='{.data.setup-bootstrap-proof}' | base64 --decode)"
           STACKPLORE_INSTALL_BOOTSTRAP_PROOF="$proof" node scripts/check-installed-processor-unavailable.mjs helm off
-      - name: Verify Helm with the processor enabled but unavailable
+      - name: Build the verified disposable processor image
+        env:
+          SP_STAGE9_INSTALL_IMAGE: 'true'
+        run: node scripts/check-hosted-processor-linux.mjs
+      - name: Verify Helm with the processor off, unavailable, and active
         run: |
           trap 'if test -n "${forward_pid:-}"; then kill "$forward_pid" 2>/dev/null || true; fi' EXIT
           profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
@@ -524,13 +564,55 @@ jobs:
             sleep 2
           done
           node scripts/check-installed-processor-unavailable.mjs helm unavailable
+          kill "$forward_pid"
+          wait "$forward_pid" || true
+          unset forward_pid
+          image="stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
+          kind load docker-image "$image" --name "$STACKPLORE_INSTALL_KIND_NAME"
+          test "$(docker exec "${STACKPLORE_INSTALL_KIND_NAME}-control-plane" crictl inspecti "$image" | jq -er '.status.id')" = "$image_id"
+          jq -n --arg image "$image" '
+            {spec: {template: {spec: {automountServiceAccountToken: false, containers: [{
+              name: "processor", image: $image, imagePullPolicy: "Never",
+              resources: {requests: {cpu: "1", memory: "2Gi"}, limits: {cpu: "4", memory: "8Gi"}},
+              securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532,
+                allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+                capabilities: {drop: ["ALL"]}}
+            }]}}}}
+          ' > "$RUNNER_TEMP/stackplore-helm-processor/active.json"
+          kubectl -n stackplore patch deployment verify-stackplore-api --type strategic --patch-file "$RUNNER_TEMP/stackplore-helm-processor/active.json"
+          kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
+          for attempt in $(seq 1 60); do
+            if kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null; then break; fi
+            sleep 2
+          done
+          kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18082:80 > "$RUNNER_TEMP/stackplore-processor-port-forward.log" 2>&1 &
+          forward_pid="$!"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18082/readyz >/dev/null; then break; fi
+            kill -0 "$forward_pid"
+            sleep 2
+          done
+          SP_STAGE9_INSTALL_IMAGE_ID="$image_id" node scripts/check-installed-processor-unavailable.mjs helm active
+      - name: Retain Helm installation metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installed-processor-helm-attempt-${{ github.run_attempt }}
+          path: |
+            .tmp/installed-processor-image.json
+            .tmp/installed-processor-helm.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Show bounded cluster diagnostics on failure
         if: failure() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |
           kubectl -n stackplore get pods
           kubectl -n stackplore get events --field-selector type=Warning
           kubectl -n stackplore logs deployment/postgres --tail=30 || true
-          kubectl -n stackplore logs deployment/verify-stackplore-api --tail=30 || true
+          kubectl -n stackplore logs deployment/verify-stackplore-api -c api --tail=30 || true
+          kubectl -n stackplore get deployment verify-stackplore-api -o json | jq -c '.status.conditions' || true
       - name: Delete only the owned disposable cluster
         if: always() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.8.7] - 2026-12-02
+
+- Add hosted Compose and Helm checks with an active pinned processor alongside
+  the installed application. Verify authentication, a grounded result, citation
+  access and accounted history for a synthetic resource.
+- Retain source and image metadata for each disposable installation.
+
 ## [2.0.0-alpha.8.6] - 2026-12-02
 
 - Isolate processor CPU affinity from the application, PostgreSQL and browser

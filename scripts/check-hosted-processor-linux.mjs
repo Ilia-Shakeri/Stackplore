@@ -49,7 +49,7 @@ const safeSystemCodes = new Set([
   'E2BIG',
   'EIO',
 ]);
-const knownOperations = new Set(['tar', 'curl', 'go', 'corepack', 'node', 'getconf']);
+const knownOperations = new Set(['tar', 'curl', 'go', 'corepack', 'node', 'getconf', 'docker']);
 export function safeSystemError(error) {
   return safeSystemCodes.has(error?.code) ? error.code : 'not_classified';
 }
@@ -228,6 +228,69 @@ export function safeArchiveLinks(text) {
   }
 }
 
+function processorArguments(model, processorPort, threads) {
+  return [
+    '--model',
+    model,
+    '--alias',
+    `sha256-${modelHash}`,
+    '--host',
+    '127.0.0.1',
+    '--port',
+    processorPort,
+    '--cors-origins',
+    `http://127.0.0.1:${processorPort}`,
+    '--parallel',
+    '1',
+    '--ctx-size',
+    '20480',
+    '--threads',
+    String(threads),
+    '--threads-batch',
+    String(threads),
+    '--threads-http',
+    '2',
+    '--device',
+    'none',
+    '--gpu-layers',
+    '0',
+    '--fit',
+    'off',
+    '--cache-type-k',
+    'q8_0',
+    '--cache-type-v',
+    'q8_0',
+    '--flash-attn',
+    'on',
+    '--batch-size',
+    '512',
+    '--ubatch-size',
+    '256',
+    '--predict',
+    '4096',
+    '--timeout',
+    '45',
+    '--offline',
+    '--no-webui',
+    '--no-agent',
+    '--no-ui-mcp-proxy',
+    '--no-slots',
+    '--no-models-autoload',
+    '--no-mmproj',
+    '--no-cache-prompt',
+    '--cache-ram',
+    '0',
+    '--no-cache-idle-slots',
+    '--no-context-shift',
+    '--ctx-checkpoints',
+    '0',
+    '--no-cont-batching',
+    '--reasoning',
+    'off',
+    '--log-disable',
+  ];
+}
+
 async function main() {
   assertHostedProcessorEnvironment(process.platform, process.env);
   const workload = process.env.SP_STAGE9_WORKLOAD;
@@ -264,10 +327,28 @@ async function main() {
     (![1, 2, 3].includes(seedPass) || String(seedPass) !== process.env.SP_STAGE8_SEED_PASS)
   )
     throw new Error('hosted_processor.evaluation_pass');
+  const installImage = process.env.SP_STAGE9_INSTALL_IMAGE;
+  const runID = process.env.GITHUB_RUN_ID;
+  const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
+  if (
+    installImage !== undefined &&
+    (installImage !== 'true' ||
+      process.env.GITHUB_WORKFLOW !== 'verify' ||
+      process.arch !== 'x64' ||
+      !/^[0-9]+$/u.test(runID ?? '') ||
+      !/^[0-9]+$/u.test(runAttempt ?? '') ||
+      workload !== undefined ||
+      realLifecycle !== undefined ||
+      seedEvaluation !== undefined)
+  )
+    throw new Error('hosted_processor.install_scope');
   const root = resolve(import.meta.dirname, '..');
   const temporary = await realpath(process.env.RUNNER_TEMP);
   const work = await mkdtemp(resolve(temporary, 'stackplore-profile-'));
-  const output = resolve(root, '.tmp/hosted-processor.json');
+  const output = resolve(
+    root,
+    installImage === 'true' ? '.tmp/installed-processor-image.json' : '.tmp/hosted-processor.json',
+  );
   await mkdir(resolve(root, '.tmp'), { recursive: true });
   const report = {
     schema_version: 1,
@@ -465,6 +546,38 @@ async function main() {
     await inspect(runtime);
     if (executables.length !== 1) throw new Error('hosted_processor.executable');
     const executable = executables[0];
+    if (installImage === 'true') {
+      report.scope = 'Disposable installation processor image with verified public fixture';
+      report.phase = 'image_build';
+      const image = 'stackplore-stage9-processor:' + runID + '-' + runAttempt;
+      const binary = '/processor/' + relative(runtime, executable);
+      const command = [binary, ...processorArguments('/fixtures/model.gguf', processorPort, 4)];
+      const dockerfile = [
+        'FROM ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a',
+        'RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libstdc++6 libssl3t64 && rm -rf /var/lib/apt/lists/*',
+        'COPY --chmod=0755 runtime/ /processor/',
+        'COPY --chmod=0444 model.gguf /fixtures/model.gguf',
+        'ENV LD_LIBRARY_PATH=' + resolve(binary, '..'),
+        'USER 65532:65532',
+        'ENTRYPOINT ' + JSON.stringify(command),
+      ].join('\n');
+      const imageFile = resolve(work, 'Dockerfile');
+      await writeFile(imageFile, dockerfile + '\n', { flag: 'wx', mode: 0o600 });
+      await writeFile(resolve(work, '.dockerignore'), 'processor.tar.gz\n', {
+        flag: 'wx',
+        mode: 0o600,
+      });
+      run('docker', ['build', '--platform', 'linux/amd64', '-t', image, '-f', imageFile, work], {
+        timeout: 600_000,
+        stdio: 'inherit',
+      });
+      report.image_id = run('docker', ['image', 'inspect', '--format', '{{.Id}}', image]).trim();
+      if (!/^sha256:[a-f0-9]{64}$/u.test(report.image_id))
+        throw new Error('hosted_processor.install_image_id');
+      report.status = 'passed';
+      report.phase = 'complete';
+      return;
+    }
     await chmod(executable, 0o700);
     report.phase = 'port_reservation';
     processorPort = await new Promise((accept, reject) => {
@@ -525,64 +638,7 @@ async function main() {
               executable,
             ]
           : []),
-        '--model',
-        model,
-        '--alias',
-        `sha256-${modelHash}`,
-        '--host',
-        '127.0.0.1',
-        '--port',
-        processorPort,
-        '--cors-origins',
-        `http://127.0.0.1:${processorPort}`,
-        '--parallel',
-        '1',
-        '--ctx-size',
-        '20480',
-        '--threads',
-        String(report.processor_threads),
-        '--threads-batch',
-        String(report.processor_threads),
-        '--threads-http',
-        '2',
-        '--device',
-        'none',
-        '--gpu-layers',
-        '0',
-        '--fit',
-        'off',
-        '--cache-type-k',
-        'q8_0',
-        '--cache-type-v',
-        'q8_0',
-        '--flash-attn',
-        'on',
-        '--batch-size',
-        '512',
-        '--ubatch-size',
-        '256',
-        '--predict',
-        '4096',
-        '--timeout',
-        '45',
-        '--offline',
-        '--no-webui',
-        '--no-agent',
-        '--no-ui-mcp-proxy',
-        '--no-slots',
-        '--no-models-autoload',
-        '--no-mmproj',
-        '--no-cache-prompt',
-        '--cache-ram',
-        '0',
-        '--no-cache-idle-slots',
-        '--no-context-shift',
-        '--ctx-checkpoints',
-        '0',
-        '--no-cont-batching',
-        '--reasoning',
-        'off',
-        '--log-disable',
+        ...processorArguments(model, processorPort, report.processor_threads),
       ],
       {
         cwd: work,
@@ -1015,16 +1071,20 @@ async function main() {
       }
       report.stopped = child.exitCode !== null || child.signalCode !== null;
     }
-    const stopped = spawnSync('bash', ['scripts/start-test-postgres.sh', 'stop', 'code'], {
-      cwd: root,
-      stdio: 'ignore',
-      timeout: 60_000,
-    });
-    report.postgres_stopped = stopped.status === 0;
-    if (!report.stopped || !report.postgres_stopped) {
-      report.status = 'failed';
-      report.cleanup_error_code = 'hosted_processor.cleanup_failed';
-      process.exitCode = 1;
+    if (installImage === 'true') {
+      delete report.postgres_stopped;
+    } else {
+      const stopped = spawnSync('bash', ['scripts/start-test-postgres.sh', 'stop', 'code'], {
+        cwd: root,
+        stdio: 'ignore',
+        timeout: 60_000,
+      });
+      report.postgres_stopped = stopped.status === 0;
+      if (!report.stopped || !report.postgres_stopped) {
+        report.status = 'failed';
+        report.cleanup_error_code = 'hosted_processor.cleanup_failed';
+        process.exitCode = 1;
+      }
     }
     await writeFile(output, `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   }

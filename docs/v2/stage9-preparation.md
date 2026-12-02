@@ -113,15 +113,21 @@ failure and known usage settlement in history. It also checks disabled
 history access before enabling the profile. The job removes the test
 installation and its private fixture files.
 
-An enabled Compose fixture needs a processor that shares the API network
-namespace. An enabled Helm fixture needs a processor in the API Pod. The
-current profile uses a literal loopback address and the chart has no
-extension for a sibling container. Keep the processor bound to loopback,
-without a published port or service-account credential, with read-only model
-files and separate CPU and memory budgets. Require readiness while the
-processor is unavailable, then an authenticated read and a validated real
-result once the pinned processor starts. Record the exact archive or image
-digest and owned cleanup.
+Alpha.8.7 configures a third check in each hosted install job. A disposable
+image uses the same digest-checked Linux processor archive and public model as
+the hosted desktop test. Compose adds the processor to the API network
+namespace. Helm tests the chart-created API Deployment with a processor in
+the same Pod. Loopback stays unpublished. The processor has a non-root user,
+a read-only filesystem, no added capabilities and its own CPU and memory
+limits. The Helm fixture disables service-account token mounting.
+
+The test waits for the real listener, submits a run for a synthetic resource
+and requires a completed result with an exact grounded fact. It opens the
+owning citation, checks anonymous denial, verifies known usage in the run
+history and repeats authenticated application reads. Each job keeps a
+metadata-only receipt tied to the source revision, image ID and fixture
+digests. The image exists on the hosted runner only. The hosted run must
+pass before this case is marked verified.
 
 ## Independent entry gate
 
@@ -159,5 +165,6 @@ the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-re
 و امنیت گام ۸ باید مدرک داشته باشند. نصب، ارتقا، برگشت، یک ساعت دوام و صد
 چرخهٔ عمر هر کدام رسید جدا می‌خواهند. پایلوت و ارزیاب فعلاً در دسترس نیستند.
 همهٔ اجرای فعلی روی GitHub Actions است؛ اجرای محلی مجاز نیست.
-Compose و Helm با قابلیت خاموش تست شده‌اند. حالت روشن به تست پردازشگر
-در همان شبکهٔ برنامه و رسید جدا نیاز دارد.
+تست Compose و Helm سه حالت دارد. قابلیت خاموش، روشن با پردازشگر قطع،
+و روشن با پردازشگر فعال. حالت فعال به نتیجهٔ معتبر، شاهد قابل‌خواندن،
+ثبت مصرف در تاریخچه و رسید جدا نیاز دارد.

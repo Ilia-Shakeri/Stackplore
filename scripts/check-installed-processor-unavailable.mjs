@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
-import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { isAbsolute, join } from 'node:path';
 import process from 'node:process';
@@ -110,7 +110,7 @@ async function existingSession(platform, phase, file) {
     .find((fields) => fields[5] === 'stackplore_session')?.[6];
 }
 
-async function verifyUnavailable(request) {
+async function verifyProcessor(request, active) {
   stage = 'on_readiness';
   await request('/readyz');
   stage = 'anonymous_history';
@@ -150,16 +150,18 @@ async function verifyUnavailable(request) {
       resource_id: resource.id,
       window_minutes: 15,
       locale: 'en',
-      question: 'Explain the selected synthetic resource.',
+      question: active
+        ? 'Return only one facts section. Copy text exactly from evidence[0].text.records[0].resource_id. Set citations to [evidence[0].id]. No other sections.'
+        : 'Explain the selected synthetic resource.',
     },
   });
   const id = admission.run?.id;
   requireCheck(
     /^ar_[0-9a-f]{64}$/u.test(id) && ['queued', 'running'].includes(admission.run.state),
   );
-  stage = 'terminal_failure';
+  stage = 'terminal_result';
   let terminal;
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + (active ? 60_000 : 20_000);
   while (Date.now() < deadline) {
     const snapshot = await request('/api/v1/assistant/runs/' + id);
     requireCheck(snapshot.run?.id === id);
@@ -169,19 +171,47 @@ async function verifyUnavailable(request) {
     }
     await delay(500);
   }
-  requireCheck(
-    terminal?.run?.state === 'failed' &&
+  const expectedState = active ? 'completed' : 'failed';
+  requireCheck(terminal?.run?.state === expectedState);
+  if (active) {
+    stage = 'grounded_answer';
+    const [section] = terminal.answer?.sections ?? [];
+    const [citation] = terminal.citations ?? [];
+    requireCheck(
+      terminal.content_state === 'ready' &&
+        terminal.answer?.sections?.length === 1 &&
+        section?.kind === 'facts' &&
+        section.text.trim() === resource.id &&
+        section.citations?.length === 1 &&
+        section.citations[0] === citation?.id &&
+        /^ev_[a-f0-9]{64}$/u.test(citation?.id) &&
+        citation.source_id === resource.source_id &&
+        citation.resource_id === resource.id,
+    );
+    stage = 'authorized_citation';
+    const citationPath = '/api/v1/assistant/runs/' + id + '/citations/' + citation.id;
+    const resolved = await request(citationPath);
+    requireCheck(
+      resolved.id === citation.id &&
+        resolved.source_id === resource.source_id &&
+        resolved.resource_id === resource.id,
+    );
+    const deniedCitation = await request(citationPath, { anonymous: true, status: 401 });
+    requireCheck(deniedCitation.code === 'unauthenticated');
+  } else {
+    requireCheck(
       terminal.content_state === 'unavailable' &&
-      !('answer' in terminal) &&
-      !('citations' in terminal) &&
-      !('coverage' in terminal),
-  );
-  stage = 'failure_history';
-  const failures = await request(historyPath + '?state=failed');
-  const recorded = failures.entries?.find((entry) => entry.id === id);
+        !('answer' in terminal) &&
+        !('citations' in terminal) &&
+        !('coverage' in terminal),
+    );
+  }
+  stage = 'result_history';
+  const historyResults = await request(historyPath + '?state=' + expectedState);
+  const recorded = historyResults.entries?.find((entry) => entry.id === id);
   // One durable step is reserved before contacting the listener. The charge remains known.
   requireCheck(
-    recorded?.state === 'failed' &&
+    recorded?.state === expectedState &&
       recorded.tool_calls === 1 &&
       recorded.inference_calls === 1 &&
       recorded.usage_uncertain === false,
@@ -202,11 +232,13 @@ async function main() {
     process.platform === 'linux' &&
       process.env.GITHUB_ACTIONS === 'true' &&
       process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
+      process.env.GITHUB_WORKFLOW === 'verify' &&
+      /^[a-f0-9]{40}$/u.test(process.env.GITHUB_SHA ?? '') &&
       extras.length === 0,
   );
   if (platform === 'profile' && phase === undefined) {
     stage = 'fixture_configuration';
-    // Reuse the pinned endpoint and config values. This gate never starts the processor.
+    // Reuse the pinned endpoint and configuration for all installation cases.
     const profile = hostedAssistantProfile({
       ...process.env,
       SP_BROWSER_REAL_ASSISTANT: 'true',
@@ -216,7 +248,9 @@ async function main() {
     return;
   }
   stage = 'session_fixture';
-  requireCheck(['compose', 'helm'].includes(platform) && ['off', 'unavailable'].includes(phase));
+  requireCheck(
+    ['compose', 'helm'].includes(platform) && ['off', 'unavailable', 'active'].includes(phase),
+  );
   requireCheck(isAbsolute(process.env.RUNNER_TEMP ?? ''));
   const temp = await realpath(process.env.RUNNER_TEMP);
   const helmFixture = join(temp, 'stackplore-helm-processor');
@@ -256,7 +290,31 @@ async function main() {
     stage = 'off_history';
     await app.request(historyPath, { status: 404 });
   } else {
-    await verifyUnavailable(app.request);
+    const active = phase === 'active';
+    const imageID = process.env.SP_STAGE9_INSTALL_IMAGE_ID;
+    if (active) requireCheck(/^sha256:[a-f0-9]{64}$/u.test(imageID ?? ''));
+    await verifyProcessor(app.request, active);
+    if (active) {
+      stage = 'write_receipt';
+      const receipt = {
+        schema_version: 1,
+        source_revision: process.env.GITHUB_SHA,
+        platform,
+        image_id: imageID,
+        terminal_state: 'completed',
+        grounded_answer: true,
+        owning_citation: true,
+        anonymous_citation_blocked: true,
+        history_recorded: true,
+        application_reads_preserved: true,
+      };
+      await mkdir('.tmp', { recursive: true });
+      await writeFile(
+        '.tmp/installed-processor-' + platform + '.json',
+        JSON.stringify(receipt, null, 2) + '\n',
+        { flag: 'wx', mode: 0o600 },
+      );
+    }
   }
   process.stdout.write('Installed processor check passed: ' + platform + ' ' + phase + '\n');
 }
