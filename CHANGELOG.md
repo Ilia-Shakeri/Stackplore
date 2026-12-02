@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0-alpha.8.11] - 2026-12-02
+
+- Size the hosted diagnostic observer for three dispatches per lifecycle
+  cycle. Retain the first abrupt-recovery attempt and add a budget regression.
+
 ## [2.0.0-alpha.8.10] - 2026-12-02
 
 - Fix the hosted browser reconnect check and format the recovery aggregate.

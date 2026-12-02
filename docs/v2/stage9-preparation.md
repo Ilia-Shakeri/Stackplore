@@ -40,7 +40,13 @@ the processor request closes, starts the installation on the same data
 directory and database, and waits for the abandoned run to become terminal.
 The test requires no recovered answer, no duplicate dispatch and no held
 reservation. The full matrix requires all 100 abrupt recoveries along with
-the earlier graceful restarts and cancellation checks.
+the earlier graceful restarts and cancellation checks. The first
+[alpha.8.9 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46872124022/job/143428740290)
+recovered two abrupt stops in about 30 seconds each. The third cycle hit
+the old diagnostic observer cap before its ninth planned dispatch.
+Alpha.8.11 sets the observer budget to nine calls for the three-cycle
+precursor and 30 calls for ten-cycle shards. Product quotas and the
+observer limit for regular browser checks are unchanged.
 
 The English and Persian desktop administrator journeys also interrupt their
 first live status request and use the visible reconnect control on the same

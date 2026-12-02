@@ -97,6 +97,9 @@ jobs:
       - name: Stop the owned patched database
         if: always()
         run: bash scripts/start-test-postgres.sh stop code
+      - name: Verify the observer keeps a fixed per-shard dispatch limit
+        if: always() && (matrix.shard == 0 || matrix.shard == 1)
+        run: node --test scripts/hosted-processor-observer.test.mjs
       - name: Validate lifecycle script style
         if: always() && (matrix.shard == 0 || matrix.shard == 1)
         run: |

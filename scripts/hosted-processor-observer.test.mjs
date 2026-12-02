@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assertHostedObserverEnvironment,
+  hostedObservationLimit,
   startHostedProcessorObserver,
   summarizeAnswerShape,
 } from './hosted-processor-observer.mjs';
@@ -23,6 +24,24 @@ test('metadata observer refuses workstation, untrusted runner and noncanonical s
       /observer_runner_required/u,
     );
   }
+});
+
+test('observer budgets the three real dispatches per lifecycle cycle', () => {
+  const lifecycle = {
+    GITHUB_WORKFLOW: 'stage9-lifecycle',
+    SP_STAGE9_REAL_LIFECYCLE: 'true',
+  };
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '0' }), 9);
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '10' }), 30);
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '11' }), 8);
+  assert.equal(
+    hostedObservationLimit({
+      ...lifecycle,
+      GITHUB_WORKFLOW: 'verify',
+      SP_STAGE9_REAL_LIFECYCLE_SHARD: '1',
+    }),
+    8,
+  );
 });
 
 test('answer diagnostic retains only known kinds and counts', () => {

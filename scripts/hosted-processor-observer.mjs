@@ -45,6 +45,17 @@ export function summarizeAnswerShape(sections) {
   });
 }
 
+export function hostedObservationLimit(environment) {
+  const shard = environment.SP_STAGE9_REAL_LIFECYCLE_SHARD;
+  if (
+    environment.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
+    environment.SP_STAGE9_REAL_LIFECYCLE !== 'true' ||
+    !/^(?:[0-9]|10)$/u.test(shard ?? '')
+  )
+    return 8;
+  return 3 * (shard === '0' ? 3 : 10);
+}
+
 // Observe bounded metadata while forwarding the real engine's response unchanged.
 export async function startHostedProcessorObserver(environment, completionSignal) {
   assertHostedObserverEnvironment(environment);
@@ -55,11 +66,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
       !isAbsolute(completionSignal))
   )
     throw new Error('hosted_processor.observer_signal_scope');
-  const fullHostedLifecycle =
-    environment.GITHUB_WORKFLOW === 'stage9-lifecycle' &&
-    environment.SP_STAGE9_REAL_LIFECYCLE === 'true' &&
-    /^(?:[1-9]|10)$/u.test(environment.SP_STAGE9_REAL_LIFECYCLE_SHARD ?? '');
-  const maximumCalls = fullHostedLifecycle ? 20 : 8;
+  const maximumCalls = hostedObservationLimit(environment);
   const calls = [];
   const server = createServer(async (incoming, outgoing) => {
     if (!methods.has(incoming.url) || methods.get(incoming.url) !== incoming.method) {
