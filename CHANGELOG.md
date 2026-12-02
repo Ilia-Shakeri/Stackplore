@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.6] - 2026-12-02
+
+- Isolate processor CPU affinity from the application, PostgreSQL and browser
+  in both halves of the four-CPU hosted load comparison. Keep the 10% p95
+  threshold, request schedule and full real-generation overlap.
+
 ## [2.0.0-alpha.8.5] - 2026-11-30
 
 - Check that installed Compose and Helm applications keep readiness and

@@ -72,6 +72,16 @@ its periodic sampler. Each load result preserves ten round timings, four
 route percentiles, and the gap between idle and busy. The feature-off
 installation stays separate so enabled workers cannot run during its baseline.
 
+### Disjoint hosted CPU allocation
+
+Alpha.8.6 uses three logical CPUs for the processor and one separate logical
+CPU for the application, PostgreSQL and browser. The feature-off and
+feature-on measurements use the same application allocation, the same request
+schedule and the same 10% p95 ceiling. This addresses the shared logical CPU
+in the earlier fixture. GitHub Actions must measure the new allocation before
+any capacity claim. The earlier failed observations remain in the
+[alpha.8.5 record](../evidence/2.0.0-alpha.8.5/README.md).
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

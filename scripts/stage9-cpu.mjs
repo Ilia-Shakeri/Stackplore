@@ -23,8 +23,8 @@ export function workloadCPUSet(status, mode) {
   if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
   return {
     processor: cpus.slice(0, 3).join(','),
-    application_database_browser: cpus.slice(mode === 'load' ? 2 : 3).join(','),
-    shared: mode === 'load' ? String(cpus[2]) : null,
+    application_database_browser: cpus.slice(3).join(','),
+    shared: null,
   };
 }
 

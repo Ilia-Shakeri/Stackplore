@@ -5,7 +5,7 @@ import { processResources, validateResourceSamples } from './stage9-resources.mj
 import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
 
 const source = 'a'.repeat(40);
-test('load shares one logical CPU and soak uses disjoint process budgets', () => {
+test('load and soak give the application and processor disjoint CPU budgets', () => {
   assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t0-3\n', 'soak'), {
     processor: '0,1,2',
     application_database_browser: '3',
@@ -13,15 +13,15 @@ test('load shares one logical CPU and soak uses disjoint process budgets', () =>
   });
   assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t2,4,6-7\n', 'load'), {
     processor: '2,4,6',
-    application_database_browser: '6,7',
-    shared: '6',
+    application_database_browser: '7',
+    shared: null,
   });
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t0-2\n', '0,1,2'));
   assert.doesNotThrow(() => assertCPUSet('Cpus_allowed_list:\t3\n', '3'));
   assert.deepEqual(workloadCPUSet('Cpus_allowed_list:\t0-3\n', 'load'), {
     processor: '0,1,2',
-    application_database_browser: '2,3',
-    shared: '2',
+    application_database_browser: '3',
+    shared: null,
   });
   assert.throws(() => workloadCPUSet('Cpus_allowed_list:\t0-3\n', 'both'), /stage9_cpu.mode/u);
   assert.throws(() => assertCPUSet('Cpus_allowed_list:\t0-3\n', '0,1,2'), /ownership/u);
