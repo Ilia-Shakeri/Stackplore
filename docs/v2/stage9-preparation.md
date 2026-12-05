@@ -201,6 +201,26 @@ current metrics and events. The earlier Intel result is still failed.
 A hosted repeat uses the same feature-off/busy workload, both languages,
 full generation overlap and the original 10 percent p95 limit.
 
+On Intel Xeon 6975P-C, the first alpha.8.20 candidate at
+`868dc391e18fd1c28d1b2fd7ab912d1ccf25a688` completed both language
+journeys and all 160 comparison reads with full generation overlap in
+both CPU allocations. Both exceeded the 10 percent limit.
+
+| Processor allocation | End-to-end p95 off / busy | API p95 off / busy | Hosted run |
+| --- | --- | --- | --- |
+| Two logical CPUs | 21 / 43 ms | 13 / 29 ms | [Balanced run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47487660020/job/145573105151) |
+| Three logical CPUs | 39 / 67 ms | 26 / 48 ms | [Processor run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47487679750/job/145573195292) |
+
+Both values are same-configuration within-run comparisons. The processor model
+and test runs differ from the archived Intel Xeon 8370C result.
+
+The follow-up alpha.8.20 candidate shortens an unchanged status poll to one
+bounded transaction. It still checks current and durable actor access,
+source and restore versions, and the database-clock replay window. New
+events, expired windows and cursor mismatches retain the full replay path.
+PostgreSQL and service checks cover a caught-up cursor, revoked access
+and expired retention. Capacity needs a new exact-source run.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

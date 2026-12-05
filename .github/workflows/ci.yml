@@ -106,6 +106,8 @@ jobs:
         run: go -C apps/api test ./internal/postgres -run '^TestAuthRepositoryActivityTouchKeepsNewerConcurrentSession$' -count=1 -v
       - name: Verify bounded investigation contracts on hosted runner
         run: go -C apps/api test ./internal/domain ./internal/runbook ./internal/runbookservice ./internal/assistanthistory ./internal/incidentreport ./internal/contextbuilder ./internal/assistantplan ./internal/assistantservice ./internal/assistantevidence ./internal/assistantconversation ./internal/httpapi ./internal/inference ./internal/provider/inference
+      - name: Verify caught-up status and revocation on owned PostgreSQL
+        run: go -C apps/api test ./internal/postgres -run '^TestAssistantConversationHTTPAdmissionRetainsOneSQLReservation$' -count=1 -v
       - name: Verify stage8 faults and real database plans
         run: node scripts/check-stage8-hardening.mjs
       - name: Retain stage8 fault metadata

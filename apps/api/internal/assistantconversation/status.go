@@ -14,6 +14,10 @@ type StatusRepository interface {
 	AssistantEvents(context.Context, assistant.Actor, string, int64, int, time.Time) ([]assistant.Event, error)
 }
 
+type unchangedStatusRepository interface {
+	ReadUnchangedAssistantStatus(context.Context, assistant.Actor, string, int64, time.Time) (assistant.Run, bool, error)
+}
+
 type ResetReason string
 
 const (
@@ -58,6 +62,21 @@ func (service *Service) Status(ctx context.Context, actor assistant.Actor, id st
 	at := service.now().UTC().Truncate(time.Microsecond)
 	if !assistant.Timestamp(at) {
 		return StatusPage{}, assistant.ErrUnavailable
+	}
+	if replay, ok := service.repository.(unchangedStatusRepository); ok && after > 0 && after <= assistant.MaximumStatusVersions {
+		current, unchanged, err := replay.ReadUnchangedAssistantStatus(work, actor, id, after, at)
+		if work.Err() != nil {
+			return StatusPage{}, assistant.ErrUnavailable
+		}
+		if err != nil {
+			return StatusPage{}, ownedError(err)
+		}
+		if unchanged {
+			if !statusRun(current, actor, id) || current.Version != after || !service.open() {
+				return StatusPage{}, assistant.ErrUnavailable
+			}
+			return StatusPage{Run: current}, nil
+		}
 	}
 	run, err := service.repository.GetAssistant(work, actor, id, at)
 	if work.Err() != nil {

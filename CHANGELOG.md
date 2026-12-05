@@ -5,6 +5,8 @@
 - Reuse the current authenticated context when writing the session cookie for
   product reads. Each request still checks its session and clears a revoked
   cookie. Add a regression test across the four capacity routes.
+- Use one locked database read for an authorized status cursor with no new
+  events. Keep replay, expiration and access denial on their existing paths.
 
 ## [2.0.0-alpha.8.19] - 2026-12-02
 
