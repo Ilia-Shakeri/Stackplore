@@ -111,6 +111,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(4);
     await dashboard.getByRole('button', { name: label('dashboard.reset'), exact: true }).click();
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(5);
+    await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
     const priorViewport = page.viewportSize();
     await page.setViewportSize({ width: 1280, height: 960 });
     const trend = dashboard.locator('.trend-card').first();

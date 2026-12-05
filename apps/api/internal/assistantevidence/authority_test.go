@@ -373,6 +373,7 @@ func (repo *authorityStub) AuthorizeAssistantEvidence(ctx context.Context, a ass
 func (repo *authorityStub) AuthorizeAssistantAdmission(ctx context.Context, a assistant.Actor, r assistant.Run, at time.Time) error {
 	return repo.CheckAdmission(ctx, a, r, at)
 }
+
 type leaseAuthorityStub struct {
 	authorityStub
 	renewals int

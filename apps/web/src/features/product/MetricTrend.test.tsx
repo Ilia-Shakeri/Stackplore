@@ -116,8 +116,8 @@ describe('metric trend evidence', () => {
     expect(container.querySelectorAll('svg[role="img"] polyline')).toHaveLength(2);
     expect(screen.getByRole('list', { name: 'Resource' })).not.toBeNull();
     expect(screen.getByText('2 resource series')).not.toBeNull();
-    expect(screen.queryByText('10 cores')).toBeNull();
     const table = screen.getByRole('table', { hidden: true });
+    expect(within(table).queryByText('10 cores')).toBeNull();
     expect(within(table).getAllByRole('row', { hidden: true })).toHaveLength(5);
     expect(within(table).getAllByText(resource)).toHaveLength(2);
     expect(within(table).getAllByText(secondResource)).toHaveLength(2);
@@ -127,6 +127,10 @@ describe('metric trend evidence', () => {
     const { container } = show(history(observed));
     const control = screen.getByRole('slider', { name: 'Browse observations' });
     expect(control.getAttribute('aria-valuetext')).toContain('3 cores');
+    fireEvent.focus(control);
+    expect(container.querySelector('.trend-observation time')?.getAttribute('datetime')).toBe(
+      observed[2]?.sampled_at,
+    );
     fireEvent.change(control, { target: { value: '1' } });
     expect(control.getAttribute('aria-valuetext')).toContain('2 cores');
     expect(container.querySelector('.trend-crosshair')).not.toBeNull();
@@ -150,16 +154,16 @@ describe('metric trend evidence', () => {
     expect(container.querySelector('.trend-crosshair')).toBeNull();
   });
   it('focuses a chart series without hiding any observations from the data table', () => {
-    const { container } = show(
-      history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]),
-    );
+    const { container } = show(history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]));
     const legend = screen.getByRole('list', { name: 'Resource' });
     const focus = within(legend).getByRole('button', { name: secondResource });
     fireEvent.click(focus);
     expect(focus.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelectorAll('svg[role="img"] g[data-resource-id]')).toHaveLength(1);
     expect(
-      container.querySelector('svg[role="img"] g[data-resource-id]')?.getAttribute('data-resource-id'),
+      container
+        .querySelector('svg[role="img"] g[data-resource-id]')
+        ?.getAttribute('data-resource-id'),
     ).toBe(secondResource);
     expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
     fireEvent.click(within(legend).getByRole('button', { name: 'All series' }));

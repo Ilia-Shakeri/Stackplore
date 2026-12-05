@@ -231,7 +231,7 @@ export function MetricTrendPlot({
         </div>
       </div>
       <div className="trend-observation">
-        {samples.length > 1 && sample !== undefined ? (
+        {sample !== undefined ? (
           <label>
             {t('trend.inspect')}
             <input
@@ -242,6 +242,10 @@ export function MetricTrendPlot({
               max={defaultIndex}
               value={readingIndex}
               aria-valuetext={`${displayValue} · ${displayTime} · ${sample.resourceId}`}
+              onFocus={() => {
+                setHoveredId(null);
+                setMarkedId(sample.id);
+              }}
               onChange={(event) => {
                 setHoveredId(null);
                 setMarkedId(samples[Number(event.currentTarget.value)]?.id ?? null);
