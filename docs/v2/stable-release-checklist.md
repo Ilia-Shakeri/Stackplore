@@ -34,7 +34,7 @@ capacity, pilot and stable artifact evidence remain open.
 
 The five interface corrections have individually passed full source CI
 and have matching preview tags from `v2.0.0-alpha.8.21` through
-`v2.0.0-alpha.8.25`. See the [review follow-up](../product-review.fa.md#پیگیری-اصلاحها)
+`v2.0.0-alpha.8.25`. See the [review follow-up](../product-review.fa.md)
 for each run. Their successful source tests do not change the capacity
 or independent acceptance gates above.
 
