@@ -150,7 +150,7 @@ export function MetricTrendPlot({
         <div className="trend-plot-graph">
           <svg
             className="trend-plot-svg"
-            viewBox={`0 0 ${width} ${height}`}
+            viewBox={[0, 0, width, height].join(' ')}
             role="img"
             aria-label={title}
             preserveAspectRatio="none"
@@ -190,12 +190,14 @@ export function MetricTrendPlot({
                     .map((point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`)
                     .join(' ');
                   const last = rest.at(-1) ?? first;
+                  const startOfArea = [x(first.time), bottom].join(',');
+                  const endOfArea = [x(last.time), bottom].join(',');
                   return (
                     <Fragment key={first.id}>
                       {visibleSeries.length === 1 ? (
                         <polygon
                           className="trend-area"
-                          points={`${x(first.time)},${bottom} ${trace} ${x(last.time)},${bottom}`}
+                          points={`${startOfArea} ${trace} ${endOfArea}`}
                         />
                       ) : null}
                       <polyline
