@@ -8,6 +8,9 @@
 - Document the exact Intel Xeon 6975P-C comparisons, CPU allocation,
   active generation overlap and installed application checks.
 
+- Use the production request timeout in the real PostgreSQL authentication
+  integration test so the race detector has its intended hashing budget.
+
 ## [2.0.0-alpha.8.31] - 2026-12-05
 
 - Add the opt-in `read-priority` hosted load experiment. Give the processor
