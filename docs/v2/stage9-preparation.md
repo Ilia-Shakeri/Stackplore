@@ -286,6 +286,8 @@ Alpha.8.27 avoids opening a write transaction for an empty worker claim
 poll. A possible claim still takes the control lock and rechecks authority.
 A lease heartbeat still verifies authority, ownership, fence and expiry
 before skipping a write when the stored expiry is already at the deadline.
+API timing receipts now include p95 by route and by read round. The job summary
+identifies the CPU, affinity profile and scope.
 The hosted comparison retains all requests, full generation overlap and
 the 10 percent cap. The prior Intel failure stays open until a matching
 hosted run measures the new candidate.

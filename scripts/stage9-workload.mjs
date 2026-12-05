@@ -13,7 +13,10 @@ function percentile(sorted, fraction) {
 function bucketTiming(durations) {
   return {
     requests: durations.length,
-    latency_p95_ms: percentile(durations.sort((left, right) => left - right), 0.95),
+    latency_p95_ms: percentile(
+      durations.sort((left, right) => left - right),
+      0.95,
+    ),
   };
 }
 
