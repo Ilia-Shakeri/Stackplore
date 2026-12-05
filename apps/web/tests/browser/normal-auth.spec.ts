@@ -113,6 +113,31 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(5);
     const priorViewport = page.viewportSize();
     await page.setViewportSize({ width: 1280, height: 960 });
+    const trend = dashboard.locator('.trend-card').first();
+    const sample = trend.getByRole('slider', { name: label('trend.inspect'), exact: true });
+    await sample.press('Home');
+    await expect(sample).toHaveValue('0');
+    await expect(trend.locator('.trend-crosshair')).toBeVisible();
+    await expect(trend.locator('.trend-observation time')).toHaveAttribute('datetime', /Z$/u);
+    await sample.press('Escape');
+    await expect(trend.locator('.trend-crosshair')).toHaveCount(0);
+    const resource = trend.locator('.trend-legend button[title]').first();
+    await resource.press('Enter');
+    await expect(resource).toHaveAttribute('aria-pressed', 'true');
+    await expect(trend.locator('.trend-plot-svg g[data-resource-id]')).toHaveCount(1);
+    await trend.getByRole('button', { name: label('trend.allSeries'), exact: true }).press('Enter');
+    const theme = page.getByRole('combobox', {
+      name: locale === 'fa' ? 'پوسته' : 'Theme',
+      exact: true,
+    });
+    await theme.selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(trend.locator('.trend-plot-scale')).toBeVisible();
+    await dashboard.screenshot({
+      path: `../../.tmp/workspace-design/dashboard-${locale}-1280-dark.png`,
+      animations: 'disabled',
+    });
+    await theme.selectOption('light');
     await dashboard.screenshot({
       path: `../../.tmp/workspace-design/dashboard-${locale}-1280-light.png`,
       animations: 'disabled',

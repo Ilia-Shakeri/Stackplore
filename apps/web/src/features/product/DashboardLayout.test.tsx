@@ -26,8 +26,10 @@ describe('dashboard layout', () => {
       JSON.stringify(Array.from({ length: 5 }, (_, id) => ({ id, visible: false, wide: false }))),
     );
     show();
-    expect(screen.getByRole('status').textContent).toContain('All panels are hidden');
+    expect(screen.getByText('0 of 5 panels shown')).not.toBeNull();
+    expect(screen.getByText(/All panels are hidden/u)).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Restore panels' }));
+    expect(screen.getByText('5 of 5 panels shown')).not.toBeNull();
     expect(screen.getByText('cpu')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Restore panels' })).toBeNull();
   });

@@ -1,6 +1,6 @@
 import type { ProductMetricHistoryResult, ProductMetricSample } from '@stackplore/api-client';
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { MetricTrend, type MetricTrendRange } from './MetricTrend';
 import { LocaleProvider, useLocale } from '../../i18n';
 
@@ -121,6 +121,49 @@ describe('metric trend evidence', () => {
     expect(within(table).getAllByRole('row', { hidden: true })).toHaveLength(5);
     expect(within(table).getAllByText(resource)).toHaveLength(2);
     expect(within(table).getAllByText(secondResource)).toHaveLength(2);
+  });
+  it('inspects an actual observation through the native sample control', () => {
+    const observed = [sample(0, 1), sample(1, 2), sample(5, 3)];
+    const { container } = show(history(observed));
+    const control = screen.getByRole('slider', { name: 'Browse observations' });
+    expect(control.getAttribute('aria-valuetext')).toContain('3 cores');
+    fireEvent.change(control, { target: { value: '1' } });
+    expect(control.getAttribute('aria-valuetext')).toContain('2 cores');
+    expect(container.querySelector('.trend-crosshair')).not.toBeNull();
+    expect(container.querySelector('.trend-observation time')?.getAttribute('datetime')).toBe(
+      observed[1]?.sampled_at,
+    );
+    fireEvent.keyDown(control, { key: 'Escape' });
+    expect(container.querySelector('.trend-crosshair')).toBeNull();
+  });
+  it('shows the nearby observed point on hover and leaves gaps empty', () => {
+    const observed = [sample(0, 1), sample(30, 2), sample(59, 3)];
+    const { container } = show(history(observed));
+    const plot = screen.getByRole('img', { name: 'CPU' });
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 96));
+
+    fireEvent.pointerMove(plot, { pointerType: 'mouse', clientX: 160, clientY: 48 });
+    expect(container.querySelector('.trend-observation time')?.getAttribute('datetime')).toBe(
+      observed[1]?.sampled_at,
+    );
+    fireEvent.pointerMove(plot, { pointerType: 'mouse', clientX: 80, clientY: 48 });
+    expect(container.querySelector('.trend-crosshair')).toBeNull();
+  });
+  it('focuses a chart series without hiding any observations from the data table', () => {
+    const { container } = show(
+      history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]),
+    );
+    const legend = screen.getByRole('list', { name: 'Resource' });
+    const focus = within(legend).getByRole('button', { name: secondResource });
+    fireEvent.click(focus);
+    expect(focus.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelectorAll('svg[role="img"] g[data-resource-id]')).toHaveLength(1);
+    expect(
+      container.querySelector('svg[role="img"] g[data-resource-id]')?.getAttribute('data-resource-id'),
+    ).toBe(secondResource);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    fireEvent.click(within(legend).getByRole('button', { name: 'All series' }));
+    expect(container.querySelectorAll('svg[role="img"] g[data-resource-id]')).toHaveLength(2);
   });
   it('keeps a resource color when another series arrives earlier', () => {
     const { container, rerender } = show(history([sample(1, 1), sample(2, 2)]));

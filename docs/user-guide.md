@@ -73,6 +73,15 @@ Events apply text, severity and environment filters before paging. Log display f
 
 Starting in `v2.0.0-alpha.8.21`, the chart labels show the requested start and end. It draws lines only where consecutive observation coverage connects. Isolated dots are individual samples. Use the data table for exact timestamps and look for partial or stale coverage notices. A stale sample retains its real time. Missing metrics remain unavailable, and a partial response cannot establish a source-wide or fleet-wide total. More details are in the [workspace guide](desktop-workspaces.md). For application health, private metrics scraping and operator response, see [operations monitoring](operations/monitoring.md).
 
+In `v2.0.0-alpha.8.29`, move the pointer over a plotted sample or tap it to
+inspect its value, time and resource. With the keyboard, focus **Browse
+observations** and use the arrow keys, **Home** or **End**. Press **Escape**
+to clear the crosshair. If the chart shows several resources, choose one
+in the legend to inspect it, then choose **All series** to restore the
+comparison. The data table keeps all observations regardless of the plotted
+series selection. The scale uses the metric unit and marks gaps in time by
+leaving the line open.
+
 ## Follow alerts and notifications
 
 1. Open **Alerts** (`/alerts`) for the selected source. Inspect an alert's resource, state, and available evidence, then compare the matching metric and event window. The state filter applies to alerts loaded in the current view.

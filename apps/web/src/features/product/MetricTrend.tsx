@@ -3,50 +3,12 @@ import { TechnicalText } from '@stackplore/ui';
 import { useMemo } from 'react';
 import type { useLocale } from '../../i18n';
 import { dataAllowed, availabilityLabel } from './exploration-ui';
+import { MetricTrendPlot, type TrendPoint } from './MetricTrendPlot';
 import { timestampMicros } from './product-api-common';
 
 export interface MetricTrendRange {
   readonly from: string;
   readonly to: string;
-}
-
-interface TrendPoint {
-  readonly time: bigint;
-  readonly interval: bigint;
-  readonly timestamp: string;
-  readonly value: number;
-  readonly resourceId: string;
-  readonly id: string;
-}
-
-const seriesStyle = (resourceId: string) => {
-  let hash = 2166136261;
-  for (const character of resourceId)
-    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
-  return {
-    color: `var(--sp-chart-${String((hash % 6) + 1)})`,
-    dash: ['', '7 3', '2 3'][Math.floor(hash / 6) % 3],
-  };
-};
-
-function coverageSegments(series: readonly TrendPoint[]) {
-  const segments: [TrendPoint, ...TrendPoint[]][] = [];
-  for (const point of series) {
-    const segment = segments.at(-1);
-    const previous = segment?.at(-1);
-    // A sample interval describes the period ending at its observation time.
-    if (
-      segment !== undefined &&
-      previous !== undefined &&
-      point.time > previous.time &&
-      point.time - previous.time <= point.interval
-    ) {
-      segment.push(point);
-    } else {
-      segments.push([point]);
-    }
-  }
-  return segments;
 }
 
 export function MetricTrend({
@@ -93,16 +55,10 @@ export function MetricTrend({
         ),
     [divisor, end, history, metric, start],
   );
-  const byResource = new Map<string, TrendPoint[]>();
-  for (const point of points) {
-    const series = byResource.get(point.resourceId) ?? [];
-    series.push(point);
-    byResource.set(point.resourceId, series);
-  }
-  const maximum = Math.max(1, ...points.map((point) => point.value));
-  const x = (time: bigint) => (Number(time - start) / Number(end - start)) * 320;
-  const y = (value: number) => 88 - (value / maximum) * 80;
+  const seriesCount = new Set(points.map((point) => point.resourceId)).size;
   const latest = points.at(-1);
+  const formatValue = (value: number) =>
+    `${formatNumber(value, { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 })} ${unit}`;
   return (
     <section className="trend-card">
       <header>
@@ -113,88 +69,54 @@ export function MetricTrend({
               ? t('trend.requestedWindow')
               : availabilityLabel(history.availability, t)}
           </p>
-          {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
-          {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+          <div className="trend-states">
+            {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
+            {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+          </div>
         </div>
-        <strong>
-          {latest === undefined
-            ? t('product.trend.empty')
-            : byResource.size === 1
-              ? `${formatNumber(latest.value, { maximumFractionDigits: 2 })} ${unit}`
-              : t('trend.seriesCount', { count: byResource.size })}
-        </strong>
+        <div className="trend-summary">
+          {latest === undefined ? (
+            <p>{t('product.trend.empty')}</p>
+          ) : seriesCount === 1 ? (
+            <>
+              <p>{t('trend.latest')}</p>
+              <strong>{formatValue(latest.value)}</strong>
+            </>
+          ) : (
+            <strong>{t('trend.seriesCount', { count: seriesCount })}</strong>
+          )}
+        </div>
       </header>
       {points.length === 0 ? null : (
-        <>
-          <p>{t('trend.perResource')}</p>
-          <svg viewBox="0 0 320 96" role="img" aria-label={title} preserveAspectRatio="none">
-            <title>{title}</title>
-            <line x1="0" x2="320" y1="88" y2="88" />
-            {[...byResource].map(([resourceId, series]) => {
-              const style = seriesStyle(resourceId);
-              return (
-                <g key={resourceId} data-resource-id={resourceId} style={{ color: style.color }}>
-                  <title>{resourceId}</title>
-                  {coverageSegments(series).map(([first, ...rest]) => {
-                    if (rest.length === 0) {
-                      return (
-                        <circle
-                          key={first.id}
-                          cx={x(first.time)}
-                          cy={y(first.value)}
-                          r="2"
-                          fill="currentColor"
-                        />
-                      );
-                    }
-                    return (
-                      <polyline
-                        key={first.id}
-                        strokeDasharray={style.dash}
-                        vectorEffect="non-scaling-stroke"
-                        points={[first, ...rest]
-                          .map(
-                            (point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`,
-                          )
-                          .join(' ')}
-                      />
-                    );
-                  })}
-                </g>
-              );
-            })}
-          </svg>
-          <div className="trend-time-axis" dir="ltr">
-            {[range.from, range.to].map((boundary) => (
-              <time key={boundary} dateTime={boundary} dir="auto" title={boundary}>
-                {formatDate(Date.parse(boundary), { dateStyle: 'short', timeStyle: 'medium' })}
-              </time>
-            ))}
-          </div>
-          <ul className="trend-legend" aria-label={t('trend.resource')}>
-            {[...byResource.keys()].sort().map((resourceId) => (
-              <li key={resourceId}>
-                <svg
-                  viewBox="0 0 24 8"
-                  aria-hidden="true"
-                  style={{ color: seriesStyle(resourceId).color }}
-                >
-                  <polyline points="0,4 24,4" strokeDasharray={seriesStyle(resourceId).dash} />
-                </svg>
-                <TechnicalText>{resourceId}</TechnicalText>
-              </li>
-            ))}
-          </ul>
-        </>
+        <MetricTrendPlot
+          points={points}
+          range={range}
+          start={start}
+          end={end}
+          title={title}
+          unit={unit}
+          formatDate={formatDate}
+          formatNumber={formatNumber}
+          formatValue={formatValue}
+          t={t}
+        />
       )}
-      <details>
+      <details className="trend-data">
         <summary>{t('product.trend.table')}</summary>
-        <div className="trend-table-wrap">
+        <p>{t('trend.perResource')}</p>
+        <div
+          className="trend-table-wrap ui-focus-ring"
+          tabIndex={0}
+          role="region"
+          aria-label={t('product.trend.table')}
+        >
           <table>
             <thead>
               <tr>
                 <th scope="col">{t('trend.resource')}</th>
-                <th scope="col">{t('product.trend.time')}</th>
+                <th scope="col" aria-sort="ascending">
+                  {t('product.trend.time')}
+                </th>
                 <th scope="col">{t('product.trend.value')}</th>
               </tr>
             </thead>
@@ -212,7 +134,11 @@ export function MetricTrend({
                       })}
                     </time>
                   </td>
-                  <td>{`${formatNumber(point.value, { maximumFractionDigits: 2 })} ${unit}`}</td>
+                  <td>
+                    <data value={point.value} title={String(point.value)}>
+                      {formatValue(point.value)}
+                    </data>
+                  </td>
                 </tr>
               ))}
             </tbody>

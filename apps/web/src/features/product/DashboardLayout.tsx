@@ -1,3 +1,4 @@
+import { Button } from '@stackplore/ui';
 import { Children, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
@@ -68,6 +69,7 @@ export function BrowserDashboardLayout({
   const [layout, setLayout] = useState(() => load(storageKey));
   const [saved, setSaved] = useState(true);
   const panels = Children.toArray(children);
+  const visiblePanels = layout.filter((panel) => panel.visible);
   const update = (next: Panel[]) => {
     setLayout(next);
     try {
@@ -92,7 +94,13 @@ export function BrowserDashboardLayout({
     update(next);
   };
   return (
-    <section aria-label={t('dashboard.title')}>
+    <section className="monitoring-dashboard" aria-label={t('dashboard.title')}>
+      <header className="dashboard-heading">
+        <h2>{t('dashboard.title')}</h2>
+        <p role="status">
+          {t('dashboard.panelCount', { count: visiblePanels.length, total: layout.length })}
+        </p>
+      </header>
       <details className="dashboard-editor">
         <summary>{t('dashboard.customize')}</summary>
         <p>{t('dashboard.browserOnly')}</p>
@@ -128,8 +136,9 @@ export function BrowserDashboardLayout({
                 />
                 {t('dashboard.wide')}
               </label>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
                 disabled={index === 0}
                 onClick={() => {
                   move(index, -1);
@@ -137,9 +146,10 @@ export function BrowserDashboardLayout({
                 aria-label={`${t('dashboard.up')}: ${t(titles[panel.id] ?? 'product.trend.cpu')}`}
               >
                 {t('dashboard.up')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
                 disabled={index === layout.length - 1}
                 onClick={() => {
                   move(index, 1);
@@ -147,44 +157,43 @@ export function BrowserDashboardLayout({
                 aria-label={`${t('dashboard.down')}: ${t(titles[panel.id] ?? 'product.trend.cpu')}`}
               >
                 {t('dashboard.down')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => {
             update(defaults());
           }}
         >
           {t('dashboard.reset')}
-        </button>
+        </Button>
       </details>
       {!saved ? <p role="status">{t('dashboard.notSaved')}</p> : null}
-      {layout.every((panel) => !panel.visible) ? (
+      {visiblePanels.length === 0 ? (
         <div role="status" className="trend-card">
           <p>{t('dashboard.empty')}</p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => {
               update(defaults());
             }}
           >
             {t('dashboard.restore')}
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className="trend-grid">
-        {layout
-          .filter((panel) => panel.visible)
-          .map((panel) => (
-            <div
-              key={panel.id}
-              className={panel.wide ? 'dashboard-panel dashboard-panel--wide' : 'dashboard-panel'}
-            >
-              {panels[panel.id]}
-            </div>
-          ))}
+        {visiblePanels.map((panel) => (
+          <div
+            key={panel.id}
+            className={panel.wide ? 'dashboard-panel dashboard-panel--wide' : 'dashboard-panel'}
+          >
+            {panels[panel.id]}
+          </div>
+        ))}
       </div>
     </section>
   );

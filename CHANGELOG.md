@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.0-alpha.8.29] - 2026-12-05
+
+- Give monitoring charts a labeled scale, distinct resource series, and
+  a crosshair for exact observations. Inspect with a pointer, touch, or
+  keyboard. Browse one resource at a time while keeping the complete
+  accessible data table.
+- Refine the desktop dashboard in both themes. Keep account-specific
+  layouts and cover the chart controls in English and Persian browser checks.
+
 ## [2.0.0-alpha.8.28] - 2026-12-05
 
 - Renew an active run lease and check current access in a single PostgreSQL
