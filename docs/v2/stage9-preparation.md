@@ -299,6 +299,21 @@ control, source, restore generation, deadline and lease fence, and holds
 the relevant locks through renewal. A failed check stops the active run.
 The load gate remains open until results on the new source are available.
 
+The subsequent balanced test on Intel Xeon 6975P-C at `583f97b`
+completed the full 160-read comparison and measured 22 ms off / 40 ms
+busy end-to-end. Enabled idle was 23 ms. The API measured 11 ms off,
+14 ms idle and 20 ms busy. All four API routes slowed. The result is
+81.8 percent above baseline and fails the 10 percent ceiling.
+[Hosted run and route timing receipts](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47516944924).
+
+Alpha.8.30 records the runner-visible CPU core, package and sibling mapping
+plus the visible cgroup v2 CPU bandwidth before running the workload. The
+reported topology and bandwidth describe the runner's view. The
+database container is managed separately. Missing fields stay absent or
+null, and no cgroup paths or task identifiers enter the receipt. This
+snapshot does not measure in-window scheduler delay. Compare it with the
+API and client timings and preserve previous failures.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

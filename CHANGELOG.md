@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.30] - 2026-12-05
+
+- Record runner-visible CPU topology, sibling relationships, bandwidth
+  limits and availability of scheduler counters before the hosted load
+  window. Separate these observations from the unchanged capacity gate.
+
 ## [2.0.0-alpha.8.29] - 2026-12-05
 
 - Give monitoring charts a labeled scale, distinct resource series, and

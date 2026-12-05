@@ -7,7 +7,7 @@ import {
   validateSoak,
 } from './stage9-workload.mjs';
 import { processResources, validateResourceSamples } from './stage9-resources.mjs';
-import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
+import { workloadCPUSet, assertCPUSet, workloadCPUEnvironment } from './stage9-cpu.mjs';
 
 const source = 'a'.repeat(40);
 test('load and soak give the application and processor disjoint CPU budgets', () => {
@@ -52,6 +52,77 @@ test('load and soak give the application and processor disjoint CPU budgets', ()
   for (const value of ['0-1', '0-4', '0,0,1,2', '3-0', '0-3;evil', ''])
     assert.throws(() => workloadCPUSet(`Cpus_allowed_list:\t${value}\n`, 'load'), /stage9_cpu/u);
 });
+
+test('runner CPU receipt keeps allowed siblings and the tightest observed bandwidth', async () => {
+  const files = new Map([
+    ['/proc/self/cgroup', '0::/private.slice/worker.service\n'],
+    ['/proc/sys/kernel/sched_schedstats', '1\n'],
+    ['/sys/fs/cgroup/private.slice/cpu.max', '250000 200000\n'],
+    ['/sys/fs/cgroup/private.slice/worker.service/cpu.max', '150000 100000\n'],
+  ]);
+  for (const [cpu, physicalPackage, core, siblings] of [
+    [2, '0', '1', '2,4,36,310-311'],
+    [4, '0', '1', '2,4,310-311'],
+    [6, '-1', '2147483648', '6-7,9021'],
+    [7, '2', '6', '7-6'],
+  ]) {
+    const base = `/sys/devices/system/cpu/cpu${cpu}/topology`;
+    files.set(`${base}/physical_package_id`, physicalPackage);
+    files.set(`${base}/core_id`, core);
+    files.set(`${base}/thread_siblings_list`, siblings);
+  }
+  const observed = await workloadCPUEnvironment('Cpus_allowed_list:\t2,4,6-7\n', (path) =>
+    files.get(path),
+  );
+  assert.deepEqual(observed, {
+    topology_scope: 'runner_sysfs',
+    topology: [
+      { logical_cpu: 2, package_id: 0, core_id: 1, visible_siblings: [2, 4] },
+      { logical_cpu: 4, package_id: 0, core_id: 1, visible_siblings: [2, 4] },
+      { logical_cpu: 6, package_id: null, core_id: null, visible_siblings: [6, 7] },
+      { logical_cpu: 7, package_id: 2, core_id: 6, visible_siblings: null },
+    ],
+    runner_cgroup_v2_cpu_bandwidth: {
+      observed_levels: 2,
+      leaf: { quota_us: 150000, period_us: 100000 },
+      tightest_visible_limit: { quota_us: 250000, period_us: 200000 },
+    },
+    schedstats_enabled: true,
+  });
+});
+
+test('runner CPU receipt distinguishes missing and unbounded controller data', async () => {
+  const allowed = 'Cpus_allowed_list:\t0-3\n';
+  const visited = [];
+  const missing = await workloadCPUEnvironment(allowed, (path) => {
+    visited.push(path);
+    if (path === '/proc/self/cgroup') return '0::/private.slice/../outside';
+    throw new Error('file unavailable');
+  });
+  assert.ok(visited.every((path) => !path.startsWith('/sys/fs/cgroup/')));
+  assert.equal(missing.runner_cgroup_v2_cpu_bandwidth, null);
+  assert.equal(missing.schedstats_enabled, null);
+  assert.deepEqual(missing.topology[0], {
+    logical_cpu: 0,
+    package_id: null,
+    core_id: null,
+    visible_siblings: null,
+  });
+
+  const files = new Map([
+    ['/proc/self/cgroup', '0::/runner.slice'],
+    ['/proc/sys/kernel/sched_schedstats', '0'],
+    ['/sys/fs/cgroup/runner.slice/cpu.max', 'max 100000'],
+  ]);
+  const unbounded = await workloadCPUEnvironment(allowed, (path) => files.get(path));
+  assert.deepEqual(unbounded.runner_cgroup_v2_cpu_bandwidth, {
+    observed_levels: 1,
+    leaf: { quota_us: null, period_us: 100000 },
+    tightest_visible_limit: null,
+  });
+  assert.equal(unbounded.schedstats_enabled, false);
+});
+
 test('server timing requires every probe once and keeps only aggregate timings', () => {
   const timing = createServerTiming(['off']);
   const probe = {

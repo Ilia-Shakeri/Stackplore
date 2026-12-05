@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { summarizeSeedEvaluation, seedEvaluationOutputTokens } from './seed-evaluation.mjs';
 import { checkCorpus } from './check-v2-corpus.mjs';
 import { validateFeatureLoad, validateSoak, validateWorkload } from './stage9-workload.mjs';
-import { workloadCPUSet, assertCPUSet } from './stage9-cpu.mjs';
+import { workloadCPUSet, assertCPUSet, workloadCPUEnvironment } from './stage9-cpu.mjs';
 
 const archiveHash = 'ef0db60597825a63534a536bd60d3c290cf82631b2a48461278dc2c9eb436c25';
 const modelHash = '061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a';
@@ -596,9 +596,10 @@ async function main() {
     });
     report.phase = 'start';
     if (workload === 'true') {
+      const affinityStatus = await readFile('/proc/self/status', 'utf8');
       report.cpu_profile = process.env.SP_STAGE9_CPU_PROFILE ?? 'balanced';
       report.cpu_allocation = workloadCPUSet(
-        await readFile('/proc/self/status', 'utf8'),
+        affinityStatus,
         process.env.SP_STAGE9_MODE,
         report.cpu_profile,
       );
@@ -625,6 +626,9 @@ async function main() {
         applicationCPUSet
       )
         throw new Error('hosted_processor.database_cpu_budget');
+      report.cpu_environment = await workloadCPUEnvironment(affinityStatus, (path) =>
+        readFile(path, 'utf8'),
+      );
     }
     report.processor_threads =
       workload === 'true' ? report.cpu_allocation.processor.split(',').length : 4;

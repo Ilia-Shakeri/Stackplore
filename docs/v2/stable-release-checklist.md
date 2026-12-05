@@ -38,6 +38,13 @@ and have matching preview tags from `v2.0.0-alpha.8.21` through
 for each run. Their successful source tests do not change the capacity
 or independent acceptance gates above.
 
+The Intel Xeon 6975P-C follow-up at `583f97b` collected all planned
+reads and measured 22 ms feature off and 40 ms during active generation.
+The API measured 11 ms and 20 ms respectively. This failed the unchanged
+10 percent gate. The worker transaction changes and CPU environment
+diagnostics are evaluated against the same workload and threshold.
+[Follow-up load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47516944924).
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.
