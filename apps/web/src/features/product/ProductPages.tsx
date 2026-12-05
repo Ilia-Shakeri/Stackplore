@@ -293,7 +293,8 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
         ? state.sources
         : [];
   const sourceUnavailable = state.kind === 'source-unavailable';
-  const showSourcePicker = state.kind === 'ready' || (sourceUnavailable && sourceChoices.length > 0);
+  const showSourcePicker =
+    state.kind === 'ready' || (sourceUnavailable && sourceChoices.length > 0);
   const pickerValue = sourceUnavailable ? '' : (selectedSource ?? sourceChoices[0]?.id ?? '');
   return (
     <div className="route-page product-page">

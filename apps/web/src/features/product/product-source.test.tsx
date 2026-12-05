@@ -54,14 +54,15 @@ function renderProductRoute(path: string, denySources = false) {
       observed_at: observedAt,
     };
     let data: unknown;
-    if (input.path === '/sources') data = sources;
-    else if (input.path === '/metrics/current' || input.path === '/metrics/history') {
+    if (input.path === '/sources') {
+      data = sources;
+    } else if (input.path === '/metrics/current' || input.path === '/metrics/history') {
       data = { ...metadata, items: [] };
     } else if (input.path === '/alerts') {
       data = { items: [], page: { has_more: false, limit: 100 } };
-    } else if (input.path === '/resources')
+    } else if (input.path === '/resources') {
       data = { ...metadata, items: [resource], page: { has_more: false, limit: 50 } };
-    else if (input.path.endsWith('/health'))
+    } else if (input.path.endsWith('/health')) {
       data = {
         resource_id: resource.id,
         state: 'healthy',
@@ -69,8 +70,11 @@ function renderProductRoute(path: string, denySources = false) {
         reason_codes: [],
         synthetic: !docker,
       };
-    else if (input.path.startsWith('/resources/')) data = resource;
-    else data = { ...metadata, items: [], page: { has_more: false, limit: 100 } };
+    } else if (input.path.startsWith('/resources/')) {
+      data = resource;
+    } else {
+      data = { ...metadata, items: [], page: { has_more: false, limit: 100 } };
+    }
     return Promise.resolve({ data, status: 200, requestId: 'request_source_test' });
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -96,18 +100,16 @@ describe('source-bound product routes', () => {
       expect(picker.value).toBe('');
       expect(screen.getByText(/source in this link is unavailable/u)).not.toBeNull();
       expect(new URLSearchParams(history.location.search).get('source')).toBe('source_removed');
-      expect(
-        request.mock.calls.some(([input]) => input.query?.source_id === 'source_demo'),
-      ).toBe(false);
+      const requestedSource = (id: string) =>
+        request.mock.calls.some(([input]) => input.query?.source_id === id);
+      expect(requestedSource('source_demo')).toBe(false);
       await user.selectOptions(picker, 'source_docker');
       await waitFor(() => {
         const params = new URLSearchParams(history.location.search);
         expect(params.get('source')).toBe('source_docker');
         expect(params.get('minutes')?.replaceAll('"', '')).toBe('360');
         expect(screen.queryByText(/source in this link is unavailable/u)).toBeNull();
-        expect(
-          request.mock.calls.some(([input]) => input.query?.source_id === 'source_docker'),
-        ).toBe(true);
+        expect(requestedSource('source_docker')).toBe(true);
       });
     },
   );
