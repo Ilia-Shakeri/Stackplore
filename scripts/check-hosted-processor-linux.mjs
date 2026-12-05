@@ -603,7 +603,8 @@ async function main() {
         report.cpu_profile,
       );
       applicationCPUSet =
-        report.cpu_allocation.application_database ?? report.cpu_allocation.application_database_browser;
+        report.cpu_allocation.application_database ??
+        report.cpu_allocation.application_database_browser;
       const runID = process.env.GITHUB_RUN_ID,
         attempt = process.env.GITHUB_RUN_ATTEMPT;
       if (!/^[0-9]+$/u.test(runID ?? '') || !/^[0-9]+$/u.test(attempt ?? ''))
@@ -618,11 +619,7 @@ async function main() {
         ]).trim() !== `${runID}-${attempt}-code`
       )
         throw new Error('hosted_processor.database_owner');
-      run(
-        'docker',
-        ['update', '--cpuset-cpus', applicationCPUSet, container],
-        { stdio: 'ignore' },
-      );
+      run('docker', ['update', '--cpuset-cpus', applicationCPUSet, container], { stdio: 'ignore' });
       if (
         run('docker', ['inspect', '--format', '{{.HostConfig.CpusetCpus}}', container]).trim() !==
         applicationCPUSet
@@ -812,12 +809,7 @@ async function main() {
       const browser = spawnSync(
         workload === 'true' ? 'taskset' : 'node',
         workload === 'true'
-          ? [
-              '-c',
-              applicationCPUSet,
-              'node',
-              'scripts/browser-gate.mjs',
-            ]
+          ? ['-c', applicationCPUSet, 'node', 'scripts/browser-gate.mjs']
           : ['scripts/browser-gate.mjs'],
         {
           cwd: root,
