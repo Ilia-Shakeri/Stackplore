@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocale } from '../../i18n';
+import { useOptionalAuthSnapshot } from '../auth/auth-context';
 import { useProductApi, useProductSource } from './product-context';
 import { useProductStream } from './product-stream';
 import {
@@ -59,7 +60,30 @@ export function ProductMonitoringPage() {
 export function ProductInsightsPage() {
   return <ProductWorkspacePage page="insights" />;
 }
-function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitoring' | 'insights' }) {
+type WorkspaceProps = { readonly page: 'overview' | 'monitoring' | 'insights' };
+type WorkspaceData = {
+  readonly alerts: ProductAlertPage | null;
+  readonly environments: ProductEnvironmentPage | null;
+  readonly history: {
+    readonly data: ProductMetricHistoryResult;
+    readonly range: MetricTrendRange;
+  } | null;
+  readonly metrics: ProductMetricResult | null;
+  readonly sources: readonly SourceSummary[];
+  readonly events: ProductEventPage | null;
+  readonly resources: ProductResourcePage | null;
+};
+
+function ProductWorkspacePage({ page }: WorkspaceProps) {
+  const auth = useOptionalAuthSnapshot();
+  const accountKey =
+    auth?.status === 'authenticated'
+      ? JSON.stringify([auth.user.id, auth.user.role, auth.user.version, auth.user.enabled])
+      : auth?.status;
+  return <ScopedProductWorkspace key={accountKey} page={page} />;
+}
+
+function ScopedProductWorkspace({ page }: WorkspaceProps) {
   const api = useProductApi();
   const { selectSource, selectedSource } = useProductSource();
   const { formatDate, formatNumber, t } = useLocale();
@@ -123,26 +147,25 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
     view.write('from', new Date(now - value * 60000).toISOString());
     view.write('to', new Date(now).toISOString());
   };
-  const [state, setState] = useState<
-    LoadState<{
-      readonly alerts: ProductAlertPage | null;
-      readonly environments: ProductEnvironmentPage | null;
-      readonly history: {
-        readonly data: ProductMetricHistoryResult;
-        readonly range: MetricTrendRange;
-      } | null;
-      readonly metrics: ProductMetricResult | null;
-      readonly sources: readonly SourceSummary[];
-      readonly events: ProductEventPage | null;
-      readonly resources: ProductResourcePage | null;
-    }>
-  >({ kind: 'loading' });
+  const scope = useMemo(
+    () => ({ api, selectedSource, page, absoluteRange, minutes }),
+    [api, selectedSource, page, absoluteRange, minutes],
+  );
+  const [load, setLoad] = useState<{
+    readonly scope: typeof scope;
+    readonly state: LoadState<WorkspaceData>;
+  } | null>(null);
+  // A new selection must hide the previous result before its read effect starts.
+  const state: LoadState<WorkspaceData> = load?.scope === scope ? load.state : { kind: 'loading' };
 
   useEffect(() => {
     const controller = new AbortController();
     activeRead.current = true;
-    setState({ kind: 'loading' });
+    setLoad((previous) =>
+      previous?.scope === scope && previous.state.kind === 'ready' ? previous : null,
+    );
     const read = async () => {
+      const { api, selectedSource, page, absoluteRange, minutes } = scope;
       const resources =
         page === 'insights'
           ? api
@@ -211,11 +234,11 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
       .then(
         (data) => {
           if (data === undefined || controller.signal.aborted) return;
-          setState({ kind: 'ready', data });
+          setLoad({ scope, state: { kind: 'ready', data } });
         },
         () => {
           if (controller.signal.aborted) return;
-          setState({ kind: 'error' });
+          setLoad({ scope, state: { kind: 'error' } });
         },
       )
       .finally(() => {
@@ -226,7 +249,7 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
     return () => {
       controller.abort();
     };
-  }, [api, selectedSource, revision, absoluteRange, minutes, queueRefresh, page]);
+  }, [scope, revision, queueRefresh]);
 
   const history = state.kind === 'ready' ? state.data.history : null;
   return (

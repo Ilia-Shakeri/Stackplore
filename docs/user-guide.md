@@ -60,7 +60,7 @@ Events apply text, severity and environment filters before paging. Log display f
 1. In **Monitoring** (`/monitoring`), choose **CPU**, **Memory**, **Restarts**, **Received bytes**, or **Sent bytes** and set the time range. The selected metric and range stay in the URL.
 2. Use the chart and its data table together. Each line refers to one resource and its actual observation times. Restart and network values are counters in their displayed units. **Insights** (`/insights`) ranks consumers within the loaded observations. Use the matching full workspace for more rows.
 3. Choose **My dashboard** (`/monitoring?monitor=dashboard`), then **Customize dashboard**. Toggle **Show panel**, set **Full width**, or use **Move earlier** and **Move later**. **Reset layout** restores the defaults. If all panels are hidden, choose **Restore panels**.
-4. Layouts use browser storage for the current account, with separate guest storage. They contain layout choices and stay on that browser. If storage is blocked, the changes last for the visit and Stackplore shows a save notice.
+4. From `v2.0.0-alpha.8.22`, a live refresh within the same account, source and time range keeps the editor and keyboard focus in place. Layouts use browser storage for the current account, with separate guest storage. They contain layout choices and stay on that browser. If storage is blocked, the changes last for the visit and Stackplore shows a save notice.
 
 <details>
 <summary>Show the dashboard screenshot</summary>

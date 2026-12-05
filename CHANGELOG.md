@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.22] - 2026-12-05
+
+- Preserve the open dashboard editor and keyboard focus while metrics refresh
+  in the same account, source and time range. Clear previous results as the
+  scope changes or the read fails.
+
 ## [2.0.0-alpha.8.21] - 2026-12-05
 
 - Anchor monitoring and resource charts to the requested time window. Show
