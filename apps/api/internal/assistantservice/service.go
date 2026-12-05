@@ -58,6 +58,7 @@ type Options struct {
 	Workers                    int
 	PollInterval               time.Duration
 	Heartbeat                  time.Duration
+	RenewAuthorizedLease       assistantevidence.AuthorizedLeaseRenewal
 	RequireRecentRecovery      func() error
 	OutputLimit                int
 	AllowReviewedDocumentProse bool
@@ -99,28 +100,29 @@ func (Snapshot) Format(state fmt.State, _ rune) {
 func (Snapshot) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type Service struct {
-	repository     assistant.RuntimeRepository
-	gateway        *inference.Gateway
-	authorizer     Authorizer
-	collector      EvidenceCollector
-	lifetime       context.Context
-	stop           context.CancelFunc
-	stopWatching   func() bool
-	now            func() time.Time
-	processID      string
-	workers        int
-	poll           time.Duration
-	heartbeat      time.Duration
-	recoveryCheck  func() error
-	output         int
-	allowDocuments bool
-	key            [32]byte
-	admissions     chan struct{}
-	mu             sync.Mutex
-	entries        map[string]*memoryRun
-	conversations  map[string]conversation
-	closed         bool
-	running        atomic.Bool
+	repository           assistant.RuntimeRepository
+	gateway              *inference.Gateway
+	authorizer           Authorizer
+	collector            EvidenceCollector
+	lifetime             context.Context
+	stop                 context.CancelFunc
+	stopWatching         func() bool
+	now                  func() time.Time
+	processID            string
+	workers              int
+	poll                 time.Duration
+	heartbeat            time.Duration
+	renewAuthorizedLease assistantevidence.AuthorizedLeaseRenewal
+	recoveryCheck        func() error
+	output               int
+	allowDocuments       bool
+	key                  [32]byte
+	admissions           chan struct{}
+	mu                   sync.Mutex
+	entries              map[string]*memoryRun
+	conversations        map[string]conversation
+	closed               bool
+	running              atomic.Bool
 }
 
 func (*Service) Format(state fmt.State, _ rune) {
@@ -144,7 +146,7 @@ func New(options Options) (*Service, error) {
 		return nil, assistant.ErrInvalid
 	}
 	lifetime, stop := context.WithCancel(options.Lifetime)
-	service := &Service{repository: options.Repository, gateway: options.Gateway, authorizer: options.Authorizer, collector: options.Collector, lifetime: lifetime, stop: stop, now: options.Now, processID: options.ProcessID, workers: options.Workers, poll: options.PollInterval, heartbeat: options.Heartbeat, recoveryCheck: options.RequireRecentRecovery, output: options.OutputLimit, admissions: make(chan struct{}, 1), entries: map[string]*memoryRun{}, conversations: map[string]conversation{}, allowDocuments: options.AllowReviewedDocumentProse}
+	service := &Service{repository: options.Repository, gateway: options.Gateway, authorizer: options.Authorizer, collector: options.Collector, lifetime: lifetime, stop: stop, now: options.Now, processID: options.ProcessID, workers: options.Workers, poll: options.PollInterval, heartbeat: options.Heartbeat, renewAuthorizedLease: options.RenewAuthorizedLease, recoveryCheck: options.RequireRecentRecovery, output: options.OutputLimit, admissions: make(chan struct{}, 1), entries: map[string]*memoryRun{}, conversations: map[string]conversation{}, allowDocuments: options.AllowReviewedDocumentProse}
 	copy(service.key[:], options.FingerprintKey)
 	service.mu.Lock()
 	service.stopWatching = context.AfterFunc(lifetime, service.Close)

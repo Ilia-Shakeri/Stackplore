@@ -368,7 +368,28 @@ func (store *Store) FinishAssistant(ctx context.Context, request assistant.Finis
 	return result, err
 }
 
+var _ assistant.LeaseAuthority = (*Store)(nil)
+
+type assistantLeaseAuthority struct {
+	actor    assistant.Actor
+	observed assistant.Run
+}
+
 func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, duration time.Duration) (assistant.Run, error) {
+	return store.renewAssistantLease(ctx, l, duration, nil)
+}
+
+func (store *Store) RenewAssistantLeaseWithAuthority(ctx context.Context, actor assistant.Actor, observed assistant.Run, lease assistant.Lease, duration time.Duration) (assistant.Run, error) {
+	if !actor.Valid() || !assistantEvidenceShape(observed) || observed.State != assistant.Running {
+		return assistant.Run{}, assistant.ErrInvalid
+	}
+	if actor.UserID != observed.OwnerID || lease.RunID != observed.ID || lease.Version != observed.Version || lease.Worker != observed.LeaseOwner || lease.Fence != observed.Fence {
+		return assistant.Run{}, assistant.ErrDenied
+	}
+	return store.renewAssistantLease(ctx, lease, duration, &assistantLeaseAuthority{actor: actor, observed: observed})
+}
+
+func (store *Store) renewAssistantLease(ctx context.Context, l assistant.Lease, duration time.Duration, proof *assistantLeaseAuthority) (assistant.Run, error) {
 	if !l.Valid() || duration < assistant.MinimumLeaseDuration || duration > assistant.MaximumLeaseDuration {
 		return assistant.Run{}, assistant.ErrInvalid
 	}
@@ -378,9 +399,19 @@ func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, 
 		if err != nil {
 			return err
 		}
+		var observedAt time.Time
+		if proof != nil {
+			observedAt, err = assistantNow(ctx, tx)
+			if err != nil {
+				return err
+			}
+		}
 		r, err := assistantRead(ctx, tx, l.RunID)
 		if err != nil {
 			return err
+		}
+		if proof != nil && (r.Actor != proof.actor || !assistantEvidenceSameRun(r.Run, proof.observed) || !r.Deadline.After(observedAt) || !r.LeaseUntil.After(observedAt)) {
+			return assistant.ErrDenied
 		}
 		if err = assistantAuthority(ctx, tx, control, r, l.At); err != nil {
 			return err

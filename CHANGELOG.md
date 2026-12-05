@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.28] - 2026-12-05
+
+- Renew an active run lease and check current access in a single PostgreSQL
+  transaction. Keep the same session, source, role and lease checks on
+  every heartbeat. Stop the run if the joint check fails.
+
 ## [2.0.0-alpha.8.27] - 2026-12-05
 
 - Use one bounded read for empty worker polls and keep the same authority

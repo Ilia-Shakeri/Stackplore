@@ -292,6 +292,13 @@ The hosted comparison retains all requests, full generation overlap and
 the 10 percent cap. The prior Intel failure stays open until a matching
 hosted run measures the new candidate.
 
+Alpha.8.28 combines the active heartbeat's scope authorization and lease
+renewal inside one PostgreSQL transaction. The service still reevaluates
+scope every second. PostgreSQL checks the current actor and session,
+control, source, restore generation, deadline and lease fence, and holds
+the relevant locks through renewal. A failed check stops the active run.
+The load gate remains open until results on the new source are available.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the
