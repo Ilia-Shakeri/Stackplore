@@ -221,6 +221,17 @@ events, expired windows and cursor mismatches retain the full replay path.
 PostgreSQL and service checks cover a caught-up cursor, revoked access
 and expired retention. Capacity needs a new exact-source run.
 
+The follow-up source `699da924ccf7c90d45083c1289319cd0b9c7945e`
+passed all 100 [real lifecycle cycles](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489147281),
+including cancellation, replay and graceful and abrupt recovery. On Intel
+Xeon 6975P-C with three processor CPUs, it measured 43 ms off and 92 ms
+busy end to end, and 27/49 ms in the API over all 160 comparison reads.
+The 10 percent gate failed with full generation overlap.
+[Hosted load receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489140544).
+The [same-source verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489139838)
+passed installed Compose and Helm, but rejected the Go integration fixture's
+formatting. The follow-up fixes that fixture and requires a fresh run.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

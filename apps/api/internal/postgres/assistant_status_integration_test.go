@@ -88,9 +88,10 @@ func testAssistantSQLStatus(t *testing.T, ctx context.Context, store *Store, act
 	if code != 200 || !bytes.Contains(gap, []byte(`"reason":"replay_gap"`)) || bytes.Contains(gap, []byte("assistant.status.v1")) {
 		t.Fatal("missing SQL status sequence was silently skipped")
 	}
+	expiredAfter := assistant.ReplayRetention + time.Hour
 	if _, err := store.pool.Exec(ctx, `UPDATE assistant_status_events
 SET occurred_at_us=(extract(epoch FROM clock_timestamp())*1000000)::BIGINT-$2::BIGINT
-WHERE run_id=$1`, runID, (assistant.ReplayRetention+time.Hour).Microseconds()); err != nil {
+WHERE run_id=$1`, runID, expiredAfter.Microseconds()); err != nil {
 		t.Fatal("age retained status events in the disposable fixture")
 	}
 	code, gap = read(cursor)
