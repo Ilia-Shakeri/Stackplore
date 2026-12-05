@@ -11,9 +11,15 @@ const titles = new Map([
   ['soak', 'read and interface soak'],
 ]);
 const conclusions = new Set(['success', 'failure', 'cancelled', 'skipped']);
+const cpuProfiles = new Set(['balanced', 'processor', 'isolated-client']);
 
 function numeric(value, unit, maximum) {
   return Number.isSafeInteger(value) && value >= 0 && value <= maximum ? `${value}${unit}` : '—';
+}
+
+function processorName(value) {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 128) return '—';
+  return /[^\w ().@+-]/u.test(value) ? '—' : value;
 }
 
 export function workloadSummary({ mode, source, conclusion, report, partial }) {
@@ -23,9 +29,17 @@ export function workloadSummary({ mode, source, conclusion, report, partial }) {
 
   const exactReport = report?.source_revision === source ? report : undefined;
   const exactPartial = partial?.source_revision === source ? partial : undefined;
+  const profile = exactReport?.cpu_profile;
+  const scope =
+    mode === 'load'
+      ? 'Authenticated reads with the feature off, enabled idle and generating on one hosted runner'
+      : 'Read and interface cycles with the application, database and processor running';
   const rows = [
     ['Source revision', `\`${source}\``],
     ['Measurement step', conclusions.has(conclusion) ? conclusion : 'unavailable'],
+    ['Scope', scope],
+    ['Runner CPU', processorName(exactReport?.runner?.processor)],
+    ['CPU profile', cpuProfiles.has(profile) ? profile : '—'],
   ];
   if (mode === 'load') {
     const candidate = exactReport?.workload;

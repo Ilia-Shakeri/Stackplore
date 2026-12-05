@@ -91,21 +91,27 @@ func (store *Store) ClaimAssistant(ctx context.Context, request assistant.Claim)
 	if !assistant.Identifier(request.Worker) || !assistant.Identifier(request.ProcessID) || !assistant.Timestamp(request.At) || request.Lease < assistant.MinimumLeaseDuration || request.Lease > assistant.MaximumLeaseDuration {
 		return assistant.Run{}, false, assistant.ErrInvalid
 	}
+	if ctx == nil || ctx.Err() != nil {
+		return assistant.Run{}, false, assistant.ErrInvalid
+	}
+	// An empty poll needs one bounded read. A possible claim takes the control
+	// lock and rechecks current authority in the write transaction below.
+	probe, cancel := store.queryContext(ctx, store.queryTimeout)
+	var enabled, queued bool
+	probeErr := store.pool.QueryRow(probe, `SELECT enabled, EXISTS(SELECT 1 FROM assistant_runs WHERE state='queued') FROM assistant_control WHERE singleton_id=1`).Scan(&enabled, &queued)
+	cancel()
+	if probeErr != nil {
+		return assistant.Run{}, false, assistant.ErrUnavailable
+	}
+	if !enabled {
+		return assistant.Run{}, false, assistant.ErrDenied
+	}
+	if !queued {
+		return assistant.Run{}, false, nil
+	}
 	var result assistant.Run
 	claimed := false
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		// Idle workers can observe an empty queue without locking the control row.
-		// A queued run still takes the same lock and rechecks current authority.
-		var enabled, queued bool
-		if err := tx.QueryRow(ctx, `SELECT enabled, EXISTS(SELECT 1 FROM assistant_runs WHERE state='queued') FROM assistant_control WHERE singleton_id=1`).Scan(&enabled, &queued); err != nil {
-			return err
-		}
-		if !enabled {
-			return assistant.ErrDenied
-		}
-		if !queued {
-			return nil
-		}
 		control, err := assistantLock(ctx, tx)
 		if err != nil {
 			return err
@@ -383,9 +389,14 @@ func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, 
 		if err != nil {
 			return err
 		}
-		r.LeaseUntil = assistantEarlier(now.Add(duration), r.Deadline)
-		if _, err = tx.Exec(ctx, `UPDATE assistant_runs SET lease_until_us=$2 WHERE id=$1`, r.ID, r.LeaseUntil.UnixMicro()); err != nil {
-			return err
+		until := assistantEarlier(now.Add(duration), r.Deadline)
+		// Once the deadline caps the lease, the heartbeat still checks authority
+		// and ownership without rewriting the same expiry on every tick.
+		if !until.Equal(r.LeaseUntil) {
+			if _, err = tx.Exec(ctx, `UPDATE assistant_runs SET lease_until_us=$2 WHERE id=$1`, r.ID, until.UnixMicro()); err != nil {
+				return err
+			}
+			r.LeaseUntil = until
 		}
 		result = r.Run
 		return nil

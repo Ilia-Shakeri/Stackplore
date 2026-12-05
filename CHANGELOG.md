@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.27] - 2026-12-05
+
+- Use one bounded read for empty worker polls and keep the same authority
+  checks on candidate claims. Skip unchanged expiry writes after a lease
+  reaches its deadline. Record the latest hosted load and soak evidence.
+
 ## [2.0.0-alpha.8.26] - 2026-12-05
 
 - Add a separate hosted load profile that gives the browser its own logical

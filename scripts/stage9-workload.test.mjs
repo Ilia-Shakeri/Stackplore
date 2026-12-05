@@ -63,19 +63,80 @@ test('server timing requires every probe once and keeps only aggregate timings',
     private_field: 'never keep this field',
   };
   assert.equal(timing.summary().status, 'incomplete');
-  for (let round = 0; round < 10; round++) {
-    for (let index = 0; index < 8; index++) {
+  for (let round = 9; round >= 0; round--) {
+    for (let index = 7; index >= 0; index--) {
       timing.record(
-        JSON.stringify({ ...probe, request_id: ['stage9', 'off', round, index].join('_') }),
+        JSON.stringify({
+          ...probe,
+          request_id: ['stage9', 'off', round, index].join('_'),
+          duration_ms: round * 10 + index,
+        }),
       );
     }
   }
   assert.deepEqual(timing.summary(), {
     status: 'collected',
-    samples: { off: { requests: 80, latency_p50_ms: 6, latency_p95_ms: 6 } },
+    samples: {
+      off: {
+        requests: 80,
+        latency_p50_ms: 47,
+        latency_p95_ms: 93,
+        round_timings: Array.from({ length: 10 }, (_, index) => ({
+          round: index + 1,
+          requests: 8,
+          latency_p95_ms: index * 10 + 7,
+        })),
+        route_timings: [
+          { route: '/api/v1/resources', requests: 20, latency_p95_ms: 90 },
+          { route: '/api/v1/topology', requests: 20, latency_p95_ms: 91 },
+          { route: '/api/v1/metrics/current', requests: 20, latency_p95_ms: 92 },
+          { route: '/api/v1/events', requests: 20, latency_p95_ms: 93 },
+        ],
+      },
+    },
   });
   timing.record(JSON.stringify({ ...probe, request_id: 'stage9_off_0_0' }));
   assert.equal(timing.summary().status, 'incomplete');
+});
+
+test('server timing separates partial phases and never accepts route or query text', () => {
+  const timing = createServerTiming(['idle', 'busy']);
+  const probe = {
+    msg: 'request complete',
+    method: 'get',
+    route: 'api_other',
+    status: 200,
+    query: 'source=private',
+  };
+  timing.record(JSON.stringify({ ...probe, request_id: 'stage9_idle_4_6', duration_ms: 7 }));
+  timing.record(JSON.stringify({ ...probe, request_id: 'stage9_busy_4_6', duration_ms: 19 }));
+  timing.record(JSON.stringify({ ...probe, request_id: ['stage9_busy_4_7'], duration_ms: 23 }));
+  timing.record(
+    JSON.stringify({
+      ...probe,
+      request_id: 'stage9_busy_4_7',
+      duration_ms: 50,
+      route: '/api/v1/events?source=private',
+    }),
+  );
+  const receipt = timing.summary();
+  assert.equal(receipt.status, 'incomplete');
+  assert.deepEqual(receipt.samples.idle.round_timings[4], {
+    round: 5,
+    requests: 1,
+    latency_p95_ms: 7,
+  });
+  assert.deepEqual(receipt.samples.busy.route_timings[2], {
+    route: '/api/v1/metrics/current',
+    requests: 1,
+    latency_p95_ms: 19,
+  });
+  assert.deepEqual(receipt.samples.busy.route_timings[3], {
+    route: '/api/v1/events',
+    requests: 0,
+    latency_p95_ms: null,
+  });
+  assert.doesNotMatch(JSON.stringify(receipt), /stage9_|source=private/u);
 });
 
 const sample = (started, p95) => ({

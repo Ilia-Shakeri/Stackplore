@@ -211,9 +211,18 @@ func TestAssistantHeartbeatPreservesFinishVersionAndCapsDeadline(t *testing.T) {
 	store, actor, at := assistantFixture(t)
 	ctx := context.Background()
 	run := assistantAdmitClaim(t, store, actor, "heartbeat_run", at)
+	deadline := time.Now().UTC().Truncate(time.Microsecond).Add(15 * time.Second)
+	var previousWrite string
+	if err := store.pool.QueryRow(ctx, `UPDATE assistant_runs SET deadline_us=$2,lease_until_us=$2 WHERE id=$1 RETURNING xmin::text`, run.ID, deadline.UnixMicro()).Scan(&previousWrite); err != nil {
+		t.Fatal("could not set up capped lease", err)
+	}
 	renewed, err := store.RenewAssistantLease(ctx, assistantLease(run, at), 30*time.Second)
-	if err != nil || renewed.Version != run.Version || renewed.Fence != run.Fence || renewed.LeaseUntil.After(run.Deadline) {
+	if err != nil || renewed.Version != run.Version || renewed.Fence != run.Fence || !renewed.LeaseUntil.Equal(deadline) {
 		t.Fatal("heartbeat changed CAS identity or deadline", err)
+	}
+	var lastWrite string
+	if err := store.pool.QueryRow(ctx, `SELECT xmin::text FROM assistant_runs WHERE id=$1`, run.ID).Scan(&lastWrite); err != nil || lastWrite != previousWrite {
+		t.Fatal("heartbeat rewrote an unchanged lease", err)
 	}
 	if _, err := store.FinishAssistant(ctx, assistant.Finish{Lease: assistantLease(run, at), State: assistant.Completed}); err != nil {
 		t.Fatal("heartbeat invalidated finish CAS", err)

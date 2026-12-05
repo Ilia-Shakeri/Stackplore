@@ -263,6 +263,33 @@ The browser had its own logical CPU. The repeat still failed the 10 percent
 limit, so capacity acceptance remains open. [AMD receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47492865388)
 · [Intel repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47494289538).
 
+### Read-path follow-up
+
+The automatic balanced run at `33a88a8` on AMD EPYC 7763 stopped at
+the 40-second Persian protocol deadline and collected no off/on p95.
+Its separate one-hour read and interface soak passed all 100 cycles,
+8,000 reads and 200 health checks. The worst per-cycle read p95 was 142 ms.
+The same revision also passed the development seed evaluation and the first
+real lifecycle shard.
+
+- [Balanced load and read/interface soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47496768535)
+- [Development seed evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47496768636)
+- [First lifecycle shard](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47496768612)
+
+The Intel isolated-client receipt shows API p95 of 18 ms off, 18 ms idle
+and 23 ms busy. Browser response-wait p95 was 25/26/39 ms and body-read
+p95 was 5/3/8 ms in the same phases. All four routes slowed in the busy
+phase. These measurements place the largest observed difference before the
+response arrived. They do not establish a single cause.
+
+Alpha.8.27 avoids opening a write transaction for an empty worker claim
+poll. A possible claim still takes the control lock and rechecks authority.
+A lease heartbeat still verifies authority, ownership, fence and expiry
+before skipping a write when the stored expiry is already at the deadline.
+The hosted comparison retains all requests, full generation overlap and
+the 10 percent cap. The prior Intel failure stays open until a matching
+hosted run measures the new candidate.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

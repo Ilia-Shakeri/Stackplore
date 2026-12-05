@@ -1,3 +1,45 @@
+// The probe index follows the route order in hosted-workload.ts. Logs include no query.
+const timedReadRoutes = [
+  '/api/v1/resources',
+  '/api/v1/topology',
+  '/api/v1/metrics/current',
+  '/api/v1/events',
+];
+
+function percentile(sorted, fraction) {
+  return sorted[Math.ceil(sorted.length * fraction) - 1] ?? null;
+}
+
+function bucketTiming(durations) {
+  return {
+    requests: durations.length,
+    latency_p95_ms: percentile(durations.sort((left, right) => left - right), 0.95),
+  };
+}
+
+function summarizeServerReads(values) {
+  const rounds = Array.from({ length: 10 }, () => []);
+  const routes = timedReadRoutes.map(() => []);
+  for (const [slot, duration] of values) {
+    rounds[Math.floor(slot / 8)].push(duration);
+    routes[(slot % 8) % timedReadRoutes.length].push(duration);
+  }
+  const sorted = [...values.values()].sort((left, right) => left - right);
+  return {
+    requests: sorted.length,
+    latency_p50_ms: percentile(sorted, 0.5),
+    latency_p95_ms: percentile(sorted, 0.95),
+    round_timings: rounds.map((durations, index) => ({
+      round: index + 1,
+      ...bucketTiming(durations),
+    })),
+    route_timings: routes.map((durations, index) => ({
+      route: timedReadRoutes[index],
+      ...bucketTiming(durations),
+    })),
+  };
+}
+
 export function createServerTiming(phases) {
   const records = new Map(phases.map((phase) => [phase, new Map()]));
   let invalid = false;
@@ -10,12 +52,14 @@ export function createServerTiming(phases) {
       } catch {
         return;
       }
-      const match = /^stage9_(off|idle|busy)_([0-9])_([0-7])$/u.exec(entry?.request_id);
+      if (typeof entry?.request_id !== 'string') return;
+      const match = /^stage9_(off|idle|busy)_([0-9])_([0-7])$/u.exec(entry.request_id);
       if (!match) return;
       const samples = records.get(match[1]);
+      const slot = 8 * Number(match[2]) + Number(match[3]);
       if (
         !samples ||
-        samples.has(entry.request_id) ||
+        samples.has(slot) ||
         entry.msg !== 'request complete' ||
         entry.method !== 'get' ||
         entry.route !== 'api_other' ||
@@ -27,21 +71,11 @@ export function createServerTiming(phases) {
         invalid = true;
         return;
       }
-      samples.set(entry.request_id, entry.duration_ms);
+      samples.set(slot, entry.duration_ms);
     },
     summary() {
       const samples = Object.fromEntries(
-        [...records].map(([phase, values]) => {
-          const sorted = [...values.values()].sort((left, right) => left - right);
-          return [
-            phase,
-            {
-              requests: sorted.length,
-              latency_p50_ms: sorted[Math.ceil(sorted.length * 0.5) - 1] ?? null,
-              latency_p95_ms: sorted[Math.ceil(sorted.length * 0.95) - 1] ?? null,
-            },
-          ];
-        }),
+        [...records].map(([phase, values]) => [phase, summarizeServerReads(values)]),
       );
       const complete = !invalid && Object.values(samples).every((value) => value.requests === 80);
       return { status: complete ? 'collected' : 'incomplete', samples };
