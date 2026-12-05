@@ -36,6 +36,16 @@ The end-to-end limit was 10 percent above the feature-off p95.
 Capacity acceptance stays open. The earlier two-core attempts hit the
 Persian processor deadline. [Stage 9 attempt trail](../../v2/stage9-preparation.md).
 
+## One-hour read and interface soak
+
+The [hosted soak job](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46884848512/job/143499587794)
+passed on the same source revision in 3,600,022 ms. It completed 100 of 100
+clear/reopen cycles, 8,000 reads and 200 health checks. The highest per-cycle
+read p95 was 191 ms. The actual application, PostgreSQL and pinned processor
+were running during the read and interface workload. Sustained active
+generation and process restart are outside this soak's scope.
+[Machine-readable receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46884848512/artifacts/15617867542).
+
 ## Lifecycle
 
 All 100 exact-source cycles passed on ten hosted runners. Each cycle
@@ -47,7 +57,7 @@ The slowest abrupt recovery took 31.058 seconds.
 
 ## فارسی
 
-هر صد چرخهٔ بازیابی و اتصال دوباره پاس شد. آزمون بار روی AMD از
+دوام یک‌ساعتهٔ خواندن و رابط با ۱۰۰ چرخه، ۸٬۰۰۰ خواندن و ۲۰۰ بررسی سلامت پاس شد. هر صد چرخهٔ مستقل بازیابی و اتصال دوباره هم پاس شد. آزمون بار روی AMD از
 ۱۰۵ به ۶۶ میلی‌ثانیه رسید و پاس شد. اجرای دوباره با همان کد روی Intel
 از ۵۴ به ۸۴ میلی‌ثانیه رسید و رد شد. افت خواندن API در هر دو ثبت شد.
 پذیرش بار، ارزیابی مستقل و پایلوت هنوز بازند.
