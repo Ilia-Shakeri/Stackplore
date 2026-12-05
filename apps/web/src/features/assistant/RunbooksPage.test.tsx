@@ -166,8 +166,8 @@ describe('separate reviewed documents page', () => {
       const controlled = controlledConversationApi();
       const first = {
         hits: Array.from({ length: 10 }, (_, index) => ({
-          reference: { ...reference, document_id: `note_${index}`, locale },
-          title: `First page document ${index}`,
+          reference: { ...reference, document_id: `note_${String(index)}`, locale },
+          title: `First page document ${String(index)}`,
           snippet: 'First page text',
         })),
         next_cursor: 'page_two.cursor',
@@ -220,6 +220,7 @@ describe('separate reviewed documents page', () => {
       expect(screen.getByRole('button', { name: firstHit })).not.toBeNull();
       await act(async () => {
         rejectPage?.(new ApiTransportError('network_error'));
+        await pendingPage.catch(() => undefined);
       });
       expect((await screen.findByRole('alert')).textContent).toBe(
         translateText(locale, 'runbooks.pageError'),
