@@ -314,6 +314,24 @@ null, and no cgroup paths or task identifiers enter the receipt. This
 snapshot does not measure in-window scheduler delay. Compare it with the
 API and client timings and preserve previous failures.
 
+### Foreground CPU experiment
+
+The three-CPU processor run on AMD EPYC 7763 at `583f97b` completed the
+full comparison. End-to-end p95 was 54 ms off, 175 ms enabled idle and
+84 ms during generation. The off/on comparison failed. The idle-to-busy
+drop illustrates why the idle diagnostic alone is insufficient.
+[Three-CPU AMD receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47516963360).
+
+The hosted `read-priority` load experiment assigns one logical CPU to
+the processor, two to the API and PostgreSQL, and one to the browser.
+Both off and active windows use that allocation on the same runner.
+The English and Persian protocol and application checks, per-call deadline,
+80 reads per compared state, full generation overlap, and 10 percent p95
+cap still apply. The shipped Windows processor launcher currently accepts
+two to four threads. Treat this one-thread experiment as diagnostic unless
+a separately supported deployment profile passes the complete acceptance
+checks.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

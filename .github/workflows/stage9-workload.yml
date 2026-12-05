@@ -23,10 +23,10 @@ on:
         default: both
         options: [both, load, soak]
       cpu_profile:
-        description: CPU allocation for the same hosted workload in both feature states
+        description: CPU allocation in both feature states. Select load mode for read-priority.
         type: choice
         default: balanced
-        options: [balanced, processor, isolated-client]
+        options: [balanced, processor, isolated-client, read-priority]
 
 permissions:
   contents: read
@@ -40,6 +40,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Check read-priority profile mode
+        id: cpu-profile-mode
+        if: inputs.cpu_profile == 'read-priority' && inputs.mode != 'load'
+        run: |
+          echo 'read-priority requires mode=load.'
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -56,13 +62,13 @@ jobs:
           corepack pnpm exec eslint scripts/stage9-*.mjs scripts/browser-gate.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts
           corepack pnpm exec prettier --check scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
       - name: Prepare hosted formatting patch after a failed gate
-        if: failure()
+        if: failure() && steps.cpu-profile-mode.outcome != 'failure'
         run: |
           mkdir -p .tmp
           corepack pnpm exec prettier --write scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
           git diff --binary > .tmp/stage9-format.patch
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: failure()
+        if: failure() && steps.cpu-profile-mode.outcome != 'failure'
         with:
           name: stage9-format
           path: .tmp/stage9-format.patch

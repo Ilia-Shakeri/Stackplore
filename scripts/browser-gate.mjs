@@ -331,7 +331,7 @@ for (const mode of modes) {
       if (
         process.env.SP_STAGE9_WORKLOAD !== 'true' ||
         !/^(0|[1-9][0-9]{0,3})$/u.test(browserCPUSet) ||
-        browserCPUSet === process.env.SP_STAGE9_APPLICATION_CPUSET
+        process.env.SP_STAGE9_APPLICATION_CPUSET?.split(',').includes(browserCPUSet)
       )
         throw new Error('Hosted browser CPU budget is invalid');
       testArgs.unshift('-c', browserCPUSet, process.execPath);

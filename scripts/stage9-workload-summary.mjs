@@ -11,7 +11,7 @@ const titles = new Map([
   ['soak', 'read and interface soak'],
 ]);
 const conclusions = new Set(['success', 'failure', 'cancelled', 'skipped']);
-const cpuProfiles = new Set(['balanced', 'processor', 'isolated-client']);
+const cpuProfiles = new Set(['balanced', 'processor', 'isolated-client', 'read-priority']);
 
 function numeric(value, unit, maximum) {
   return Number.isSafeInteger(value) && value >= 0 && value <= maximum ? `${value}${unit}` : '—';

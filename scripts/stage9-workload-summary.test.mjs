@@ -14,7 +14,7 @@ test('job summary retains only fixed metadata from the matching load receipt', (
       source_revision: source,
       error_code: privateText,
       runner: { processor: 'Intel(R) Xeon(R) 6975P-C' },
-      cpu_profile: 'isolated-client',
+      cpu_profile: 'read-priority',
       workload: {
         source_revision: source,
         idle_p95_ms: 24,
@@ -27,7 +27,7 @@ test('job summary retains only fixed metadata from the matching load receipt', (
   });
   assert.match(summary, /\| Measurement step \| failure \|/u);
   assert.match(summary, /\| Runner CPU \| Intel\(R\) Xeon\(R\) 6975P-C \|/u);
-  assert.match(summary, /\| CPU profile \| isolated-client \|/u);
+  assert.match(summary, /\| CPU profile \| read-priority \|/u);
   assert.match(summary, /\| Scope \| Authenticated reads with the feature off/u);
   assert.match(summary, /\| Busy p95 \| 32 ms \|/u);
   assert.match(summary, /\| Generation overlap \| verified \|/u);

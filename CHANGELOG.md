@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.31] - 2026-12-05
+
+- Add the opt-in `read-priority` hosted load experiment. Give the processor
+  one logical CPU, the application and database two, and the browser one.
+  Keep the sample counts, deadlines and latency ceiling in both states.
+
 ## [2.0.0-alpha.8.30] - 2026-12-05
 
 - Record runner-visible CPU topology, sibling relationships, bandwidth
