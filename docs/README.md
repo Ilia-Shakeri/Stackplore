@@ -7,9 +7,9 @@ The application has two release tracks. Use the guides at the selected tag for i
 | Track | Release | Verification |
 | --- | --- | --- |
 | Stable | [`v1.0.3`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), schema 17 | [Published proof](evidence/1.0.3/published-release.json) · [evidence and scope](evidence/1.0.3/README.md) |
-| Version 2 preview | [`v2.0.0-alpha.8.19`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.19), schema 22 | [Published evidence](evidence/2.0.0-alpha.8.19/README.md) · [browser image provenance](images/2.0.0-alpha.8.19/README.md) |
+| Version 2 preview | [`v2.0.0-alpha.8.20`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.20), schema 22 | [Published evidence](evidence/2.0.0-alpha.8.20/README.md) · [browser image provenance](images/2.0.0-alpha.8.19/README.md) |
 
-The version 2 stable path still needs capacity acceptance, independent response review and pilot evidence. The Intel capacity lane failed. The AMD lane passed. [Stable release checklist](v2/stable-release-checklist.md) · [deployment rehearsal and capacity](v2/stage9-preparation.md)
+The version 2 stable path still needs capacity acceptance, independent response review and pilot evidence. The published preview and the separate browser-core experiment both failed the Intel capacity gate. [Stable release checklist](v2/stable-release-checklist.md) · [deployment rehearsal and capacity](v2/stage9-preparation.md)
 
 ## Use the product
 

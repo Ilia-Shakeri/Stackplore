@@ -247,6 +247,22 @@ and 10 percent limit. This measures the cost of client colocation
 separately. The balanced and processor profiles retain their original
 allocations and receipts.
 
+The independent read and interface soak on `699da924ccf7c90d45083c1289319cd0b9c7945e`
+passed in 3,600,021 ms. It completed 100 cycles, 8,000 reads and 200 health
+checks, with a maximum per-cycle read p95 of 153 ms. The ready application,
+database and pinned processor stayed alive. Sustained generation and
+process restart are separate measurements. [Soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489482839).
+
+The first isolated-client attempt used AMD EPYC 7763 and hit the 40-second
+Persian evidence deadline before any capacity samples. The repeat at
+`d2cd8dce1d696505bd104da47409730f5b2af72f` on Intel Xeon 6975P-C completed
+the 80 English feature-off reads, the 80 busy reads with full generation
+overlap, and separate English and Persian processor journeys. End-to-end
+p95 was 28 ms off and 43 ms busy. API p95 was 18 ms off and 23 ms busy.
+The browser had its own logical CPU. The repeat still failed the 10 percent
+limit, so capacity acceptance remains open. [AMD receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47492865388)
+· [Intel repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47494289538).
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

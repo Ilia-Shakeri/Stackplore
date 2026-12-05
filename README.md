@@ -14,7 +14,7 @@ Stackplore brings Docker and Kubernetes inventory, topology, health, metrics, ev
 
 [![Stackplore overview in desktop dark mode, showing synthetic service health and recent activity](docs/images/2.0.0-alpha.8.19/overview-en-1280-dark.png)](docs/user-guide.md)
 
-*Overview from the published version 2 preview. The capture uses synthetic data and was taken in Chromium by the hosted browser job. [Image source and scope](docs/images/2.0.0-alpha.8.19/README.md).*
+*Overview from the published `v2.0.0-alpha.8.19` preview. The capture uses synthetic data and was taken in Chromium by the hosted browser job. [Image source and scope](docs/images/2.0.0-alpha.8.19/README.md).*
 
 ## What you can do
 
@@ -32,9 +32,9 @@ Docker and Kubernetes differ in collection coverage, permissions and supported a
 | Track | Version | Evidence |
 | --- | --- | --- |
 | Stable | [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), database schema 17 | Independently verified public artifacts. [Release receipt](docs/evidence/1.0.3/README.md) |
-| Version 2 preview | [2.0.0-alpha.8.19](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.19), database schema 22 | Exact-tag browser, active Compose and Helm checks, and independent Linux amd64 download and startup. [Release evidence](docs/evidence/2.0.0-alpha.8.19/README.md) |
+| Version 2 preview | [2.0.0-alpha.8.20](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.20), database schema 22 | Exact-tag browser, active Compose and Helm checks, and independent Linux amd64 download and startup. [Release evidence](docs/evidence/2.0.0-alpha.8.20/README.md) |
 
-Stable version 2 acceptance remains open. The active-processor capacity gate failed on the Intel runner and passed on the AMD runner. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
+Stable version 2 acceptance remains open. The active-processor capacity gate failed on the Intel runner for the published preview and for the separate browser-core experiment. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
 
 ## Start with Docker Compose
 

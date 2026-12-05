@@ -15,6 +15,29 @@ the tag, release ID and SHA-256 of the tested archive.
 | Pilot | Record the opted-in environment, supported providers, profile settings, limits, both desktop languages, recovery and operator sign-off. | No opted-in pilot or sign-off is available. |
 | Release candidate and stable | Freeze support scope and operational docs. Verify CI, signed provenance, vulnerabilities and licenses for each source. Test the actual stable downloads independently, including native recovery on the declared platforms. | Hosted verifiers passed against the published alpha.8.19 Linux amd64 archive and PostgreSQL image, including checksums, provenance and native startup in guest and normal modes. See the [release evidence](../evidence/2.0.0-alpha.8.19/README.md). Release candidate and stable artifact acceptance are pending. |
 
+## December 5 follow-up
+
+The [published alpha.8.20](../evidence/2.0.0-alpha.8.20/README.md)
+passed exact-tag browser, Compose, Helm, package and independent Linux
+amd64 startup checks. On Intel Xeon 6975P-C the exact tagged source
+measured 48 ms off and 67 ms busy. The separate browser-core experiment
+on that processor measured 28 ms off and 43 ms busy. Both failed the
+unchanged 10 percent gate. The two one-hour read and interface soaks
+completed across the recorded development revisions. The 100-cycle real
+lifecycle matrix passed on the replay change. Independent response quality,
+capacity, pilot and stable artifact evidence remain open.
+
+- [Exact alpha.8.20 Intel load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47490282843)
+- [Isolated-client Intel load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47494289538)
+- [Lifecycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489147281)
+- [Read and interface soak with replay change](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47489482839)
+
+The five interface corrections have individually passed full source CI
+and have matching preview tags from `v2.0.0-alpha.8.21` through
+`v2.0.0-alpha.8.25`. See the [review follow-up](../product-review.fa.md#پیگیری-اصلاحها)
+for each run. Their successful source tests do not change the capacity
+or independent acceptance gates above.
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.
