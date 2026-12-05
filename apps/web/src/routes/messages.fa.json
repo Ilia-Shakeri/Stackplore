@@ -188,6 +188,8 @@
   "product.source.unavailable": "در دسترس نیست",
   "product.source.unsupported": "پشتیبانی نمی‌شود",
   "product.source.label": "منبع زیرساخت",
+  "product.source.choose": "یک منبع در دسترس انتخاب کنید",
+  "product.source.unavailableSelection": "منبع این پیوند در دسترس نیست. برای ادامه منبع دیگری انتخاب کنید.",
   "product.search.label": "جست‌وجوی منابع",
   "product.search.placeholder": "نام، نوع یا شناسه",
   "product.search.submit": "جست‌وجو",

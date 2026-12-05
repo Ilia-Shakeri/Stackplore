@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0-alpha.8.23] - 2026-12-05
+
+- Show an authorized source picker when a link selects a source that has
+  been removed. Wait for the user's choice before displaying another source.
+
 ## [2.0.0-alpha.8.22] - 2026-12-05
 
 - Preserve the open dashboard editor and keyboard focus while metrics refresh

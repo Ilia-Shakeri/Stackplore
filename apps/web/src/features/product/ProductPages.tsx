@@ -1,3 +1,4 @@
+import { ApiProblemError, ApiTransportError } from '@stackplore/api-client';
 import type {
   ProductAlertPage,
   ProductEnvironmentPage,
@@ -20,6 +21,7 @@ import {
 } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
+import { AuthStateError } from '../auth/auth-store';
 import { useProductApi, useProductSource } from './product-context';
 import { useProductStream } from './product-stream';
 import {
@@ -73,6 +75,20 @@ type WorkspaceData = {
   readonly events: ProductEventPage | null;
   readonly resources: ProductResourcePage | null;
 };
+
+type WorkspaceLoadState =
+  | LoadState<WorkspaceData>
+  | { readonly kind: 'source-unavailable'; readonly sources: readonly SourceSummary[] };
+
+function isWorkspaceAccessFailure(error: unknown) {
+  const status =
+    error instanceof ApiProblemError
+      ? error.problem.status
+      : error instanceof ApiTransportError
+        ? error.status
+        : null;
+  return error instanceof AuthStateError || status === 401 || status === 403;
+}
 
 function ProductWorkspacePage({ page }: WorkspaceProps) {
   const auth = useOptionalAuthSnapshot();
@@ -153,18 +169,21 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
   );
   const [load, setLoad] = useState<{
     readonly scope: typeof scope;
-    readonly state: LoadState<WorkspaceData>;
+    readonly state: WorkspaceLoadState;
   } | null>(null);
   // A new selection must hide the previous result before its read effect starts.
-  const state: LoadState<WorkspaceData> = load?.scope === scope ? load.state : { kind: 'loading' };
+  const state: WorkspaceLoadState = load?.scope === scope ? load.state : { kind: 'loading' };
 
   useEffect(() => {
     const controller = new AbortController();
     activeRead.current = true;
     setLoad((previous) =>
-      previous?.scope === scope && previous.state.kind === 'ready' ? previous : null,
+      previous?.scope === scope &&
+      (previous.state.kind === 'ready' || previous.state.kind === 'source-unavailable')
+        ? previous
+        : null,
     );
-    const read = async () => {
+    const read = async (): Promise<WorkspaceLoadState | undefined> => {
       const { api, selectedSource, page, absoluteRange, minutes } = scope;
       const resources =
         page === 'insights'
@@ -176,23 +195,35 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
               })
               .catch(() => null)
           : Promise.resolve(null);
-      const [sources, metrics, alerts, environments] = await Promise.all([
+      const [sources, summary] = await Promise.all([
         api.listSources(controller.signal),
-        page === 'monitoring'
-          ? Promise.resolve(null)
-          : api.listMetrics({ signal: controller.signal, ...sourceOptions(selectedSource) }),
-        page === 'overview'
-          ? api.listAlerts({ signal: controller.signal, ...sourceOptions(selectedSource) })
-          : Promise.resolve(null),
-        page === 'monitoring'
-          ? Promise.resolve(null)
-          : api.listEnvironments({ signal: controller.signal, ...sourceOptions(selectedSource) }),
+        Promise.all([
+          page === 'monitoring'
+            ? Promise.resolve(null)
+            : api.listMetrics({ signal: controller.signal, ...sourceOptions(selectedSource) }),
+          page === 'overview'
+            ? api.listAlerts({ signal: controller.signal, ...sourceOptions(selectedSource) })
+            : Promise.resolve(null),
+          page === 'monitoring'
+            ? Promise.resolve(null)
+            : api.listEnvironments({ signal: controller.signal, ...sourceOptions(selectedSource) }),
+        ]).then(
+          (data) => ({ data }),
+          (error: unknown) => ({ error }),
+        ),
       ]);
       if (controller.signal.aborted) return;
       const source =
         selectedSource === undefined
           ? sources[0]
           : sources.find((item) => item.id === selectedSource);
+      if ('error' in summary && isWorkspaceAccessFailure(summary.error)) throw summary.error;
+      if (selectedSource !== undefined && source === undefined) {
+        sourceClock.current = null;
+        return { kind: 'source-unavailable', sources };
+      }
+      if ('error' in summary) throw summary.error;
+      const [metrics, alerts, environments] = summary.data;
       const observed = source?.synthetic === true ? Date.parse(source.observed_at) : Number.NaN;
       sourceClock.current = Number.isFinite(observed) ? observed + 1 : null;
       const now = sourceClock.current ?? Date.now();
@@ -221,20 +252,23 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
         resources,
       ]);
       return {
-        sources,
-        metrics,
-        alerts,
-        environments,
-        history: history === null ? null : { data: history, range },
-        events,
-        resources: resourcePage,
+        kind: 'ready',
+        data: {
+          sources,
+          metrics,
+          alerts,
+          environments,
+          history: history === null ? null : { data: history, range },
+          events,
+          resources: resourcePage,
+        },
       };
     };
     void read()
       .then(
-        (data) => {
-          if (data === undefined || controller.signal.aborted) return;
-          setLoad({ scope, state: { kind: 'ready', data } });
+        (next) => {
+          if (next === undefined || controller.signal.aborted) return;
+          setLoad({ scope, state: next });
         },
         () => {
           if (controller.signal.aborted) return;
@@ -252,6 +286,15 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
   }, [scope, revision, queueRefresh]);
 
   const history = state.kind === 'ready' ? state.data.history : null;
+  const sourceChoices =
+    state.kind === 'ready'
+      ? state.data.sources
+      : state.kind === 'source-unavailable'
+        ? state.sources
+        : [];
+  const sourceUnavailable = state.kind === 'source-unavailable';
+  const showSourcePicker = state.kind === 'ready' || (sourceUnavailable && sourceChoices.length > 0);
+  const pickerValue = sourceUnavailable ? '' : (selectedSource ?? sourceChoices[0]?.id ?? '');
   return (
     <div className="route-page product-page">
       <header className="route-page__header">
@@ -270,23 +313,33 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
           }}
         />
       ) : null}
+      {state.kind === 'source-unavailable' ? (
+        <ProductState text={t('product.source.unavailableSelection')} />
+      ) : null}
+      {showSourcePicker ? (
+        <label className="product-source-select">
+          <span>{t('product.source.label')}</span>
+          <select
+            onChange={(event) => {
+              selectSource(event.target.value);
+            }}
+            value={pickerValue}
+          >
+            {state.kind === 'source-unavailable' ? (
+              <option value="" disabled>
+                {t('product.source.choose')}
+              </option>
+            ) : null}
+            {sourceChoices.map((source) => (
+              <option key={source.id} value={source.id}>
+                {source.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       {state.kind === 'ready' ? (
         <>
-          <label className="product-source-select">
-            <span>{t('product.source.label')}</span>
-            <select
-              onChange={(event) => {
-                selectSource(event.target.value);
-              }}
-              value={selectedSource ?? state.data.sources[0]?.id ?? ''}
-            >
-              {state.data.sources.map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.name}
-                </option>
-              ))}
-            </select>
-          </label>
           {page === 'overview' &&
           state.data.alerts !== null &&
           state.data.environments !== null &&

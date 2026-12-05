@@ -118,7 +118,7 @@ The report ranks possible explanations for display. Use the cited observations t
 
 | What you see | What to do |
 | --- | --- |
-| Source missing, stale or unavailable | Check the selected source and the last observation time. Ask your operator to check the registered profile and collection health. |
+| Source missing, stale or unavailable | If Overview or Monitoring says the source in the link is unavailable, choose an available source. Check the selected source and the last observation time. Ask your operator to check the registered profile and collection health. |
 | Access denied | Check the account, source and resource. Ask an administrator to verify the permission for that read. |
 | A read fails | Use **Try again** where offered. A write or test-delivery response with an unknown outcome calls for checking current state before any retry. |
 | Assistant result or witness expired | The old text cannot be recovered from history. Reopen the resource and submit a new question only if needed. |
