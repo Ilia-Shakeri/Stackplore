@@ -314,6 +314,13 @@ null, and no cgroup paths or task identifiers enter the receipt. This
 snapshot does not measure in-window scheduler delay. Compare it with the
 API and client timings and preserve previous failures.
 
+The three-CPU follow-up on Intel Xeon Platinum 8573C at `307c98d`
+measured 63 ms off and 68 ms generating, a 7.94 percent increase below
+the 10 percent ceiling. All 80 busy reads overlapped active generation
+and both languages passed. API handler p95 was 35 ms off and 44 ms busy.
+The different Intel model and the 124 ms enabled-idle diagnostic warrant
+keeping the 6975P-C repeat open. [Full receipt](../evidence/2.0.0-alpha.8.28/README.md).
+
 ### Foreground CPU experiment
 
 The three-CPU processor run on AMD EPYC 7763 at `583f97b` completed the

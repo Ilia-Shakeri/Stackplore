@@ -45,6 +45,13 @@ The API measured 11 ms and 20 ms respectively. This failed the unchanged
 diagnostics are evaluated against the same workload and threshold.
 [Follow-up load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47516944924).
 
+The three-CPU follow-up on Intel Xeon Platinum 8573C at `307c98d`
+measured 63 ms off and 68 ms generating, a 7.94 percent increase below
+the 10 percent ceiling. All 80 busy reads overlapped active generation
+and both languages passed. API handler p95 was 35 ms off and 44 ms busy.
+The different Intel model and the 124 ms enabled-idle diagnostic warrant
+keeping the 6975P-C repeat open. [Full receipt](../evidence/2.0.0-alpha.8.28/README.md).
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

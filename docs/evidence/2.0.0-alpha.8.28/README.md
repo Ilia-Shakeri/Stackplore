@@ -1,0 +1,36 @@
+# Alpha.8.28 preview evidence
+
+The hosted load experiment used source
+`307c98db3d616bd81d609c7c24945598e64984fd`. The follow-up source
+`b8f504e4a3c1c530f273b6eadbbac9164d918d60` adds a blank line to one Go
+test to satisfy its formatter. Record each source separately when
+matching an installed or published archive. [Source comparison](https://github.com/Ilia-Shakeri/Stackplore/compare/307c98d...b8f504e).
+
+## Active-generation load
+
+| Item | Measured result |
+| --- | --- |
+| Runner | Linux x64, Intel Xeon Platinum 8573C, four logical CPUs |
+| Allocation | Processor on CPUs 0–2, application, PostgreSQL and browser on CPU 3 |
+| End-to-end p95 | 63 ms feature off, 124 ms enabled idle, 68 ms generating |
+| Off/on p95 increase | 7.94 percent, within the 10 percent ceiling |
+| API handler p95 | 35 ms feature off, 41 ms enabled idle, 44 ms generating |
+| Coverage | All 80 off and 80 busy requests. Every busy request overlapped the same real generation. English and Persian browser journeys passed. |
+| Processor peak RSS | 3,207,081,984 bytes reported by the owned process |
+
+[Hosted load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517253078) · [Load artifacts](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517253078#artifacts)
+
+Earlier Intel Xeon 6975P-C runs failed the same p95 gate. This receipt
+covers the 8573C and does not establish the result on 6975P-C, the sole
+cause of earlier regressions, or stable acceptance. The idle samples are
+diagnostic and are outside the feature-off versus active comparison.
+
+## Installed application
+
+Compose and Helm on `b8f504e` each completed active generation. Both
+recorded a grounded answer, allowed the owner's evidence read, denied an
+anonymous evidence read, retained history and preserved ordinary reads.
+
+- [Compose metadata](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517778170/artifacts/15931981250)
+- [Helm metadata](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517778170/artifacts/15932265397)
+- [Stable release checklist](../../v2/stable-release-checklist.md)
