@@ -52,6 +52,13 @@ and both languages passed. API handler p95 was 35 ms off and 44 ms busy.
 The different Intel model and the 124 ms enabled-idle diagnostic warrant
 keeping the 6975P-C repeat open. [Full receipt](../evidence/2.0.0-alpha.8.28/README.md).
 
+The one-thread `read-priority` experiment at `25c5278` passed the specified
+feature-off/active capacity gate on Intel Xeon 6975P-C. End-to-end p95 was
+29 ms off and 27 ms busy with full overlap. The separate enabled-idle
+diagnostic measured 24/27 ms and exceeded 10 percent. Acceptance still
+requires the supported installation profile and the independent quality
+and pilot evidence. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

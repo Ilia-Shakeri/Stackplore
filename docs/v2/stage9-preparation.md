@@ -339,6 +339,14 @@ two to four threads. Treat this one-thread experiment as diagnostic unless
 a separately supported deployment profile passes the complete acceptance
 checks.
 
+At `25c5278`, the foreground-priority experiment passed on the Intel Xeon
+6975P-C that failed earlier attempts. End-to-end p95 was 29 ms off and
+27 ms during active generation. The API measured 11 ms and 15 ms.
+The enabled-idle diagnostic was 24 ms end-to-end, so the busy phase
+was 12.5 percent slower than that diagnostic. The two Linux core sibling
+pairs visible in this receipt were 0/2 and 1/3. This confirms a result
+on one runner and one allocation. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the
