@@ -270,6 +270,7 @@ describe('dashboard refresh scope', () => {
 
     await act(async () => {
       delayed.resolve(history);
+      await delayed.promise;
     });
     expect(screen.getByRole('region', { name })).toBe(dashboard);
     expect(editor?.open).toBe(true);
@@ -319,10 +320,12 @@ describe('dashboard refresh scope', () => {
 
       await act(async () => {
         previous.resolve(history);
+        await previous.promise;
       });
       expect(screen.queryByRole('region', { name })).toBeNull();
       await act(async () => {
         next.resolve(history);
+        await next.promise;
       });
       expect(screen.getByRole('region', { name })).not.toBe(oldDashboard);
     },
