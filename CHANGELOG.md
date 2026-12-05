@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.8.32] - 2026-12-05
+
+- Capture the complete dashboard page in English and Persian in both
+  themes with the navigation and panel heading visible. Wait for the
+  actual theme before each screenshot.
+- Document the exact Intel Xeon 6975P-C comparisons, CPU allocation,
+  active generation overlap and installed application checks.
+
 ## [2.0.0-alpha.8.31] - 2026-12-05
 
 - Add the opt-in `read-priority` hosted load experiment. Give the processor

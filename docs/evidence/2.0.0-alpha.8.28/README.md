@@ -20,10 +20,19 @@ matching an installed or published archive. [Source comparison](https://github.c
 
 [Hosted load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517253078) · [Load artifacts](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517253078#artifacts)
 
-Earlier Intel Xeon 6975P-C runs failed the same p95 gate. This receipt
-covers the 8573C and does not establish the result on 6975P-C, the sole
-cause of earlier regressions, or stable acceptance. The idle samples are
-diagnostic and are outside the feature-off versus active comparison.
+The 124 ms enabled-idle measurement is diagnostic. The capacity decision
+uses the feature-off and active measurements.
+
+## Repeat on Intel Xeon 6975P-C
+
+The exact tagged source `b8f504e` ran `isolated-client` with the
+processor on CPUs 0 and 1, application and PostgreSQL on CPU 2, and the
+browser on CPU 3. End-to-end p95 was 30 ms feature off, 28 ms enabled idle
+and 33 ms generating. The 10 percent off/on increase meets the inclusive
+ceiling. API handler p95 was 20 ms off, 18 ms idle and 20 ms generating.
+All 80 busy requests overlapped active generation. Earlier `.8.26` on
+the same CPU model and allocation measured 28/43 ms end-to-end,
+outside the ceiling. [Tagged-source repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47517820624).
 
 ## Installed application
 

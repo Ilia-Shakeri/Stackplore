@@ -134,14 +134,23 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await theme.selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(trend.locator('.trend-plot-scale')).toBeVisible();
-    await dashboard.screenshot({
+    await page.evaluate(() => {
+      globalThis.scrollTo(0, 0);
+    });
+    await page.screenshot({
       path: `../../.tmp/workspace-design/dashboard-${locale}-1280-dark.png`,
       animations: 'disabled',
+      fullPage: true,
     });
     await theme.selectOption('light');
-    await dashboard.screenshot({
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.evaluate(() => {
+      globalThis.scrollTo(0, 0);
+    });
+    await page.screenshot({
       path: `../../.tmp/workspace-design/dashboard-${locale}-1280-light.png`,
       animations: 'disabled',
+      fullPage: true,
     });
     if (priorViewport !== null) await page.setViewportSize(priorViewport);
     await page.goto('/overview');

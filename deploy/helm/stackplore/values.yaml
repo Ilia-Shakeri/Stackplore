@@ -7,7 +7,7 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/example/stackplore-api
-    tag: '2.0.0-alpha.8.31'
+    tag: '2.0.0-alpha.8.32'
     digest: ''
     pullPolicy: IfNotPresent
   publicOrigin: https://stackplore.example.com
