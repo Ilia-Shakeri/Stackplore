@@ -23,6 +23,12 @@ export function assertHostedWorkload() {
 // Use the actual UI's source-scoped queries, without writing them into receipts.
 export async function prepareWorkload(page: Page): Promise<Map<string, string>> {
   assertHostedWorkload();
+  const browserCPUSet = process.env.SP_STAGE9_BROWSER_CPUSET;
+  if (browserCPUSet !== undefined) {
+    const status = readFileSync('/proc/self/status', 'utf8');
+    if (/^Cpus_allowed_list:\s+(\d+)$/mu.exec(status)?.[1] !== browserCPUSet)
+      throw new Error('Unexpected hosted browser CPU budget');
+  }
   const resourcePage = page.url();
   const queries = new Map<string, string>();
   const observe = (request: Request) => {

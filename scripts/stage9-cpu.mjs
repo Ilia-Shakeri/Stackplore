@@ -21,6 +21,15 @@ export function workloadCPUSet(status, mode, profile = 'balanced') {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
   if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
+  if (profile === 'isolated-client') {
+    if (mode !== 'load') throw new Error('stage9_cpu.isolated_client_requires_load');
+    return {
+      processor: cpus.slice(0, 2).join(','),
+      application_database: String(cpus[2]),
+      browser: String(cpus[3]),
+      shared: null,
+    };
+  }
   if (profile !== 'balanced' && profile !== 'processor') throw new Error('stage9_cpu.profile');
   const processorCPUs = mode === 'load' && profile === 'balanced' ? 2 : 3;
   return {

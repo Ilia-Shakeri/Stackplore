@@ -232,6 +232,21 @@ The [same-source verification](https://github.com/Ilia-Shakeri/Stackplore/action
 passed installed Compose and Helm, but rejected the Go integration fixture's
 formatting. The follow-up fixes that fixture and requires a fresh run.
 
+The formatting-corrected alpha.8.20 at `f674659c8c40fc41d7af45a63c342b6c74c5a984`
+again missed the Intel Xeon 6975P-C gate. End-to-end p95 was 48 ms off and
+67 ms busy, with 23/37 ms in the API across all 160 reads. Both languages
+completed and all enabled reads overlapped actual generation.
+[Exact hosted repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47490282843).
+
+Alpha.8.26 adds the load-only `isolated-client` experiment. On the same
+four-logical-CPU runner, two CPUs run the processor, one runs the API and
+PostgreSQL, and one runs the browser and its test worker. The test checks
+the isolated worker's CPU affinity before reading. Both feature states use
+the same allocation and the original request counts, overlap, languages
+and 10 percent limit. This measures the cost of client colocation
+separately. The balanced and processor profiles retain their original
+allocations and receipts.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

@@ -26,7 +26,7 @@ on:
         description: CPU allocation for the same hosted workload in both feature states
         type: choice
         default: balanced
-        options: [balanced, processor]
+        options: [balanced, processor, isolated-client]
 
 permissions:
   contents: read

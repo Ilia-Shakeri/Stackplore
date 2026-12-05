@@ -393,6 +393,7 @@ async function main() {
   let child;
   let exited;
   let processorPort = '58102';
+  let applicationCPUSet;
   const run = (command, args, options = {}) => {
     const result = spawnSync(command, args, {
       cwd: root,
@@ -601,6 +602,8 @@ async function main() {
         process.env.SP_STAGE9_MODE,
         report.cpu_profile,
       );
+      applicationCPUSet =
+        report.cpu_allocation.application_database ?? report.cpu_allocation.application_database_browser;
       const runID = process.env.GITHUB_RUN_ID,
         attempt = process.env.GITHUB_RUN_ATTEMPT;
       if (!/^[0-9]+$/u.test(runID ?? '') || !/^[0-9]+$/u.test(attempt ?? ''))
@@ -617,12 +620,12 @@ async function main() {
         throw new Error('hosted_processor.database_owner');
       run(
         'docker',
-        ['update', '--cpuset-cpus', report.cpu_allocation.application_database_browser, container],
+        ['update', '--cpuset-cpus', applicationCPUSet, container],
         { stdio: 'ignore' },
       );
       if (
         run('docker', ['inspect', '--format', '{{.HostConfig.CpusetCpus}}', container]).trim() !==
-        report.cpu_allocation.application_database_browser
+        applicationCPUSet
       )
         throw new Error('hosted_processor.database_cpu_budget');
     }
@@ -811,7 +814,7 @@ async function main() {
         workload === 'true'
           ? [
               '-c',
-              report.cpu_allocation.application_database_browser,
+              applicationCPUSet,
               'node',
               'scripts/browser-gate.mjs',
             ]
@@ -825,10 +828,15 @@ async function main() {
             SP_BROWSER_MODES: 'normal-en,normal-fa',
             SP_BROWSER_REAL_ASSISTANT: 'true',
             SP_BROWSER_WORK_ROOT: temporary,
-            ...(workload === 'true' ? { SP_STAGE9_PROCESSOR_PID: String(child.pid) } : {}),
             ...(workload === 'true'
-              ? { SP_STAGE9_APPLICATION_CPUSET: report.cpu_allocation.application_database_browser }
+              ? {
+                  SP_STAGE9_PROCESSOR_PID: String(child.pid),
+                  SP_STAGE9_APPLICATION_CPUSET: applicationCPUSet,
+                }
               : {}),
+            ...(report.cpu_allocation?.browser === undefined
+              ? {}
+              : { SP_STAGE9_BROWSER_CPUSET: report.cpu_allocation.browser }),
           },
         },
       );

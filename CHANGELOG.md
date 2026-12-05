@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.26] - 2026-12-05
+
+- Add a separate hosted load profile that gives the browser its own logical
+  CPU and keeps the API and database on another. Preserve the read counts,
+  both languages, full generation overlap and the 10 percent capacity gate.
+
 ## [2.0.0-alpha.8.25] - 2026-12-05
 
 - Return keyboard focus to the opening search result after explicit Close.

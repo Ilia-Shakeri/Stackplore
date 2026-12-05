@@ -325,7 +325,19 @@ for (const mode of modes) {
         resourceTimer.unref();
       }
     }
-    const test = spawn(process.execPath, [cli, 'test', '--config', 'playwright.config.ts'], {
+    const browserCPUSet = process.env.SP_STAGE9_BROWSER_CPUSET;
+    const testArgs = [cli, 'test', '--config', 'playwright.config.ts'];
+    if (browserCPUSet !== undefined) {
+      if (
+        process.env.SP_STAGE9_WORKLOAD !== 'true' ||
+        !/^(0|[1-9][0-9]{0,3})$/u.test(browserCPUSet) ||
+        browserCPUSet === process.env.SP_STAGE9_APPLICATION_CPUSET
+      )
+        throw new Error('Hosted browser CPU budget is invalid');
+      testArgs.unshift('-c', browserCPUSet, process.execPath);
+    }
+    const testCommand = browserCPUSet === undefined ? process.execPath : 'taskset';
+    const test = spawn(testCommand, testArgs, {
       cwd: resolve(root, 'apps/web'),
       env: {
         ...privateEnvironment,
@@ -338,6 +350,7 @@ for (const mode of modes) {
         ...(realAssistant ? { SP_BROWSER_REAL_ASSISTANT: 'true' } : {}),
         ...(process.env.SP_STAGE9_WORKLOAD === 'true' ? { SP_STAGE9_WORKLOAD: 'true' } : {}),
         ...(process.env.SP_STAGE9_SOAK === 'true' ? { SP_STAGE9_SOAK: 'true' } : {}),
+        ...(browserCPUSet === undefined ? {} : { SP_STAGE9_BROWSER_CPUSET: browserCPUSet }),
         ...(featureOff ? { SP_STAGE9_FEATURE_OFF: 'true' } : {}),
         ...(completionSignal ? { SP_STAGE9_COMPLETION_SIGNAL: completionSignal } : {}),
         ...(guest ? { SP_BROWSER_WORKER_OVERRIDE: workerOverride } : {}),
