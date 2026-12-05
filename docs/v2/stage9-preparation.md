@@ -193,6 +193,14 @@ The exact same source and named profile produced different results on
 the AMD EPYC 9V74 and Intel Xeon 8370C hosted runners.
 [Both receipts](../evidence/2.0.0-alpha.8.19/README.md).
 
+Alpha.8.20 removes a second immediate session lookup from product reads.
+The request uses the authenticated context and its current cookie expiry.
+The next request still resolves the session, and revoked sessions are
+rejected and cleared. The regression check covers resources, topology,
+current metrics and events. The earlier Intel result is still failed.
+A hosted repeat uses the same feature-off/busy workload, both languages,
+full generation overlap and the original 10 percent p95 limit.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

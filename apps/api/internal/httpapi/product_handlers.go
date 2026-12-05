@@ -468,7 +468,7 @@ func (handler productHTTP) authenticateIdentity(w http.ResponseWriter, r *http.R
 		handler.auth.writeError(w, r, err)
 		return auth.Authentication{}, false
 	}
-	handler.auth.renewSessionCookie(w, r, sessionToken)
+	handler.auth.writeCurrentSessionCookie(w, sessionToken, identity.Context)
 	return identity, true
 }
 

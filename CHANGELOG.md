@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.20] - 2026-12-05
+
+- Reuse the current authenticated context when writing the session cookie for
+  product reads. Each request still checks its session and clears a revoked
+  cookie. Add a regression test across the four capacity routes.
+
 ## [2.0.0-alpha.8.19] - 2026-12-02
 
 - Add an explicit processor CPU allocation for hosted capacity rehearsal.

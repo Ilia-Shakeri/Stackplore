@@ -129,6 +129,50 @@ func TestDemoProductReadFlowRequiresSessionAndReturnsSyntheticData(t *testing.T)
 	}
 }
 
+func TestProductReadsUseOneSessionResolutionPerRequest(t *testing.T) {
+	now := time.Date(2026, 8, 2, 10, 0, 0, 0, time.UTC)
+	issue := testSessionIssue(t, now, auth.RoleViewer)
+	for _, path := range []string{"/api/v1/resources", "/api/v1/topology", "/api/v1/metrics/current", "/api/v1/events"} {
+		t.Run(path, func(t *testing.T) {
+			calls := 0
+			handler, _, _ := makeHandler(t, func(options *Options) {
+				options.now = func() time.Time { return now }
+				options.Authentication = &testAuthentication{
+					authenticateFunc: func(_ context.Context, token string) (auth.Authentication, error) {
+						calls++
+						if token != testOpaqueProof {
+							t.Fatal("unexpected session token")
+						}
+						if calls > 1 {
+							return auth.Authentication{}, auth.ErrUnauthenticated
+						}
+						return auth.Authentication{User: issue.Context.User, Context: issue.Context}, nil
+					},
+				}
+			})
+
+			response := authenticatedProductRequest(handler, path)
+			if response.Code != http.StatusOK || calls != 1 {
+				t.Fatalf("status = %d, session resolutions = %d", response.Code, calls)
+			}
+			cookies := response.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Name != sessionCookieName || !cookies[0].HttpOnly ||
+				!cookies[0].Expires.Equal(issue.Context.IdleExpiresAt) {
+				t.Fatal("session cookie did not use the verified session expiry")
+			}
+
+			response = authenticatedProductRequest(handler, path)
+			if response.Code != http.StatusUnauthorized || calls != 2 {
+				t.Fatalf("revoked session: status = %d, session resolutions = %d", response.Code, calls)
+			}
+			cookies = response.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Name != sessionCookieName || cookies[0].MaxAge >= 0 {
+				t.Fatal("revoked session cookie was not cleared")
+			}
+		})
+	}
+}
+
 func TestDemoResourceQueryRejectsUnknownAndReboundCursor(t *testing.T) {
 	handler, _, _ := makeHandler(t, func(options *Options) {
 		options.Authentication = &testAuthentication{authenticateFunc: func(context.Context, string) (auth.Authentication, error) {
