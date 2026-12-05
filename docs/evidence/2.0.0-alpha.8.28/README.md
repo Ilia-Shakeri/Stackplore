@@ -36,7 +36,7 @@ outside the ceiling. [Tagged-source repeat](https://github.com/Ilia-Shakeri/Stac
 
 The exact tagged source also ran with three processor CPUs. On
 Intel Xeon 6975P-C that allocation measured 39 ms feature off and 54 ms
-during generation. All reads overlapped as planned, but the 38.46 percent
+during generation. All 80 busy reads overlapped as planned, but the 38.46 percent
 increase failed. The one-core-browser and three-core-processor profiles
 ran on separate virtual machines with the same reported CPU model.
 [Three-CPU tagged-source repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47519903458/).

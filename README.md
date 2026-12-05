@@ -62,6 +62,9 @@ The following path builds the stable release from source and binds the web app t
 
 For a tour with synthetic data, follow the [isolated guest demo](docs/demo.md). For TLS, Helm, verified archives or an existing database, use the instructions at your chosen tag. [Stable deployment guide](https://github.com/Ilia-Shakeri/Stackplore/blob/v1.0.3/docs/operations/deployment.md) · [Upgrade and rollback](docs/operations/upgrade-rollback.md) · [Artifact verification](docs/operations/release.md)
 
+See the [desktop dashboard in light and dark themes](docs/user-guide.md#monitor-and-customize)
+for the current version 2 chart preview.
+
 ## Documentation
 
 | I want to | Start here |

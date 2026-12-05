@@ -67,6 +67,9 @@ docker compose ps
 
 برای دیدن رابط با دادهٔ ساختگی از [دموی جدا](docs/demo.fa.md) استفاده کنید. برای TLS، Helm، بستهٔ آماده یا پایگاه دادهٔ موجود، مستندات تگ انتخابی را بخوانید. [راهنمای نصب ۱٫۰٫۳](https://github.com/Ilia-Shakeri/Stackplore/blob/v1.0.3/docs/operations/deployment.fa.md) · [ارتقا و بازگشت](docs/operations/upgrade-rollback.fa.md) · [بررسی بستهٔ انتشار](docs/operations/release.fa.md)
 
+[تصاویر تازهٔ داشبورد دسکتاپ در دو پوسته](docs/user-guide.fa.md#پایش-و-داشبورد)
+نمودارهای نسخهٔ آزمایشی ۲ را نشان می‌دهند.
+
 ## مستندات
 
 | کار | راهنما |

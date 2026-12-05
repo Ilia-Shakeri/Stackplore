@@ -63,13 +63,15 @@ Events apply text, severity and environment filters before paging. Log display f
 4. From `v2.0.0-alpha.8.22`, a live refresh within the same account, source and time range keeps the editor and keyboard focus in place. Layouts use browser storage for the current account, with separate guest storage. They contain layout choices and stay on that browser. If storage is blocked, the changes last for the visit and Stackplore shows a save notice.
 
 <details>
-<summary>Show the dashboard screenshot</summary>
+<summary>Show the English dashboard in both themes</summary>
 
-![Monitoring dashboard with metric panels in the signed-in normal fixture](images/2.0.0-alpha.8.19/dashboard-en-1280-light.png)
+![Stackplore desktop monitoring in dark mode, with the CPU and memory plots and their resource legends](images/2.0.0-alpha.8.32/dashboard-en-1280-dark.png)
+
+![Stackplore desktop monitoring in light mode, with the same authorized data and dashboard layout](images/2.0.0-alpha.8.32/dashboard-en-1280-light.png)
 
 </details>
 
-*My dashboard in the `v2.0.0-alpha.8.19` normal signed-in check at 1280 pixels, light theme.*
+*The signed-in synthetic desktop check at a 1,280-pixel viewport. These captures show the charts and shell in both themes. [GitHub Actions capture](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47520459429).*
 
 Starting in `v2.0.0-alpha.8.21`, the chart labels show the requested start and end. It draws lines only where consecutive observation coverage connects. Isolated dots are individual samples. Use the data table for exact timestamps and look for partial or stale coverage notices. A stale sample retains its real time. Missing metrics remain unavailable, and a partial response cannot establish a source-wide or fleet-wide total. More details are in the [workspace guide](desktop-workspaces.md). For application health, private metrics scraping and operator response, see [operations monitoring](operations/monitoring.md).
 
