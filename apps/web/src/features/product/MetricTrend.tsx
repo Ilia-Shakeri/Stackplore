@@ -153,7 +153,9 @@ export function MetricTrend({
                         strokeDasharray={style.dash}
                         vectorEffect="non-scaling-stroke"
                         points={[first, ...rest]
-                          .map((point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`)
+                          .map(
+                            (point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`,
+                          )
                           .join(' ')}
                       />
                     );
