@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.21] - 2026-12-05
+
+- Anchor monitoring and resource charts to the requested time window. Show
+  isolated samples where observation coverage does not connect, and preserve
+  the original observation timestamps in the table.
+
 ## [2.0.0-alpha.8.20] - 2026-12-05
 
 - Reuse the current authenticated context when writing the session cookie for

@@ -910,6 +910,15 @@
   vector-effect: non-scaling-stroke;
 }
 
+.trend-time-axis {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-space-2) var(--sp-space-3);
+  color: var(--sp-text-subtle);
+  font-size: var(--sp-font-size-sm);
+}
+
 .trend-legend {
   display: flex;
   flex-wrap: wrap;

@@ -71,7 +71,7 @@ Events apply text, severity and environment filters before paging. Log display f
 
 *My dashboard in the `v2.0.0-alpha.8.19` normal signed-in check at 1280 pixels, light theme.*
 
-Use the data table to check exact timestamps and gaps before comparing lines, especially for sparse samples. A stale sample retains its real time. Missing metrics remain unavailable, and a partial response cannot establish a source-wide or fleet-wide total. More details are in the [workspace guide](desktop-workspaces.md). For application health, private metrics scraping and operator response, see [operations monitoring](operations/monitoring.md).
+Starting in `v2.0.0-alpha.8.21`, the chart labels show the requested start and end. It draws lines only where consecutive observation coverage connects. Isolated dots are individual samples. Use the data table for exact timestamps and look for partial or stale coverage notices. A stale sample retains its real time. Missing metrics remain unavailable, and a partial response cannot establish a source-wide or fleet-wide total. More details are in the [workspace guide](desktop-workspaces.md). For application health, private metrics scraping and operator response, see [operations monitoring](operations/monitoring.md).
 
 ## Follow alerts and notifications
 

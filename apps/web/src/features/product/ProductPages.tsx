@@ -31,6 +31,7 @@ import {
 } from './exploration-ui';
 import { TimeRangeControl } from './exploration-time';
 import { timeQuery } from './product-api-common';
+import type { MetricTrendRange } from './MetricTrend';
 import { OverviewInsights } from './OverviewInsights';
 import { DashboardLayout } from './DashboardLayout';
 import { WorkspaceNavigation, WorkspaceShortcuts } from './WorkspaceNavigation';
@@ -72,7 +73,8 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
   const absoluteRange = useMemo(() => {
     if (from === '' || to === '') return undefined;
     try {
-      return timeQuery({ from, to }, 1);
+      timeQuery({ from, to }, 1);
+      return { from, to };
     } catch {
       return undefined;
     }
@@ -125,7 +127,10 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
     LoadState<{
       readonly alerts: ProductAlertPage | null;
       readonly environments: ProductEnvironmentPage | null;
-      readonly history: ProductMetricHistoryResult | null;
+      readonly history: {
+        readonly data: ProductMetricHistoryResult;
+        readonly range: MetricTrendRange;
+      } | null;
       readonly metrics: ProductMetricResult | null;
       readonly sources: readonly SourceSummary[];
       readonly events: ProductEventPage | null;
@@ -192,7 +197,15 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
           : Promise.resolve(null),
         resources,
       ]);
-      return { sources, metrics, alerts, environments, history, events, resources: resourcePage };
+      return {
+        sources,
+        metrics,
+        alerts,
+        environments,
+        history: history === null ? null : { data: history, range },
+        events,
+        resources: resourcePage,
+      };
     };
     void read()
       .then(
@@ -289,23 +302,23 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
                   <MetricTrend
                     formatDate={formatDate}
                     formatNumber={formatNumber}
-                    history={history}
+                    history={history.data}
                     metric="cpu.usage.cores"
                     title={t('product.trend.cpu')}
                     unit={t('product.metric.cores')}
                     t={t}
-                    minutes={minutes}
+                    range={history.range}
                   />
                   <MetricTrend
                     divisor={1024 * 1024}
                     formatDate={formatDate}
                     formatNumber={formatNumber}
-                    history={history}
+                    history={history.data}
                     metric="memory.usage.bytes"
                     title={t('product.trend.memory')}
                     unit={t('product.metric.mib')}
                     t={t}
-                    minutes={minutes}
+                    range={history.range}
                   />
                   {(
                     [
@@ -318,7 +331,7 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
                       key={metric}
                       formatDate={formatDate}
                       formatNumber={formatNumber}
-                      history={history}
+                      history={history.data}
                       metric={metric}
                       title={t(
                         metric === 'restart.count'
@@ -329,7 +342,7 @@ function ProductWorkspacePage({ page }: { readonly page: 'overview' | 'monitorin
                       )}
                       unit={t(metric === 'restart.count' ? 'insight.count' : 'insight.bytes')}
                       t={t}
-                      minutes={minutes}
+                      range={history.range}
                     />
                   ))}
                 </MonitoringPanels>

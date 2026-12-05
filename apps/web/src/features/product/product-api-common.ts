@@ -184,7 +184,7 @@ export const readQuery = (options: ResourceSelectionOptions) => {
   };
 };
 
-const timestampMicros = (value: string) =>
+export const timestampMicros = (value: string) =>
   BigInt(Date.parse(value)) * 1_000n +
   BigInt(value.slice(19, -1).replace('.', '').slice(3).padEnd(3, '0') || '0');
 

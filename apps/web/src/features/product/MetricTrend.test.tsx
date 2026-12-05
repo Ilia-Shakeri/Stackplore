@@ -1,7 +1,7 @@
 import type { ProductMetricHistoryResult, ProductMetricSample } from '@stackplore/api-client';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MetricTrend } from './MetricTrend';
+import { MetricTrend, type MetricTrendRange } from './MetricTrend';
 import { LocaleProvider, useLocale } from '../../i18n';
 
 const resource = `r1_${'A'.repeat(43)}`;
@@ -22,7 +22,18 @@ const history = (items: ProductMetricSample[]): ProductMetricHistoryResult => ({
   observed_at: '2026-08-16T09:00:00Z',
   items,
 });
-function Harness({ data }: { readonly data: ProductMetricHistoryResult }) {
+const hour: MetricTrendRange = {
+  from: '2026-08-16T08:00:00Z',
+  to: '2026-08-16T09:00:00Z',
+};
+
+function Harness({
+  data,
+  range = hour,
+}: {
+  readonly data: ProductMetricHistoryResult;
+  readonly range?: MetricTrendRange;
+}) {
   const locale = useLocale();
   return (
     <MetricTrend
@@ -30,37 +41,76 @@ function Harness({ data }: { readonly data: ProductMetricHistoryResult }) {
       metric="cpu.usage.cores"
       title="CPU"
       unit="cores"
-      minutes={60}
+      range={range}
       {...locale}
     />
   );
 }
-function show(data: ProductMetricHistoryResult) {
+function show(data: ProductMetricHistoryResult, range = hour) {
   return render(
     <LocaleProvider defaultLocale="en" storageKey="metric-trend-test">
-      <Harness data={data} />
+      <Harness data={data} range={range} />
     </LocaleProvider>,
   );
 }
 
 describe('metric trend evidence', () => {
-  it('spaces uneven observations by actual elapsed time', () => {
-    const { container } = show(history([sample(0, 1), sample(1, 2), sample(10, 3)]));
-    const points = container
-      .querySelector('polyline')
-      ?.getAttribute('points')
-      ?.split(' ')
-      .map((point) => Number(point.split(',')[0]));
-    expect(points).toEqual([0, 32, 320]);
-    expect(screen.getAllByText('3 cores')).toHaveLength(2);
+  it('uses the full requested window and leaves gaps between sparse observations', () => {
+    const range = {
+      from: '2026-08-16T02:00:00Z',
+      to: '2026-08-16T08:00:00Z',
+    };
+    const observed = [sample(-12, 1), sample(-11, 2), sample(-3, 3), sample(-2, 4)];
+    const { container } = show(history([...observed, sample(0, 5)]), range);
+    const segments = [...container.querySelectorAll('svg[role="img"] polyline')].map((line) =>
+      line
+        .getAttribute('points')
+        ?.split(' ')
+        .map((point) => Number(point.split(',')[0])),
+    );
+    expect(segments).toEqual([
+      [309.33, 310.22],
+      [317.33, 318.22],
+    ]);
+    expect(
+      [...container.querySelectorAll('.trend-time-axis time')].map((time) =>
+        time.getAttribute('datetime'),
+      ),
+    ).toEqual([range.from, range.to]);
+    expect(
+      [...container.querySelectorAll('tbody time')].map((time) => time.getAttribute('datetime')),
+    ).toEqual(observed.map((point) => point.sampled_at));
+    expect(screen.getAllByText('4 cores')).toHaveLength(2);
+  });
+  it('shows observations with no known coverage as individual points', () => {
+    const { container } = show(
+      history([sample(0, 1), sample(1, 2)].map((point) => ({ ...point, interval_seconds: 0 }))),
+    );
+    expect(container.querySelectorAll('svg[role="img"] circle')).toHaveLength(2);
+    expect(container.querySelector('svg[role="img"] polyline')).toBeNull();
+  });
+  it('places points inside a sub-millisecond window and excludes its upper boundary', () => {
+    const range = {
+      from: '2026-08-16T08:00:00.000001Z',
+      to: '2026-08-16T08:00:00.000003Z',
+    };
+    const { container } = show(
+      history([
+        { ...sample(0, 1), sampled_at: '2026-08-16T08:00:00.000002Z' },
+        { ...sample(1, 2), sampled_at: range.to },
+      ]),
+      range,
+    );
+    expect(container.querySelector('svg[role="img"] circle')?.getAttribute('cx')).toBe('160');
+    expect(container.querySelectorAll('tbody time')).toHaveLength(1);
   });
   it('keeps resources separate at both aligned and different observation times', () => {
     const { container } = show(
       history([
         sample(0, 2),
         sample(0, 5, secondResource),
-        sample(10, 3),
-        sample(11, 7, secondResource),
+        sample(1, 3),
+        { ...sample(1, 7, secondResource), sampled_at: '2026-08-16T08:00:30Z' },
       ]),
     );
     expect(container.querySelectorAll('svg[role="img"] polyline')).toHaveLength(2);
@@ -73,12 +123,12 @@ describe('metric trend evidence', () => {
     expect(within(table).getAllByText(secondResource)).toHaveLength(2);
   });
   it('keeps a resource color when another series arrives earlier', () => {
-    const { container, rerender } = show(history([sample(0, 1), sample(10, 2)]));
+    const { container, rerender } = show(history([sample(1, 1), sample(2, 2)]));
     const color = container.querySelector<SVGGElement>('g[data-resource-id]')?.style.color;
     expect(color).toBeTruthy();
     rerender(
       <LocaleProvider defaultLocale="en" storageKey="metric-trend-test">
-        <Harness data={history([sample(-1, 3, secondResource), sample(0, 1), sample(10, 2)])} />
+        <Harness data={history([sample(0, 3, secondResource), sample(1, 1), sample(2, 2)])} />
       </LocaleProvider>,
     );
     expect(

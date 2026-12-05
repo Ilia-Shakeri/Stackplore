@@ -368,8 +368,9 @@ for (const locale of ['en', 'fa']) {
           if (path === '/monitoring') {
             await expect(page.locator('.monitoring-panel .trend-card')).toHaveCount(1);
             await expect(
-              page.locator('.monitoring-panel svg[role="img"] polyline').first(),
+              page.locator('.monitoring-panel svg[role="img"] :is(polyline, circle)').first(),
             ).toBeVisible();
+            await expect(page.locator('.monitoring-panel .trend-time-axis time')).toHaveCount(2);
           }
           if (path === '/insights') await expect(page.locator('#overview-events')).toBeVisible();
           if (path === '/assistant')
