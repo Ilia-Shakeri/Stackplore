@@ -1,3 +1,4 @@
+import { ApiProblemError, ApiTransportError, type RunbookResults } from '@stackplore/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -144,6 +145,112 @@ describe('separate reviewed documents page', () => {
       expect(screen.queryByText('<script>private-inert-text</script>')).toBeNull();
       expect(screen.queryByText('Private result')).toBeNull();
       expect(screen.queryByText('Reviewed fixture source')).toBeNull();
+    },
+  );
+  it.each(['en', 'fa'] as const)(
+    'keeps the same search page through a transient failure and rechecks access in %s',
+    async (locale) => {
+      const controlled = controlledConversationApi();
+      const first = {
+        hits: Array.from({ length: 10 }, (_, index) => ({
+          reference: { ...reference, document_id: `note_${index}`, locale },
+          title: `First page document ${index}`,
+          snippet: 'First page text',
+        })),
+        next_cursor: 'page_two.cursor',
+      };
+      const second = {
+        hits: [
+          {
+            reference: { ...reference, document_id: 'note_next', locale },
+            title: 'Second page document',
+            snippet: 'Second page text',
+          },
+        ],
+        next_cursor: '',
+      };
+      let rejectPage: ((error: unknown) => void) | undefined;
+      const pendingPage = new Promise<RunbookResults>((_resolve, reject) => {
+        rejectPage = reject;
+      });
+      controlled.api.runbookSearch
+        .mockResolvedValueOnce(first)
+        .mockReturnValueOnce(pendingPage)
+        .mockResolvedValueOnce(second)
+        .mockResolvedValueOnce(first)
+        .mockRejectedValueOnce(
+          new ApiProblemError({
+            code: 'forbidden',
+            status: 403,
+            title: 'Access denied',
+            type: 'urn:stackplore:problem:forbidden',
+            request_id: 'req_runbook_test',
+          }),
+        );
+      show(locale, 'viewer', controlled);
+      const user = userEvent.setup();
+      const input = screen.getByRole<HTMLInputElement>('textbox', {
+        name: translateText(locale, 'runbooks.query'),
+      });
+      const next = () =>
+        screen.getByRole('button', { name: translateText(locale, 'runbooks.next') });
+      const previous = () =>
+        screen.getByRole('button', { name: translateText(locale, 'runbooks.previous') });
+      const firstHit = 'First page document 0';
+
+      await user.type(input, 'service');
+      await user.click(
+        screen.getByRole('button', { name: translateText(locale, 'runbooks.search') }),
+      );
+      await screen.findByRole('button', { name: firstHit });
+      await user.click(next());
+      expect(screen.getByRole('button', { name: firstHit })).not.toBeNull();
+      await act(async () => {
+        rejectPage?.(new ApiTransportError('network_error'));
+      });
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        translateText(locale, 'runbooks.pageError'),
+      );
+      expect(screen.getByRole('button', { name: firstHit })).not.toBeNull();
+
+      await user.click(next());
+      await screen.findByRole('button', { name: 'Second page document' });
+      expect(screen.queryByRole('button', { name: firstHit })).toBeNull();
+      const request = { query: 'service', locale, limit: 10, cursor: 'page_two.cursor' };
+      expect(controlled.api.runbookSearch).toHaveBeenNthCalledWith(
+        2,
+        controlled.api.getOwner(),
+        request,
+        expect.any(AbortSignal),
+      );
+      expect(controlled.api.runbookSearch).toHaveBeenNthCalledWith(
+        3,
+        controlled.api.getOwner(),
+        request,
+        expect.any(AbortSignal),
+      );
+
+      await user.click(previous());
+      await screen.findByRole('button', { name: firstHit });
+      expect(input.value).toBe('service');
+      expect(controlled.api.runbookSearch).toHaveBeenNthCalledWith(
+        4,
+        controlled.api.getOwner(),
+        { ...request, cursor: '' },
+        expect.any(AbortSignal),
+      );
+      expect(
+        screen.queryByRole('button', { name: translateText(locale, 'runbooks.previous') }),
+      ).toBeNull();
+
+      await user.click(next());
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        translateText(locale, 'runbooks.error'),
+      );
+      expect(screen.queryByRole('button', { name: firstHit })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: translateText(locale, 'runbooks.next') }),
+      ).toBeNull();
     },
   );
   it('discards preview when edited and fences a late result after leaving the page', async () => {

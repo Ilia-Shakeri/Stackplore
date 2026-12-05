@@ -1,5 +1,7 @@
 import { Button, Field, Input } from '@stackplore/ui';
 import {
+  ApiProblemError,
+  ApiTransportError,
   parseRunbookCorpus,
   parseRunbookMaterial,
   type RunbookCatalog,
@@ -26,6 +28,20 @@ import { useLocale } from '../../i18n';
 
 const absent = () => null;
 const noSubscription = () => () => {};
+const searchPageSize = 10;
+// At most 16 approved collections with up to 32 documents each.
+const maximumSearchPages = 52;
+
+type FailureMessage = 'error' | 'pageError' | 'uncertain';
+
+function isRetryableSearchFailure(error: unknown) {
+  return (
+    (error instanceof ApiTransportError && error.code === 'network_error') ||
+    (error instanceof ApiProblemError && error.problem.status === 429) ||
+    (error instanceof DOMException && error.name === 'AbortError')
+  );
+}
+
 export function RunbooksPage() {
   const api = useOptionalAssistantApi();
   const { snapshot } = useAuth();
@@ -70,8 +86,12 @@ function PrivateRunbooks({
   const { t, locale, formatNumber } = useLocale();
   const [mode, setMode] = useState<'search' | 'manage'>('search');
   const [query, setQuery] = useState('');
-  const [searched, setSearched] = useState('');
-  const [results, setResults] = useState<RunbookResults | null>(null);
+  const [resultPage, setResultPage] = useState<{
+    readonly query: string;
+    readonly cursors: readonly string[];
+    readonly results: RunbookResults;
+  } | null>(null);
+  const results = resultPage?.results ?? null;
   const [document, setDocument] = useState<RunbookContent | null>(null);
   const [catalog, setCatalog] = useState<RunbookCatalog | null>(null);
   const [candidate, setCandidate] = useState('');
@@ -81,7 +101,7 @@ function PrivateRunbooks({
   } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<'error' | 'saved' | 'uncertain' | 'paused' | null>(null);
+  const [message, setMessage] = useState<FailureMessage | 'saved' | 'paused' | null>(null);
   const [paused, setPaused] = useState(false);
   const work = useRef<AbortController | null>(null);
   const serial = useRef(0);
@@ -97,8 +117,7 @@ function PrivateRunbooks({
     committing.current = false;
     setBusy(false);
     setQuery('');
-    setSearched('');
-    setResults(null);
+    setResultPage(null);
     setDocument(null);
     setCatalog(null);
     setCandidate('');
@@ -159,7 +178,7 @@ function PrivateRunbooks({
   const perform = async <T,>(
     action: (signal: AbortSignal) => Promise<T>,
     accept: (value: T) => void,
-    uncertain = false,
+    onError: (error: unknown) => FailureMessage = () => 'error',
   ) => {
     if (paused || work.current !== null || api.getOwner() !== owner) return;
     const controller = new AbortController();
@@ -175,8 +194,8 @@ function PrivateRunbooks({
         accept(value);
         heading.current?.focus();
       }
-    } catch {
-      if (current()) setMessage(uncertain ? 'uncertain' : 'error');
+    } catch (error) {
+      if (current()) setMessage(onError(error));
     } finally {
       if (current()) {
         work.current = null;
@@ -185,15 +204,32 @@ function PrivateRunbooks({
       }
     }
   };
-  const search = (cursor = '') => {
-    const text = cursor === '' ? query : searched;
-    setDocument(null);
-    setResults(null);
+  const search = (text: string, cursors: readonly string[], paging = false) => {
+    const cursor = cursors.at(-1);
+    if (cursor === undefined) return;
     void perform(
-      (signal) => api.runbookSearch(owner, { query: text, locale, limit: 10, cursor }, signal),
+      async (signal) => {
+        setDocument(null);
+        if (!paging) setResultPage(null);
+        const value = await api.runbookSearch(
+          owner,
+          { query: text, locale, limit: searchPageSize, cursor },
+          signal,
+        );
+        if (
+          value.next_cursor !== '' &&
+          (cursors.length >= maximumSearchPages || cursors.includes(value.next_cursor))
+        )
+          throw new Error('Document search cursor did not advance.');
+        return value;
+      },
       (value) => {
-        setResults(value);
-        setSearched(text);
+        setResultPage({ query: text, cursors, results: value });
+      },
+      (error) => {
+        if (paging && isRetryableSearchFailure(error)) return 'pageError';
+        setResultPage(null);
+        return 'error';
       },
     );
   };
@@ -275,7 +311,7 @@ function PrivateRunbooks({
         setCandidate('');
         setMessage('saved');
       },
-      true,
+      () => 'uncertain',
     );
   };
   const switchMode = (next: 'search' | 'manage') => {
@@ -310,7 +346,13 @@ function PrivateRunbooks({
         {t(mode === 'search' ? 'runbooks.search' : 'runbooks.manage')}
       </h2>
       {message !== null ? (
-        <p role={message === 'error' || message === 'uncertain' ? 'alert' : 'status'}>
+        <p
+          role={
+            message === 'error' || message === 'pageError' || message === 'uncertain'
+              ? 'alert'
+              : 'status'
+          }
+        >
           {t(`runbooks.${message}`)}
         </p>
       ) : null}
@@ -321,7 +363,7 @@ function PrivateRunbooks({
             className="runbooks-search"
             onSubmit={(event) => {
               event.preventDefault();
-              search();
+              search(query, ['']);
             }}
           >
             <Field label={t('runbooks.query')}>
@@ -330,8 +372,9 @@ function PrivateRunbooks({
                 disabled={busy || paused}
                 onChange={(event) => {
                   setQuery(event.target.value);
-                  setResults(null);
+                  setResultPage(null);
                   setDocument(null);
+                  if (message === 'pageError') setMessage(null);
                 }}
                 maxLength={256}
                 required
@@ -368,12 +411,27 @@ function PrivateRunbooks({
                   </li>
                 ))}
               </ul>
-              {results !== null && results.next_cursor !== '' ? (
+              {resultPage !== null && resultPage.cursors.length > 1 ? (
                 <Button
                   disabled={busy || paused}
                   variant="secondary"
                   onClick={() => {
-                    search(results.next_cursor);
+                    search(resultPage.query, resultPage.cursors.slice(0, -1), true);
+                  }}
+                >
+                  {t('runbooks.previous')}
+                </Button>
+              ) : null}
+              {resultPage !== null && resultPage.results.next_cursor !== '' ? (
+                <Button
+                  disabled={busy || paused}
+                  variant="secondary"
+                  onClick={() => {
+                    search(
+                      resultPage.query,
+                      [...resultPage.cursors, resultPage.results.next_cursor],
+                      true,
+                    );
                   }}
                 >
                   {t('runbooks.next')}

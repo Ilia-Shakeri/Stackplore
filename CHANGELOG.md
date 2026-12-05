@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.24] - 2026-12-05
+
+- Keep the current reviewed document results during another page request and
+  a transient failure. Add Previous and fresh authorized page reads. Clear
+  results if access or the cursor is no longer valid.
+
 ## [2.0.0-alpha.8.23] - 2026-12-05
 
 - Show an authorized source picker when a link selects a source that has
