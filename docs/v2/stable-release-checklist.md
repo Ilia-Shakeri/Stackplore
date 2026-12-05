@@ -59,6 +59,11 @@ diagnostic measured 24/27 ms and exceeded 10 percent. Acceptance still
 requires the supported installation profile and the independent quality
 and pilot evidence. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
 
+Both new one-hour soak jobs passed. On `583f97b` and `307c98d`, each
+completed 100 cycles, 8,000 reads and 200 health checks with the application,
+PostgreSQL and processor running. The worst cycle read p95 values were
+211 ms and 139 ms respectively. [Soak receipts](../evidence/2.0.0-alpha.8.28/README.md#one-hour-read-and-interface-soak).
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.
