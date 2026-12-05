@@ -15,6 +15,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -107,9 +108,16 @@ function PrivateRunbooks({
   const serial = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const documentHeading = useRef<HTMLHeadingElement>(null);
+  const documentOpener = useRef<HTMLButtonElement | null>(null);
+  const resultsHeadingId = useId();
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const committing = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  const clearDocument = useCallback(() => {
+    documentOpener.current = null;
+    setDocument(null);
+  }, []);
   const clear = useCallback(() => {
     serial.current++;
     work.current?.abort();
@@ -118,13 +126,13 @@ function PrivateRunbooks({
     setBusy(false);
     setQuery('');
     setResultPage(null);
-    setDocument(null);
+    clearDocument();
     setCatalog(null);
     setCandidate('');
     setReview(null);
     setAcknowledged(false);
     form.current?.reset();
-  }, []);
+  }, [clearDocument]);
   useEffect(() => {
     clear();
     return () => {
@@ -209,7 +217,7 @@ function PrivateRunbooks({
     if (cursor === undefined) return;
     void perform(
       async (signal) => {
-        setDocument(null);
+        clearDocument();
         if (!paging) setResultPage(null);
         const value = await api.runbookSearch(
           owner,
@@ -233,9 +241,23 @@ function PrivateRunbooks({
       },
     );
   };
-  const open = (reference: RunbookReference) => {
-    setDocument(null);
-    void perform((signal) => api.runbookDocument(owner, reference, signal), setDocument);
+  const open = (reference: RunbookReference, opener: HTMLButtonElement) => {
+    void perform(
+      (signal) => {
+        clearDocument();
+        return api.runbookDocument(owner, reference, signal);
+      },
+      (value) => {
+        documentOpener.current = opener;
+        setDocument(value);
+      },
+    );
+  };
+  const closeDocument = () => {
+    const opener = documentOpener.current;
+    clearDocument();
+    if (opener?.isConnected && !opener.disabled) opener.focus();
+    else resultsHeading.current?.focus();
   };
   const reload = () => {
     setCatalog(null);
@@ -373,7 +395,7 @@ function PrivateRunbooks({
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setResultPage(null);
-                  setDocument(null);
+                  clearDocument();
                   if (message === 'pageError') setMessage(null);
                 }}
                 maxLength={256}
@@ -386,7 +408,10 @@ function PrivateRunbooks({
             </Button>
           </form>
           <div className="runbooks-columns">
-            <section aria-label={t('runbooks.results')}>
+            <section aria-labelledby={resultsHeadingId}>
+              <h3 id={resultsHeadingId} ref={resultsHeading} tabIndex={-1}>
+                {t('runbooks.results')}
+              </h3>
               {results !== null && results.hits.length === 0 ? (
                 <p role="status">{t('runbooks.empty')}</p>
               ) : null}
@@ -396,8 +421,8 @@ function PrivateRunbooks({
                     <Button
                       variant="secondary"
                       disabled={busy || paused}
-                      onClick={() => {
-                        open(hit.reference);
+                      onClick={(event) => {
+                        open(hit.reference, event.currentTarget);
                       }}
                     >
                       {hit.title}
@@ -450,12 +475,7 @@ function PrivateRunbooks({
                     {document.document.body}
                   </p>
                   <ProvenanceDetails value={document.provenance} />
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setDocument(null);
-                    }}
-                  >
+                  <Button variant="secondary" onClick={closeDocument}>
                     {t('runbooks.close')}
                   </Button>
                 </>

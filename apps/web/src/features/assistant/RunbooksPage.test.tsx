@@ -98,7 +98,7 @@ describe('separate reviewed documents page', () => {
     expect(controlled.api.runbookDocument).not.toHaveBeenCalled();
   });
   it.each(['en', 'fa'] as const)(
-    'searches, opens inert text and clears it on owner change in %s',
+    'returns focus on keyboard close and clears private text on owner change in %s',
     async (locale) => {
       const controlled = controlledConversationApi();
       controlled.api.runbookSearch.mockResolvedValue({
@@ -134,11 +134,24 @@ describe('separate reviewed documents page', () => {
       await user.click(
         screen.getByRole('button', { name: translateText(locale, 'runbooks.search') }),
       );
-      await user.click(await screen.findByRole('button', { name: 'Private result' }));
+      const opener = await screen.findByRole('button', { name: 'Private result' });
+      opener.focus();
+      await user.keyboard('{Enter}');
       await screen.findByText('<script>private-inert-text</script>');
       expect(screen.getByText('Reviewed fixture source').tagName).toBe('DD');
       expect(screen.getByRole('heading', { name: 'Opened document' })).toBe(document.activeElement);
       expect(document.querySelector('.runbooks-document script')).toBeNull();
+
+      await user.tab();
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: translateText(locale, 'runbooks.close') }),
+      );
+      await user.keyboard('{Enter}');
+      expect(screen.queryByText('<script>private-inert-text</script>')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+
+      await user.keyboard('{Enter}');
+      await screen.findByText('<script>private-inert-text</script>');
       act(() => {
         controlled.setOwner(Symbol());
       });

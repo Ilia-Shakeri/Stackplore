@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0-alpha.8.25] - 2026-12-05
+
+- Return keyboard focus to the opening search result after explicit Close.
+  Use the matching results heading if that control is gone. Keep automatic
+  private-data clearing free of focus changes.
+
 ## [2.0.0-alpha.8.24] - 2026-12-05
 
 - Keep the current reviewed document results during another page request and

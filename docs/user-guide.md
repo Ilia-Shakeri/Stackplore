@@ -111,6 +111,8 @@ The report ranks possible explanations for display. Use the cited observations t
 
 From `v2.0.0-alpha.8.24`, **Previous page** and **Next page** fetch the selected results again. If a page fails to load after a brief connection issue, use the same control to retry. If access or the search cursor changed, run a fresh search.
 
+From `v2.0.0-alpha.8.25`, closing a reviewed document returns keyboard focus to its result or the matching results heading.
+
 ## Set preferences and get help
 
 - In the header, choose **English** or **فارسی** and **Light**, **Dark**, or **System**. In **Settings → Preferences** (`/settings/preferences`), choose a calendar, digit style and 12- or 24-hour clock. Persian uses right-to-left layout. Display settings change the format of observation times while preserving the underlying instant. Browser storage keeps local display choices.
