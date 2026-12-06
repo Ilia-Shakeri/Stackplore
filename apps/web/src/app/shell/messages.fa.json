@@ -22,6 +22,8 @@
   "shell.locale.option.fa": "فارسی",
   "shell.navigation.close": "بستن ناوبری",
   "shell.navigation.open": "باز کردن ناوبری",
+  "shell.navigation.observe": "فضای کاری",
+  "shell.navigation.infrastructure": "زیرساخت",
   "shell.navigation.primary": "ناوبری اصلی",
   "shell.navigation.title": "ناوبری",
   "shell.navigation.workspace": "ناوبری فضای کاری",

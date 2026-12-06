@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.8.33] - 2026-12-06
+
+### Frontend
+
+- Redesign navigation, workspace controls, settings, sign-in and setup with
+  a shared glass surface system. Keep labeled controls, visible focus,
+  Persian layouts and opaque surfaces when the browser reduces transparency.
+- Inspect exact timestamps and per-resource observations on monitoring
+  charts. Use the colored series legend, keyboard sample control and complete
+  observation table to compare resource values and gaps.
+- Add hosted screenshots for the browser's main workflows in both languages
+  and themes. Compare them with the earlier signed-in and guest captures.
+
 ## [2.0.0-alpha.8.32] - 2026-12-05
 
 - Capture the complete dashboard page in English and Persian in both

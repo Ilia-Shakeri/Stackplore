@@ -1,4 +1,5 @@
 import { Button } from '@stackplore/ui';
+import { Settings } from '@stackplore/ui/icons';
 import { Children, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
@@ -102,7 +103,10 @@ export function BrowserDashboardLayout({
         </p>
       </header>
       <details className="dashboard-editor">
-        <summary>{t('dashboard.customize')}</summary>
+        <summary>
+          <Settings aria-hidden="true" />
+          {t('dashboard.customize')}
+        </summary>
         <p>{t('dashboard.browserOnly')}</p>
         <ul>
           {layout.map((panel, index) => (

@@ -1,0 +1,51 @@
+# Frontend redesign acceptance and visual evidence
+
+The release rubric totals 100 points. Score the deployed browser revision
+against the exact baseline. Award points only for observations verified
+on the relevant revision. A design score above 95 requires 96 points or
+more, with no unresolved blocker affecting a core workflow, accessibility
+or data accuracy.
+
+## Capture matrix
+
+| View | Before | After | Capture settings |
+| --- | --- | --- | --- |
+| Overview and topology | Baseline canonical browser archive | Canonical browser archive | Guest fixture; English and Persian; light and dark; viewport 1280 × 900 |
+| Monitoring dashboard | Tracked baseline images | Workspace interface archive | Signed-in synthetic fixture; English and Persian; light and dark; viewport 1280 × 960 |
+| Command palette and About | Baseline canonical browser archive | Canonical browser archive | Guest fixture; English and Persian; light and dark; viewport 1280 × 900 |
+| Resources, logs, events, alerts, notifications, search, monitoring, insights, assistant and help | | Workspace interface archive | Guest fixture; English and Persian; light and dark; viewport 1280 × 900 |
+| Setup, sign-in, assistant workspace and preferences | | Workspace interface archive | Synthetic installation; English and Persian; light and dark; viewport 1280 × 960 |
+
+The baseline browser workflow tested source
+`940f9ff5b9ef5fcc926f2ca8861fe23f378affae` for `2.0.0-alpha.8.32`.
+[Baseline CI run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47520459429) ·
+[Baseline guest archive](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47520459429/artifacts/15932814194) ·
+[Retained baseline guest images](images/frontend-glass/before) ·
+[Baseline authenticated dashboard images](images/2.0.0-alpha.8.32)
+
+The nine retained guest PNGs were extracted from a ZIP whose SHA-256
+matched the Actions artifact digest
+`cbd3f00a5ff3e98645410f000d320d005a54163aa92b1f189e6b834fcce4bb68`.
+
+Record the after commit, workflow run, artifact links and any capture
+differences with the published report. Compare screenshots at the same
+viewport, route, theme, locale and fixture role. The empty baseline cells
+refer to after-only coverage. Review the images themselves at desktop
+scale as well as the browser receipt. Sign-in and setup captures require
+blank fixture forms. The hosted archive is temporary, so retain selected
+verified PNGs alongside the published report.
+
+## Scoring rubric
+
+| Area | Points | Required evidence |
+| --- | ---: | --- |
+| Layout and visual finish | 20 | Four points each for navigation and page hierarchy, cohesive surfaces, legible density, balanced empty states and consistent chart-to-page integration. Use before/after inspection. |
+| Desktop and language fit | 18 | Six points each for desktop fit without clipping, English and Persian navigation with stable technical text, and responsive control behavior. Check screenshots and route width assertions. |
+| Accessibility | 24 | Eight points each for zero violations in the automated route samples, keyboard and focus journeys, and visual legibility with contrast, forced-color and reduced-effects checks. |
+| Monitoring and data fidelity | 20 | Four points each for meaningful scales and units, accurate gaps, clear series distinctions, pointer and keyboard inspection, and a usable full data table. Check charts against fixture observations and chart tests. |
+| Core workflows | 12 | Four points each for sign-in and preferences, core navigation including search, and existing resource, alert and assistant workflows. Use the hosted functional suite. |
+| Traceable delivery | 6 | Two points each for exact revision and run links, genuine comparison captures, and updated bilingual documentation. |
+
+For each iteration, keep a score, links to the reviewed evidence and the
+remaining defects. Fix defects and repeat the same checks when the score
+falls below 96. Evidence applies to the hosted Chromium fixtures.

@@ -32,9 +32,9 @@
 
   --sp-radius-xs: 0.25rem;
   --sp-radius-sm: 0.375rem;
-  --sp-radius-md: 0.5rem;
-  --sp-radius-lg: 0.75rem;
-  --sp-radius-xl: 1rem;
+  --sp-radius-md: 0.625rem;
+  --sp-radius-lg: 1rem;
+  --sp-radius-xl: 1.25rem;
   --sp-radius-round: 9999px;
 
   --sp-control-sm: 2rem;

@@ -5,7 +5,9 @@
 }
 
 html {
-  background: var(--sp-bg);
+  background-color: var(--sp-bg);
+  background-image: var(--sp-canvas-glow, none);
+  background-repeat: no-repeat;
   color: var(--sp-text);
   font-family: var(--sp-font-sans);
   font-synthesis: none;

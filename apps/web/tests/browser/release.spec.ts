@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { chromium, expect, test, type Page, type Request, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { captureGuestFrontend, verifyHostedGlassFallback } from './frontend-design-proof';
 
 declare global {
   interface Window {
@@ -359,6 +360,8 @@ for (const locale of ['en', 'fa']) {
               path: `${evidence}/screenshots/${route.slice(1)}-${locale}-${String(width)}-${theme}.png`,
               fullPage: true,
             });
+          } else {
+            await captureGuestFrontend(page, route.slice(1), locale, theme);
           }
         }
         for (const path of ['/monitoring', '/insights', '/assistant', '/help']) {
@@ -393,6 +396,7 @@ for (const locale of ['en', 'fa']) {
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
             `${path} overflow`,
           ).toBe(true);
+          await captureGuestFrontend(page, path.slice(1), locale, theme);
         }
         const paletteTrigger = page.getByRole('button', {
           name: locale === 'fa' ? 'بازکردن پالت فرمان' : 'Open command palette',
@@ -470,6 +474,7 @@ for (const locale of ['en', 'fa']) {
         await expect(page.getByRole('main')).toBeFocused();
         const environmentSelector =
           theme === 'light' ? await verifyEnvironmentSelection(page, locale, width) : undefined;
+        const glassFallback = await verifyHostedGlassFallback(page, theme);
         expect(errors).toEqual([]);
         await receipt(`${locale}-${String(width)}-${theme}`, {
           scope: 'Loopback disposable synthetic guest fixture; local observations only.',
@@ -484,6 +489,7 @@ for (const locale of ['en', 'fa']) {
             focusReturn: true,
           },
           ...(environmentSelector === undefined ? {} : { environmentSelector }),
+          ...(glassFallback === undefined ? {} : { glassFallback }),
           httpFailures: responseFailures.get(page) ?? [],
         });
       });

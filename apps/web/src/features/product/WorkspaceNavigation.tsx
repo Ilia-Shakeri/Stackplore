@@ -1,12 +1,13 @@
+import { CircleHelp, Gauge, Home, LayoutDashboard, MessagesSquare } from '@stackplore/ui/icons';
 import { useLocale } from '../../i18n';
 import { useProductSource } from './product-context';
 
 const destinations = [
-  { id: 'overview', path: '/overview' },
-  { id: 'monitoring', path: '/monitoring' },
-  { id: 'insights', path: '/insights' },
-  { id: 'assistant', path: '/assistant' },
-  { id: 'help', path: '/help' },
+  { id: 'overview', path: '/overview', icon: Home },
+  { id: 'monitoring', path: '/monitoring', icon: Gauge },
+  { id: 'insights', path: '/insights', icon: LayoutDashboard },
+  { id: 'assistant', path: '/assistant', icon: MessagesSquare },
+  { id: 'help', path: '/help', icon: CircleHelp },
 ] as const;
 
 export type WorkspacePage = (typeof destinations)[number]['id'];
@@ -20,13 +21,14 @@ export function WorkspaceNavigation({ current }: { readonly current: WorkspacePa
   const { selectedSource } = useProductSource();
   return (
     <nav className="workspace-navigation" aria-label={t('workspace.navigation')}>
-      {destinations.map(({ id, path }) => (
+      {destinations.map(({ id, path, icon: Icon }) => (
         <a
           key={id}
           href={workspaceHref(path, selectedSource)}
           aria-label={t('workspace.open', { name: t(`route.${id}.title`) })}
           aria-current={id === current ? 'page' : undefined}
         >
+          <Icon aria-hidden="true" />
           {t(`route.${id}.title`)}
         </a>
       ))}
@@ -43,8 +45,9 @@ export function WorkspaceShortcuts() {
       <div className="workspace-shortcuts">
         {destinations
           .filter(({ id }) => id !== 'overview')
-          .map(({ id, path }) => (
+          .map(({ id, path, icon: Icon }) => (
             <a key={id} href={workspaceHref(path, selectedSource)}>
+              <Icon aria-hidden="true" />
               <strong>{t(`route.${id}.title`)}</strong>
               <span>{t(`route.${id}.description`)}</span>
             </a>

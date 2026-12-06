@@ -8,6 +8,11 @@ import { assistantJourney } from './assistant-journey';
 import { assistantLiveJourney } from './assistant-live-journey';
 import { assistantGuidanceJourney } from './assistant-guidance-journey';
 import { realApplicationSoak, realFeatureOffBaseline } from './hosted-workload';
+import {
+  auditFrontendPage,
+  captureHostedFrontend,
+  captureSignedFrontend,
+} from './frontend-design-proof';
 
 const locale = process.env.SP_BROWSER_LOCALE === 'fa' ? 'fa' : 'en';
 const text = Object.assign(
@@ -92,6 +97,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await page.goto('/overview');
     await expect(page).toHaveURL(/\/setup/u);
     await verifyThemeControl(page);
+    await captureSignedFrontend(page, 'setup', locale);
     await page.locator('input[name="display_name"]').fill('Browser Administrator');
     await page.locator('input[name="login_name"]').fill('browser_admin');
     await privateInput(page.locator('input[name="password"]'), administratorPassword);
@@ -134,6 +140,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await theme.selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(trend.locator('.trend-plot-scale')).toBeVisible();
+    if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'dark');
     await page.evaluate(() => {
       globalThis.scrollTo(0, 0);
     });
@@ -144,6 +151,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     });
     await theme.selectOption('light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'light');
     await page.evaluate(() => {
       globalThis.scrollTo(0, 0);
     });
@@ -175,6 +183,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await page.goto('/assistant');
     const choices = page.locator('.assistant-resource-choices button');
     await expect(choices.first()).toBeVisible();
+    await captureSignedFrontend(page, 'assistant-workspace', locale);
     await choices.first().click();
     await expect(page.locator('#assistant-selected-resource')).toBeFocused();
     await expect(page.locator('.assistant textarea')).toBeVisible();
@@ -267,6 +276,10 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
         settings.mutation_mode.docker_write_enabled === false &&
         settings.mutation_mode.kubernetes_write_enabled === false,
     ).toBe(true);
+    if (captureHostedFrontend) {
+      await page.goto('/settings/preferences');
+      await captureSignedFrontend(page, 'preferences', locale);
+    }
 
     await page.goto('/resources');
     await page.locator('main a[href^="/resources/"]').first().click();
@@ -314,6 +327,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await logout(page);
 
     await verifyThemeControl(page);
+    await captureSignedFrontend(page, 'login', locale);
     await page.locator('input[name="login_name"]').fill('browser_viewer');
     await privateInput(page.locator('input[name="password"]'), viewerPassword);
     await page.getByRole('button', { name: label('auth.login.submit'), exact: true }).click();

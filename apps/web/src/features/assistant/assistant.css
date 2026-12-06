@@ -1,6 +1,8 @@
 .assistant {
-  border: 1px solid var(--sp-border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--sp-glass-border);
+  border-radius: var(--sp-radius-xl);
+  background: var(--sp-glass-panel);
+  box-shadow: var(--sp-glass-shadow);
   padding: 1.25rem;
   min-width: 0;
   overflow-wrap: anywhere;

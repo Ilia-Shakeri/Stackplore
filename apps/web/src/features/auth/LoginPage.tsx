@@ -1,16 +1,10 @@
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  Field,
-  Input,
-} from '@stackplore/ui';
+import { Button, CardContent, CardDescription, CardHeader, Field, Input } from '@stackplore/ui';
+import { LogIn } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { AuthBootPage } from './AuthBootPage';
+import { AuthPanel } from './AuthPanel';
 import { classifyAuthFailure } from './auth-api';
 import { useAuth } from './auth-context';
 import { clearPasswordFields, isValidPasswordText, readFormText } from './auth-form';
@@ -96,55 +90,54 @@ export function LoginPage({ next }: LoginPageProps) {
   };
 
   return (
-    <div className="auth-page">
-      <Card className="auth-card" tone="raised">
-        <CardHeader>
-          <p className="route-page__eyebrow">{t('auth.login.eyebrow')}</p>
-          <h1 className="ui-card__title">{t('route.login.title')}</h1>
-          <CardDescription>{t('auth.login.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form className="auth-form" aria-busy={submitting || undefined} onSubmit={handleSubmit}>
-            {errorKey === null ? null : (
-              <div ref={errorRef} className="auth-form__error" role="alert" tabIndex={-1}>
-                {t(errorKey)}
-              </div>
-            )}
-            <Field
-              label={t('auth.field.loginName')}
-              error={fieldErrors.has('login_name') ? t('auth.field.invalid') : undefined}
-              required
-            >
-              <Input
-                autoCapitalize="none"
-                autoComplete="username"
-                dir="ltr"
-                maxLength={64}
-                minLength={3}
-                name="login_name"
-                pattern="[A-Za-z0-9](?:[A-Za-z0-9._-]{1,62}[A-Za-z0-9])"
-                spellCheck={false}
-              />
-            </Field>
-            <Field
-              label={t('auth.field.password')}
-              error={fieldErrors.has('password') ? t('auth.field.invalid') : undefined}
-              required
-            >
-              <Input
-                autoComplete="current-password"
-                dir="ltr"
-                maxLength={128}
-                name="password"
-                type="password"
-              />
-            </Field>
-            <Button className="auth-form__submit" loading={submitting} type="submit">
-              {t('auth.login.submit')}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthPanel>
+      <CardHeader>
+        <p className="route-page__eyebrow">{t('auth.login.eyebrow')}</p>
+        <h1 className="ui-card__title">{t('route.login.title')}</h1>
+        <CardDescription>{t('auth.login.description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className="auth-form" aria-busy={submitting || undefined} onSubmit={handleSubmit}>
+          {errorKey === null ? null : (
+            <div ref={errorRef} className="auth-form__error" role="alert" tabIndex={-1}>
+              {t(errorKey)}
+            </div>
+          )}
+          <Field
+            label={t('auth.field.loginName')}
+            error={fieldErrors.has('login_name') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoCapitalize="none"
+              autoComplete="username"
+              dir="ltr"
+              maxLength={64}
+              minLength={3}
+              name="login_name"
+              pattern="[A-Za-z0-9](?:[A-Za-z0-9._-]{1,62}[A-Za-z0-9])"
+              spellCheck={false}
+            />
+          </Field>
+          <Field
+            label={t('auth.field.password')}
+            error={fieldErrors.has('password') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoComplete="current-password"
+              dir="ltr"
+              maxLength={128}
+              name="password"
+              type="password"
+            />
+          </Field>
+          <Button className="auth-form__submit" loading={submitting} type="submit">
+            {submitting ? null : <LogIn data-ui-mirror-inline aria-hidden="true" />}
+            {t('auth.login.submit')}
+          </Button>
+        </form>
+      </CardContent>
+    </AuthPanel>
   );
 }

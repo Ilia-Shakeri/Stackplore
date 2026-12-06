@@ -1,4 +1,14 @@
 import { ApiProblemError, ApiTransportError } from '@stackplore/api-client';
+import {
+  Bell,
+  Boxes,
+  ChevronDown,
+  ChevronUp,
+  Gauge,
+  LayoutDashboard,
+  RotateCw,
+  Server,
+} from '@stackplore/ui/icons';
 import type {
   ProductAlertPage,
   ProductEnvironmentPage,
@@ -38,6 +48,16 @@ import type { MetricTrendRange } from './MetricTrend';
 import { OverviewInsights } from './OverviewInsights';
 import { DashboardLayout } from './DashboardLayout';
 import { WorkspaceNavigation, WorkspaceShortcuts } from './WorkspaceNavigation';
+const monitorItems = [
+  { id: 'cpu', icon: Gauge },
+  { id: 'memory', icon: Server },
+  { id: 'restarts', icon: RotateCw },
+  { id: 'receive', icon: ChevronDown },
+  { id: 'send', icon: ChevronUp },
+  { id: 'dashboard', icon: LayoutDashboard },
+] as const;
+
+
 export { ProductTopologyPage } from './ExplorationTopologyPage';
 export { ProductLogsPage } from './ExplorationLogsPage';
 export { ProductEventsPage } from './ExplorationEventsPage';
@@ -318,26 +338,34 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
         <ProductState text={t('product.source.unavailableSelection')} />
       ) : null}
       {showSourcePicker ? (
-        <label className="product-source-select">
-          <span>{t('product.source.label')}</span>
-          <select
-            onChange={(event) => {
-              selectSource(event.target.value);
-            }}
-            value={pickerValue}
-          >
-            {state.kind === 'source-unavailable' ? (
-              <option value="" disabled>
-                {t('product.source.choose')}
-              </option>
-            ) : null}
-            {sourceChoices.map((source) => (
-              <option key={source.id} value={source.id}>
-                {source.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="workspace-controls">
+          <label className="product-source-select">
+            <span className="workspace-control-label">
+              <Boxes aria-hidden="true" />
+              {t('product.source.label')}
+            </span>
+            <select
+              onChange={(event) => {
+                selectSource(event.target.value);
+              }}
+              value={pickerValue}
+            >
+              {sourceUnavailable ? (
+                <option value="" disabled>
+                  {t('product.source.choose')}
+                </option>
+              ) : null}
+              {sourceChoices.map((source) => (
+                <option key={source.id} value={source.id}>
+                  {source.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {page === 'monitoring' && state.kind === 'ready' ? (
+            <TimeRangeControl minutes={minutes} select={selectTime} />
+          ) : null}
+        </div>
       ) : null}
       {state.kind === 'ready' ? (
         <>
@@ -354,25 +382,19 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
             />
           ) : null}
           {page === 'overview' ? <WorkspaceShortcuts /> : null}
-          {page === 'monitoring' ? (
-            <div className="exploration-filters">
-              <TimeRangeControl minutes={minutes} select={selectTime} />
-            </div>
-          ) : null}
           {page === 'monitoring' && history !== null ? (
             <>
               <nav className="workspace-navigation" aria-label={t('workspace.metrics')}>
-                {(['cpu', 'memory', 'restarts', 'receive', 'send', 'dashboard'] as const).map(
-                  (item) => (
-                    <a
-                      key={item}
-                      href={monitorHref(view.search, selectedSource, item)}
-                      aria-current={monitor === item ? 'page' : undefined}
-                    >
-                      {t(`workspace.metric.${item}`)}
-                    </a>
-                  ),
-                )}
+                {monitorItems.map(({ id, icon: Icon }) => (
+                  <a
+                    key={id}
+                    href={monitorHref(view.search, selectedSource, id)}
+                    aria-current={monitor === id ? 'page' : undefined}
+                  >
+                    <Icon aria-hidden="true" />
+                    {t(`workspace.metric.${id}`)}
+                  </a>
+                ))}
               </nav>
               <Suspense fallback={<ProductState text={t('product.loading')} />}>
                 <MonitoringPanels mode={monitor}>
@@ -565,21 +587,25 @@ function MetricSummary({
   };
   const values = [
     {
+      icon: Boxes,
       label: t('product.metric.environments'),
       value: dataAllowed(environments.availability)
         ? formatNumber(environments.items.length)
         : availabilityLabel(environments.availability, t),
     },
     {
+      icon: Gauge,
       label: t('product.metric.cpu'),
       value: formatMetric('cpu.usage.cores', 1, t('product.metric.cores'), 2),
     },
     {
+      icon: Server,
       label: t('product.metric.memory'),
       value: formatMetric('memory.usage.bytes', 1024 * 1024, t('product.metric.mib')),
     },
-    { label: t('product.metric.restarts'), value: formatMetric('restart.count') },
+    { icon: RotateCw, label: t('product.metric.restarts'), value: formatMetric('restart.count') },
     {
+      icon: Bell,
       label: t('product.metric.activeAlerts'),
       value: `${alerts.page.has_more ? '≥ ' : ''}${formatNumber(alerts.items.filter((alert) => alert.state !== 'resolved').length)}`,
     },
@@ -604,10 +630,13 @@ function MetricSummary({
             : null}
         </p>
       ) : null}
-      {values.map((metric) => (
-        <div key={metric.label}>
-          <span>{metric.label}</span>
-          <strong>{metric.value}</strong>
+      {values.map(({ icon: Icon, label, value }) => (
+        <div key={label}>
+          <span className="metric-summary__label">
+            <Icon aria-hidden="true" />
+            {label}
+          </span>
+          <strong>{value}</strong>
         </div>
       ))}
     </section>

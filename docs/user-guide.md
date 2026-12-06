@@ -84,6 +84,17 @@ comparison. The data table keeps all observations regardless of the plotted
 series selection. The scale uses the metric unit and marks gaps in time by
 leaving the line open.
 
+The desktop shell groups navigation by task. Icon buttons keep accessible
+names, and the header includes the command palette, locale and theme.
+Monitoring places the source and time controls together. The chart legend
+shows each resource's latest loaded value, or its observed value at the
+cursor's exact timestamp. A missing observation stays blank. Use the data
+table for the complete loaded sample list. The interface follows browser
+settings for reduced motion, higher contrast and reduced transparency.
+
+See the [before-and-after review](frontend-redesign-qa.md) for the tested
+browser views and the scope of the accessibility and visual checks.
+
 ## Follow alerts and notifications
 
 1. Open **Alerts** (`/alerts`) for the selected source. Inspect an alert's resource, state, and available evidence, then compare the matching metric and event window. The state filter applies to alerts loaded in the current view.

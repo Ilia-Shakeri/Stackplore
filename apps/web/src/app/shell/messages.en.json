@@ -22,6 +22,8 @@
   "shell.locale.option.fa": "فارسی",
   "shell.navigation.close": "Close navigation",
   "shell.navigation.open": "Open navigation",
+  "shell.navigation.observe": "Workspace",
+  "shell.navigation.infrastructure": "Infrastructure",
   "shell.navigation.primary": "Primary navigation",
   "shell.navigation.title": "Navigation",
   "shell.navigation.workspace": "Workspace navigation",

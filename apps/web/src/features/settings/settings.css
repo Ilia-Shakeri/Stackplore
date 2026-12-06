@@ -6,9 +6,10 @@
   gap: var(--sp-space-4);
   min-inline-size: 0;
   padding: clamp(1rem, 3vw, 1.75rem);
-  border: 1px solid var(--sp-border);
+  border: 1px solid var(--sp-glass-border);
   border-radius: var(--sp-radius-xl);
-  background: var(--sp-surface);
+  background: var(--sp-glass-panel);
+  box-shadow: var(--sp-glass-shadow);
 }
 .settings-panel h2 {
   margin: 0;

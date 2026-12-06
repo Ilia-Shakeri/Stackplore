@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogClose, DialogContent, Field, Input, useToast } from '@stackplore/ui';
+import { Check, X } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
@@ -129,10 +130,12 @@ export function PasswordChangeDialog({
           <>
             <DialogClose asChild>
               <Button disabled={submitting} variant="outline">
+                <X aria-hidden="true" />
                 {t('auth.password.cancel')}
               </Button>
             </DialogClose>
             <Button form={formId} loading={submitting} type="submit">
+              {submitting ? null : <Check aria-hidden="true" />}
               {t('auth.password.submit')}
             </Button>
           </>

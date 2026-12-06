@@ -3,8 +3,8 @@ import { Menu } from '@stackplore/ui/icons';
 import { useEffect, useRef } from 'react';
 
 import { BrandLogo } from './BrandLogo';
-import { NavigationLinks } from './NavigationLinks';
-import { developmentNavigation, getPrimaryNavigation, getSecondaryNavigation } from './navigation';
+import { NavigationLinks, PrimaryNavigationLinks } from './NavigationLinks';
+import { developmentNavigation, getSecondaryNavigation } from './navigation';
 import { useAuth } from '../../features/auth/auth-context';
 import { useLocale } from '../../i18n';
 
@@ -61,7 +61,7 @@ export function MobileNav({ onOpenChange, open, pathname }: MobileNavProps) {
           <BrandLogo />
         </div>
         <nav className="shell-nav" aria-label={t('shell.navigation.primary')}>
-          <NavigationLinks items={getPrimaryNavigation(role)} onNavigate={closeForNavigation} />
+          <PrimaryNavigationLinks role={role} onNavigate={closeForNavigation} />
         </nav>
         <nav
           className="shell-nav mobile-nav__secondary"

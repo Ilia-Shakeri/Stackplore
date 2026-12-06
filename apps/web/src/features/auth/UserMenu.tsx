@@ -9,6 +9,7 @@ import {
   TechnicalText,
   useToast,
 } from '@stackplore/ui';
+import { ChevronDown, KeyRound, LogOut, UserRound } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 
@@ -66,7 +67,13 @@ export function UserMenu() {
             variant="ghost"
             aria-label={t('auth.userMenu.open')}
           >
-            <span className="user-menu__name">{snapshot.user.displayName}</span>
+            <span className="user-menu__avatar" aria-hidden="true">
+              <UserRound />
+            </span>
+            <bdi className="user-menu__name" dir="auto">
+              {snapshot.user.displayName}
+            </bdi>
+            <ChevronDown className="user-menu__chevron" aria-hidden="true" />
           </Button>
         </DropdownTrigger>
         <DropdownContent
@@ -90,9 +97,11 @@ export function UserMenu() {
               setPasswordOpen(true);
             }}
           >
+            <KeyRound size={17} aria-hidden="true" />
             {t('auth.password.action')}
           </DropdownItem>
           <DropdownItem disabled={submitting} onSelect={() => void handleLogout()}>
+            <LogOut size={17} data-ui-mirror-inline aria-hidden="true" />
             {submitting ? t('auth.logout.pending') : t('auth.logout.action')}
           </DropdownItem>
         </DropdownContent>

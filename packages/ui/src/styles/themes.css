@@ -1,7 +1,14 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --sp-bg: #f4f8fd;
+  --sp-bg: #edf3f9;
+  --sp-glass-panel: rgb(255 255 255 / 84%);
+  --sp-glass-panel-raised: rgb(255 255 255 / 93%);
+  --sp-glass-border: #adbed6;
+  --sp-glass-highlight: rgb(255 255 255 / 95%);
+  --sp-glass-shadow: 0 12px 34px rgb(33 62 108 / 10%);
+  --sp-canvas-glow: radial-gradient(ellipse at 82% 0%, #dee7ff, transparent 48%),
+    radial-gradient(ellipse at 6% 22%, #d9f1f6, transparent 40%);
   --sp-chart-1: #075ad4;
   --sp-chart-2: #007d94;
   --sp-chart-3: #087a55;
@@ -10,7 +17,7 @@
   --sp-chart-6: #6151b3;
   --sp-surface: #ffffff;
   --sp-surface-raised: #ffffff;
-  --sp-surface-muted: #e9f1fa;
+  --sp-surface-muted: #e7effb;
   --sp-surface-hover: #deebf8;
   --sp-text: #071c35;
   --sp-text-muted: #46617d;
@@ -18,8 +25,8 @@
   --sp-border: #d2deec;
   --sp-border-strong: #7185a0;
   --sp-overlay: rgb(6 17 31 / 56%);
-  --sp-primary: #075ad4;
-  --sp-primary-hover: #064fb7;
+  --sp-primary: #154dc1;
+  --sp-primary-hover: #1445a8;
   --sp-primary-active: #06459b;
   --sp-on-primary: #ffffff;
   --sp-info: #007d94;
@@ -39,24 +46,31 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --sp-bg: #06111f;
-  --sp-chart-1: #43bcff;
+  --sp-bg: #080f20;
+  --sp-glass-panel: rgb(15 27 49 / 84%);
+  --sp-glass-panel-raised: rgb(17 30 53 / 92%);
+  --sp-glass-border: #314560;
+  --sp-glass-highlight: rgb(185 216 255 / 15%);
+  --sp-glass-shadow: 0 14px 42px rgb(0 4 15 / 34%);
+  --sp-canvas-glow: radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
+    radial-gradient(ellipse at 4% 18%, #0d3042, transparent 39%);
+  --sp-chart-1: #62c6ff;
   --sp-chart-2: #35d4d1;
   --sp-chart-3: #69dca3;
   --sp-chart-4: #ffbd66;
   --sp-chart-5: #f58ab6;
   --sp-chart-6: #b9a0ff;
-  --sp-surface: #0b1a2d;
-  --sp-surface-raised: #12253b;
-  --sp-surface-muted: #132a43;
-  --sp-surface-hover: #1b3854;
+  --sp-surface: #0e1b32;
+  --sp-surface-raised: #172743;
+  --sp-surface-muted: #192d48;
+  --sp-surface-hover: #21395a;
   --sp-text: #eef8ff;
   --sp-text-muted: #a7bdd4;
   --sp-text-subtle: #8da6c2;
-  --sp-border: #26435f;
+  --sp-border: #314763;
   --sp-border-strong: #637f9e;
   --sp-overlay: rgb(2 6 15 / 74%);
-  --sp-primary: #43bcff;
+  --sp-primary: #62c6ff;
   --sp-primary-hover: #77d1ff;
   --sp-primary-active: #a4e1ff;
   --sp-on-primary: #071424;
@@ -81,24 +95,31 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --sp-bg: #06111f;
-    --sp-chart-1: #43bcff;
+    --sp-bg: #080f20;
+    --sp-glass-panel: rgb(15 27 49 / 84%);
+    --sp-glass-panel-raised: rgb(17 30 53 / 92%);
+    --sp-glass-border: #314560;
+    --sp-glass-highlight: rgb(185 216 255 / 15%);
+    --sp-glass-shadow: 0 14px 42px rgb(0 4 15 / 34%);
+    --sp-canvas-glow: radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
+      radial-gradient(ellipse at 4% 18%, #0d3042, transparent 39%);
+    --sp-chart-1: #62c6ff;
     --sp-chart-2: #35d4d1;
     --sp-chart-3: #69dca3;
     --sp-chart-4: #ffbd66;
     --sp-chart-5: #f58ab6;
     --sp-chart-6: #b9a0ff;
-    --sp-surface: #0b1a2d;
-    --sp-surface-raised: #12253b;
-    --sp-surface-muted: #132a43;
-    --sp-surface-hover: #1b3854;
+    --sp-surface: #0e1b32;
+    --sp-surface-raised: #172743;
+    --sp-surface-muted: #192d48;
+    --sp-surface-hover: #21395a;
     --sp-text: #eef8ff;
     --sp-text-muted: #a7bdd4;
     --sp-text-subtle: #8da6c2;
-    --sp-border: #26435f;
+    --sp-border: #314763;
     --sp-border-strong: #637f9e;
     --sp-overlay: rgb(2 6 15 / 74%);
-    --sp-primary: #43bcff;
+    --sp-primary: #62c6ff;
     --sp-primary-hover: #77d1ff;
     --sp-primary-active: #a4e1ff;
     --sp-on-primary: #071424;
@@ -118,5 +139,18 @@
     --sp-shadow-sm: 0 1px 2px rgb(0 0 0 / 28%);
     --sp-shadow-md: 0 8px 24px rgb(0 0 0 / 36%);
     --sp-shadow-lg: 0 20px 48px rgb(0 0 0 / 46%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  [data-theme='light'],
+  [data-theme='dark'] {
+    --sp-glass-panel: var(--sp-surface);
+    --sp-glass-panel-raised: var(--sp-surface-raised);
+    --sp-glass-border: var(--sp-border-strong);
+    --sp-glass-highlight: transparent;
+    --sp-glass-shadow: none;
+    --sp-canvas-glow: none;
   }
 }

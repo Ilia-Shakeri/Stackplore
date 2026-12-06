@@ -1,6 +1,6 @@
 import type { ProductEnvironmentPage } from '@stackplore/api-client';
 import { Button, Dialog, DialogContent, DialogTrigger, Select, SelectOption } from '@stackplore/ui';
-import { Boxes } from '@stackplore/ui/icons';
+import { Boxes, RotateCw } from '@stackplore/ui/icons';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -124,6 +124,7 @@ function EnvironmentChoices({
             setRevision((value) => value + 1);
           }}
         >
+          <RotateCw aria-hidden="true" />
           {t('shell.environment.reload')}
         </Button>
       </div>
@@ -191,6 +192,7 @@ function EnvironmentChoices({
             setRevision((value) => value + 1);
           }}
         >
+          <RotateCw aria-hidden="true" />
           {t('shell.environment.reload')}
         </Button>
       )}

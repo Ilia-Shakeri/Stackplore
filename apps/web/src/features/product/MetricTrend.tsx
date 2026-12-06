@@ -1,10 +1,21 @@
 import type { ProductMetricHistoryResult } from '@stackplore/api-client';
 import { TechnicalText } from '@stackplore/ui';
+import { Activity, ChevronDown, ChevronUp, Gauge, Server, type LucideIcon } from '@stackplore/ui/icons';
 import { useMemo } from 'react';
 import type { useLocale } from '../../i18n';
 import { dataAllowed, availabilityLabel } from './exploration-ui';
 import { MetricTrendPlot, type TrendPoint } from './MetricTrendPlot';
 import { timestampMicros } from './product-api-common';
+import './metric-trend.css';
+
+const metricIcons: Partial<
+  Record<ProductMetricHistoryResult['items'][number]['name'], LucideIcon>
+> = {
+  'cpu.usage.cores': Gauge,
+  'memory.usage.bytes': Server,
+  'network.receive.bytes_total': ChevronDown,
+  'network.send.bytes_total': ChevronUp,
+};
 
 export interface MetricTrendRange {
   readonly from: string;
@@ -57,24 +68,28 @@ export function MetricTrend({
   );
   const seriesCount = new Set(points.map((point) => point.resourceId)).size;
   const latest = points.at(-1);
+  const MetricIcon = metricIcons[metric] ?? Activity;
   const formatValue = (value: number) =>
     `${formatNumber(value, { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 })} ${unit}`;
   return (
     <section className="trend-card">
       <header>
-        <div>
-          <h2>{title}</h2>
-          <p>
-            {dataAllowed(history.availability)
-              ? t('trend.requestedWindow')
-              : availabilityLabel(history.availability, t)}
-          </p>
-          <div className="trend-states">
-            {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
-            {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+        <div className="trend-card-heading">
+          <span className="trend-card-icon">
+            <MetricIcon size={17} aria-hidden="true" />
+          </span>
+          <div>
+            <h2>{title}</h2>
+            {dataAllowed(history.availability) ? null : (
+              <p>{availabilityLabel(history.availability, t)}</p>
+            )}
+            <div className="trend-states">
+              {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
+              {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+            </div>
           </div>
         </div>
-        <div className="trend-summary">
+        <div className="trend-summary" data-value={seriesCount === 1 || undefined}>
           {latest === undefined ? (
             <p>{t('product.trend.empty')}</p>
           ) : seriesCount === 1 ? (

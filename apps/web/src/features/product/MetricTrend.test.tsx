@@ -153,6 +153,37 @@ describe('metric trend evidence', () => {
     fireEvent.pointerMove(plot, { pointerType: 'mouse', clientX: 80, clientY: 48 });
     expect(container.querySelector('.trend-crosshair')).toBeNull();
   });
+  it('shows only observations recorded at the shared cursor time', () => {
+    const { container } = show(
+      history([
+        sample(0, 2),
+        sample(0, 5, secondResource),
+        sample(1, 3),
+        { ...sample(1, 7, secondResource), sampled_at: '2026-08-16T08:00:30Z' },
+      ]),
+    );
+    const slider = screen.getByRole('slider', { name: 'Browse observations' });
+    const firstSeries = screen.getByRole('button', { name: resource });
+    const secondSeries = screen.getByRole('button', { name: secondResource });
+    expect(firstSeries.querySelector('data')?.getAttribute('value')).toBe('3');
+    expect(secondSeries.querySelector('data')?.getAttribute('value')).toBe('7');
+
+    fireEvent.change(slider, { target: { value: '0' } });
+    expect(container.querySelectorAll('.trend-crosshair circle')).toHaveLength(2);
+    expect(firstSeries.querySelector('data')?.getAttribute('value')).toBe('2');
+    expect(secondSeries.querySelector('data')?.getAttribute('value')).toBe('5');
+
+    fireEvent.change(slider, { target: { value: '1' } });
+    expect(container.querySelectorAll('.trend-crosshair circle')).toHaveLength(1);
+    expect(firstSeries.querySelector('data')).toBeNull();
+    expect(firstSeries.querySelector('abbr')?.getAttribute('title')).toBe(
+      'No observation at this time',
+    );
+    expect(secondSeries.querySelector('data')?.getAttribute('value')).toBe('7');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selected observation' }));
+    expect(container.querySelector('.trend-crosshair')).toBeNull();
+    expect(firstSeries.querySelector('data')?.getAttribute('value')).toBe('3');
+  });
   it('focuses a chart series without hiding any observations from the data table', () => {
     const { container } = show(history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]));
     const legend = screen.getByRole('list', { name: 'Resource' });

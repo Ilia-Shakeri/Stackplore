@@ -3,11 +3,13 @@ import {
   Bell,
   Boxes,
   CircleHelp,
-  Command,
+  ClipboardCheck,
+  FileText,
   Gauge,
+  History,
   Info,
   LayoutDashboard,
-  List,
+  MessagesSquare,
   Network,
   Settings,
 } from '@stackplore/ui/icons';
@@ -42,17 +44,20 @@ export interface NavigationItem {
     | '/design-system';
 }
 
-const primaryNavigation = [
+const workspaceNavigation = [
   { icon: LayoutDashboard, labelKey: 'route.overview.title', to: '/overview' },
   { icon: Gauge, labelKey: 'route.monitoring.title', to: '/monitoring' },
-  { icon: Command, labelKey: 'route.assistant.title', to: '/assistant' },
+  { icon: MessagesSquare, labelKey: 'route.assistant.title', to: '/assistant' },
   { icon: Activity, labelKey: 'route.insights.title', to: '/insights' },
+] as const satisfies readonly NavigationItem[];
+
+const infrastructureNavigation = [
   { icon: Network, labelKey: 'route.topology.title', to: '/topology' },
   { icon: Boxes, labelKey: 'route.resources.title', to: '/resources' },
-  { icon: Activity, labelKey: 'route.logs.title', to: '/logs' },
-  { icon: List, labelKey: 'route.events.title', to: '/events' },
+  { icon: FileText, labelKey: 'route.logs.title', to: '/logs' },
+  { icon: History, labelKey: 'route.events.title', to: '/events' },
   { icon: Bell, labelKey: 'route.alerts.title', to: '/alerts' },
-  { icon: List, labelKey: 'route.audit.title', to: '/audit' },
+  { icon: ClipboardCheck, labelKey: 'route.audit.title', to: '/audit' },
 ] as const satisfies readonly NavigationItem[];
 
 export const secondaryNavigation = [
@@ -67,10 +72,21 @@ const viewerSecondaryNavigation = [
   { icon: Info, labelKey: 'route.about.title', to: '/about' },
 ] as const satisfies readonly NavigationItem[];
 
+export function getPrimaryNavigationGroups(role: UserRole) {
+  return [
+    { labelKey: 'shell.navigation.observe', items: workspaceNavigation },
+    {
+      labelKey: 'shell.navigation.infrastructure',
+      items:
+        role === 'administrator'
+          ? infrastructureNavigation
+          : infrastructureNavigation.filter((item) => item.to !== '/audit'),
+    },
+  ] as const;
+}
+
 export function getPrimaryNavigation(role: UserRole): readonly NavigationItem[] {
-  return role === 'administrator'
-    ? primaryNavigation
-    : primaryNavigation.filter((item) => item.to !== '/audit');
+  return getPrimaryNavigationGroups(role).flatMap(({ items }): readonly NavigationItem[] => items);
 }
 
 export function getSecondaryNavigation(role: UserRole): readonly NavigationItem[] {
