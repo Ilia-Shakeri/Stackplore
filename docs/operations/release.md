@@ -1,6 +1,6 @@
 # Release artifacts and verification
 
-Latest recorded version-2 artifact acceptance is **2.0.0-alpha.3** at immutable `21475ec1135c0496c5929329738142f3c0d5a9d0`, schema18. [Public proof](../evidence/2.0.0-alpha.3/published-release.json) binds fourteen main/tag jobs, signed publication,39 files, eight strict scans and actual Windows recovery. Development alpha.4 is an unfinished conversation foundation. The detailed earlier trial sequence below retains its historical scope; current engine, branch/quality, capacity and full version-2 gates remain separate.
+Latest recorded independent public Windows/archive recovery acceptance is **2.0.0-alpha.3** at immutable `21475ec1135c0496c5929329738142f3c0d5a9d0`, schema18. [Public proof](../evidence/2.0.0-alpha.3/published-release.json) binds fourteen main/tag jobs, signed publication,39 files, eight strict scans and actual Windows recovery. Later version-2 previews and the current private-history candidate are tracked in the active implementation ledger; they do not inherit that independent recovery acceptance. The detailed earlier trial sequence below retains its historical scope; current engine, branch/quality, capacity and full version-2 gates remain separate.
 
 Corrective **1.0.3** is published and independently accepted, schema **17**, immutable `v1.0.3` at `656581cf05d4774358d5644a6e1af3c69a210f81`. [Public acceptance](../evidence/1.0.3/published-release.json) binds the exact source and artifacts. Customer installation, provider rights, receiver delivery and capacity require separate operator proof. Historical 1.0.2 acceptance and receipts below retain their original scope.
 
@@ -25,6 +25,14 @@ tag/blocked-release attempts remain failed, and the unchanged-tag retry passed.
 The later main-only harness/report-retention fix is separate from released source.
 
 ## Maintainer sequence
+
+Stage8 adds a corpus readiness floor for non-alpha version2 publication in both
+`check-ci` and `publish`. Actual review files must match exact corpus bytes and
+reviewer/count metadata. Alpha checkpoints keep technical verification gates
+without claiming corpus acceptance. This floor does not replace profile quality,
+pilot or independent stable-asset acceptance. [Scope and schema](../v2/stage8-readiness.md).
+The active maintainer runs tests/builds only on GitHub Actions; references below
+to local gates apply to separately authorized environments.
 
 1. Complete the milestone's local gate with real PostgreSQL and all named browser,
    provider, deployment and recovery checks. Review the diff and changelog; keep
@@ -121,6 +129,23 @@ the release; it does not count as a passing check.
 
 ## Verify before extraction or loading
 
+The separate `stage10-published-check` workflow records a hosted verification
+of the downloaded Linux amd64 archive. On manual dispatch, supply the exact
+published `release_tag` and the independently reviewed full `expected_commit`.
+It checks the official tag before and after download, verifies the signed
+manifest and archive provenance, and matches the archive's SHA-256 against
+the manifest. The run produces `stage10-published-linux-amd64-attempt-<n>` with
+the release ID, verifier revision, asset hashes and check status.
+
+Set `native_smoke` to verify the published PostgreSQL image as well and run the
+downloaded Linux binary against that image on the runner. The workflow first
+checks both archives against the signed manifest and their provenance. It checks
+out the selected commit and uses that release's PostgreSQL fixture and native
+smoke script. The separate `stage10-published-native-smoke-attempt-<n>` receipt records guest
+and administrator smoke results, stage outcomes and fixture removal. It covers
+the Linux startup path. Database recovery, other platforms, pilot and stable
+acceptance still require their own evidence.
+
 Use a trusted installed GitHub CLI that supports artifact attestation verification.
 Get the expected tag and commit from the reviewed source, independently of the
 downloaded `release.json`. Download the selected archive, `SHA256SUMS` and
@@ -185,3 +210,20 @@ The implementation follows the primary [artifact-attestation guide](https://docs
 the [verification command reference](https://cli.github.com/manual/gh_attestation_verify),
 the [Trivy SBOM reference](https://trivy.dev/docs/latest/supply-chain/sbom/), and the
 [Gitleaks CLI reference](https://github.com/gitleaks/gitleaks#usage).
+
+## Existing-tag publication and minimal permissions
+
+The publisher first peels the existing matching tag to its exact source and
+requires its full verification. Creation uses that already verified `tag_name`
+and omits `target_commitish`, which the [official release API](https://docs.github.com/en/rest/releases/releases#create-a-release)
+describes as unused for an existing tag. The same documentation requires workflow
+write authorization for some resolved target commits. Sending a redundant target
+can therefore invoke an unrelated scope check; this is a diagnosis to verify,
+not proof of the cause of any specific HTTP403. Do not request broader token
+permissions as a first workaround. The pipeline retains contents-write only.
+
+After uploading all checked assets, the publisher rechecks the tag/source and
+exact-tag verification before making a draft public. A moved tag or failed gate
+leaves the draft for inspection. No tag or release is overwritten. API errors
+identify a fixed operation and an exhausted-quota flag without echoing upstream
+body text. These checks do not manufacture human quality or stable acceptance.

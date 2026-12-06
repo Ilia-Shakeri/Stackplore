@@ -1,5 +1,479 @@
 # Changelog
 
+## [2.0.0-alpha.8.35] - 2026-12-06
+
+- Refresh the web license inventory checksum after the `cross-spawn`
+  7.1.2 security update. This preview includes the desktop redesign and
+  illustrated guides.
+  [Release evidence](docs/evidence/2.0.0-alpha.8.35/README.md)
+  · [Redesign gallery](docs/frontend-redesign-qa.md)
+
+## [2.0.0-alpha.8.34] - 2026-12-06
+
+### Security
+
+- Upgrade the transitive `cross-spawn` dependency to 7.1.2 to address
+  CVE-2026-137197. This patch includes the desktop redesign from 8.33.
+  [Maintainer advisory](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f)
+  · [Redesign gallery](docs/frontend-redesign-qa.md)
+  · [Release evidence](docs/evidence/2.0.0-alpha.8.34/README.md)
+
+## [2.0.0-alpha.8.33] - 2026-12-06
+
+### Frontend
+
+- Redesign navigation, workspace controls, settings, sign-in and setup with
+  a shared glass surface system. Keep labeled controls, visible focus,
+  Persian layouts and opaque surfaces when the browser reduces transparency.
+- Inspect exact timestamps and per-resource observations on monitoring
+  charts. Use the colored series legend, keyboard sample control and complete
+  observation table to compare resource values and gaps.
+- Add hosted screenshots for the browser's main workflows in both languages
+  and themes. Compare them with the earlier signed-in and guest captures.
+  [Gallery and final visual review](docs/frontend-redesign-qa.md)
+
+## [2.0.0-alpha.8.32] - 2026-12-05
+
+- Capture the complete dashboard page in English and Persian in both
+  themes with the navigation and panel heading visible. Wait for the
+  actual theme before each screenshot.
+- Document the exact Intel Xeon 6975P-C comparisons, CPU allocation,
+  active generation overlap and installed application checks.
+
+- Use the production request timeout in the real PostgreSQL authentication
+  integration test so the race detector has its intended hashing budget.
+
+## [2.0.0-alpha.8.31] - 2026-12-05
+
+- Add the opt-in `read-priority` hosted load experiment. Give the processor
+  one logical CPU, the application and database two, and the browser one.
+  Keep the sample counts, deadlines and latency ceiling in both states.
+
+## [2.0.0-alpha.8.30] - 2026-12-05
+
+- Record runner-visible CPU topology, sibling relationships, bandwidth
+  limits and availability of scheduler counters before the hosted load
+  window. Separate these observations from the unchanged capacity gate.
+
+## [2.0.0-alpha.8.29] - 2026-12-05
+
+- Give monitoring charts a labeled scale, distinct resource series, and
+  a crosshair for exact observations. Inspect with a pointer, touch, or
+  keyboard. Browse one resource at a time while keeping the complete
+  accessible data table.
+- Refine the desktop dashboard in both themes. Keep account-specific
+  layouts and cover the chart controls in English and Persian browser checks.
+
+## [2.0.0-alpha.8.28] - 2026-12-05
+
+- Renew an active run lease and check current access in a single PostgreSQL
+  transaction. Keep the same session, source, role and lease checks on
+  every heartbeat. Stop the run if the joint check fails.
+
+## [2.0.0-alpha.8.27] - 2026-12-05
+
+- Use one bounded read for empty worker polls and keep the same authority
+  checks on candidate claims. Skip unchanged expiry writes after a lease
+  reaches its deadline. Record the latest hosted load and soak evidence.
+
+## [2.0.0-alpha.8.26] - 2026-12-05
+
+- Add a separate hosted load profile that gives the browser its own logical
+  CPU and keeps the API and database on another. Preserve the read counts,
+  both languages, full generation overlap and the 10 percent capacity gate.
+
+## [2.0.0-alpha.8.25] - 2026-12-05
+
+- Return keyboard focus to the opening search result after explicit Close.
+  Use the matching results heading if that control is gone. Keep automatic
+  private-data clearing free of focus changes.
+
+## [2.0.0-alpha.8.24] - 2026-12-05
+
+- Keep the current reviewed document results during another page request and
+  a transient failure. Add Previous and fresh authorized page reads. Clear
+  results if access or the cursor is no longer valid.
+
+## [2.0.0-alpha.8.23] - 2026-12-05
+
+- Show an authorized source picker when a link selects a source that has
+  been removed. Wait for the user's choice before displaying another source.
+
+## [2.0.0-alpha.8.22] - 2026-12-05
+
+- Preserve the open dashboard editor and keyboard focus while metrics refresh
+  in the same account, source and time range. Clear previous results as the
+  scope changes or the read fails.
+
+## [2.0.0-alpha.8.21] - 2026-12-05
+
+- Anchor monitoring and resource charts to the requested time window. Show
+  isolated samples where observation coverage does not connect, and preserve
+  the original observation timestamps in the table.
+
+## [2.0.0-alpha.8.20] - 2026-12-05
+
+- Reuse the current authenticated context when writing the session cookie for
+  product reads. Each request still checks its session and clears a revoked
+  cookie. Add a regression test across the four capacity routes.
+- Use one locked database read for an authorized status cursor with no new
+  events. Keep replay, expiration and access denial on their existing paths.
+
+## [2.0.0-alpha.8.19] - 2026-12-02
+
+- Add an explicit processor CPU allocation for hosted capacity rehearsal.
+  Both feature states keep the same request schedule and acceptance limit.
+
+## [2.0.0-alpha.8.18] - 2026-12-02
+
+- Share the existing recovery pass across production dispatch workers. Claims
+  require a fresh successful pass and retain current authorization checks.
+- Record the separate idle, busy, and one-hour hosted results.
+
+## [2.0.0-alpha.8.17] - 2026-12-02
+
+- Verify rollback and restart at each pending native migration from 18 to 22.
+- Use the same full processor image name from build through Helm registration
+  and wait for the expected tag and image ID on the owned node.
+
+## [2.0.0-alpha.8.16] - 2026-12-02
+
+- Remove idle Smart Assistant claim and recovery lock contention. Keep the
+  existing state-change locks, lease checks and authorization rules.
+- Add a PostgreSQL regression check and retain the measured load result.
+
+## [2.0.0-alpha.8.15] - 2026-12-02
+
+- Bind the checked web license manifest to the patched dependency lockfile.
+- Record the 100-cycle hosted recovery and bilingual browser reconnect results.
+  The load limit and independent pilot acceptance remain open.
+  See [Stage 9 results](docs/v2/stage9-preparation.md).
+
+## [2.0.0-alpha.8.14] - 2026-12-02
+
+- Pin cross-spawn 7.1.0 and minimatch 11.0.8 after the hosted source scan
+  reported CVE-2026-137199 and CVE-2026-140008. Update the transitive glob matcher
+  and retain the successful native rehearsal receipt.
+
+## [2.0.0-alpha.8.13] - 2026-12-02
+
+- Give hosted application reads two dedicated cores during the load check.
+  Keep the original workload, bilingual processor deadlines and p95 limit.
+- Record the separate API timing and three passing abrupt-recovery cycles.
+
+## [2.0.0-alpha.8.12] - 2026-12-02
+
+- Pin the fixed BusyBox package set in the PostgreSQL and application images
+  for CVE-2026-140044.
+- Upload a native recovery receipt only if the rehearsal step ran.
+
+## [2.0.0-alpha.8.11] - 2026-12-02
+
+- Size the hosted diagnostic observer for three dispatches per lifecycle
+  cycle. Retain the first abrupt-recovery attempt and add a budget regression.
+
+## [2.0.0-alpha.8.10] - 2026-12-02
+
+- Fix the hosted browser reconnect check and format the recovery aggregate.
+- Record the successful active processor receipts for Compose and Helm.
+
+## [2.0.0-alpha.8.9] - 2026-12-02
+
+- Verify that the desktop status stream can reconnect to the same admitted
+  run in English and Persian after a transport interruption.
+- Add abrupt application recovery alongside graceful lifecycle checks.
+- Apply the hosted formatter correction and label timed enabled-idle reads.
+
+## [2.0.0-alpha.8.8] - 2026-12-02
+
+- Verify the Helm processor image under its full runtime name and exact ID.
+- Reduce processor wait polling in the hosted load trial. Capture API timing
+  separately from browser-side timing and retain the measured alpha.8.6 failure.
+
+## [2.0.0-alpha.8.7] - 2026-12-02
+
+- Add hosted Compose and Helm checks with an active pinned processor alongside
+  the installed application. Verify authentication, a grounded result, citation
+  access and accounted history for a synthetic resource.
+- Retain source and image metadata for each disposable installation.
+
+## [2.0.0-alpha.8.6] - 2026-12-02
+
+- Isolate processor CPU affinity from the application, PostgreSQL and browser
+  in both halves of the four-CPU hosted load comparison. Keep the 10% p95
+  threshold, request schedule and full real-generation overlap.
+
+## [2.0.0-alpha.8.5] - 2026-11-30
+
+- Check that installed Compose and Helm applications keep readiness and
+  authenticated reads when the enabled local processor is unavailable.
+- Verify disabled route handling, authenticated admission and bounded failure
+  history against the disposable installations.
+
+## [2.0.0-alpha.8.4] - 2026-11-30
+
+- Rehearse post-dispatch cancellation, authenticated status replay and an
+  owned application restart with the pinned local processor.
+- Run a 100-cycle transport rehearsal across ten isolated hosted installations.
+  Require all same-attempt processor and cleanup receipts before aggregation.
+- Record bounded answer-section and citation categories to diagnose rejected
+  model output on hosted runs.
+- Match the off/on load warm-up view and session timing. Keep diagnostic
+  database probes outside timed reads and report route and round timings.
+- Clarify one-section exact quotes in the English guide instructions after
+  hosted replies added an unexpected section.
+- Limit guide citations to hypotheses and next checks in local generation and
+  in final answer validation.
+- Interrupt the packaged forward upgrade before migration 18 can commit.
+  Verify database rollback and restart the same release on the same database.
+- Rehearse an online schema 22 backup with the candidate storage tool and
+  restore into a separate PostgreSQL database.
+- Verify the signed Linux and PostgreSQL artifacts downloaded from a published
+  tag and execute the two native startup modes on a separate hosted runner.
+
+## [2.0.0-alpha.8.3] - 2026-11-14
+
+### Hosted workload and real read/interface soak candidate
+
+- Keep authenticated parallel reads working when a newer request updates
+  session activity first. Keep the latest timestamps and enforce expiry and
+  revocation in the same database write.
+
+- Patch pinned database-image Kerberos and XSLT libraries after the current
+  strict scan reports19 high-severity findings; preserve PostgreSQL17.11 and
+  strict scan rejection, and test against downgrading the fixed package versions.
+- Add a dedicated real application load measurement with unchanged v1 read shape,
+  actual completed-generation overlap and the existing10% p95 regression ceiling.
+- Add a separate60-minute read/interface soak:100 cycles,8000 scoped reads and200
+  health checks, with partial failure receipts and normal session behavior.
+- Sample owned application/processor RSS and descriptors plus database wait/queue
+  metadata; enforce bounded growth and no unsettled runs at the final read.
+- Retain failed shared-CPU load attempts; add an explicit checked CPU allocation
+  for the hosted deployment and losslessly share identical evidence metadata to
+  reduce redundant prefill. Actual new load/soak results remain required.
+- Compare a disabled installation with the enabled installation during one
+  complete generation. Preserve the separate enabled idle/busy measurement.
+- Rehearse the published 1.0.3 Linux archive upgrade and rollback on disposable
+  PostgreSQL. Record strict measurement outcomes in hosted job summaries.
+- Retain the full bilingual real application gate. No product limits or permissions
+  change. Active-generation/restart soak, independent quality and
+  pilot acceptance remain separate and unaccepted until owning receipts exist.
+
+## [2.0.0-alpha.8.2] - 2026-11-10
+
+### Repeated lifecycle preparation
+
+- Add a hosted-only, race-enabled repetition gate for eight service lifecycle
+  boundaries: one hundred iterations each, fixed concurrency and test deadline.
+- Require exact starts and completions; reject missing, duplicate, skipped,
+  failed, truncated and package-level race outcomes. Retain metadata only.
+- Preserve the complete eight-job source gate, runtime and deployment checks.
+  Deployment profile, schema, permission and call budgets remain unchanged.
+- Keep independent quality, real reconnect/restart/soak, load comparison and
+  pilot acceptance open. This is stage9 preparation, not stable2 acceptance.
+- Reduce redundant observation reference metadata only on the private counted
+  wire after a real Persian incident exceeds its unchanged generation deadline.
+  Preserve all facts, original canonical evidence, guidance and output bindings;
+  retain the failed baseline and require fresh owning runtime receipts.
+
+## [2.0.0-alpha.8.1] - 2026-11-10
+
+### Smart Assistant — measured development evaluation and fault receipts
+
+- Measure three public seed passes on the pinned real profile, with exact case,
+  provider and locale denominators; preserve rejected, missing and budget cases.
+- Report latency and validated completion tokens without fabricating human
+  grounding, correct abstention, blind holdout acceptance or failed-call usage.
+- Match the existing application output budget and retain generation-completeness
+  diagnostics. Tune Persian brevity while retaining the published English task
+  contract, evidence, uncertainty and unchanged safety/time limits; preserve
+  earlier rejected baselines.
+- Record owned processor peak RSS, CPU ticks and runner hardware with a CI-only
+  8-GiB RSS ceiling; production capacity remains separately unproven.
+- Add nineteen named fault/database/usage regressions, 72 malformed-output
+  permutations and a bounded single-worker parser fuzz run with safe metadata.
+- Put focused source checks before expensive hosted gates and add a separate
+  development measurement workflow. [Receipts and limits](docs/evidence/2.0.0-alpha.8.1/README.md).
+- Prepare the [stage9 rehearsal matrix](docs/v2/stage9-preparation.md); stage8
+  independent quality and actual pilot gates remain open.
+- Source `2732f13` passes all eight hosted jobs, three real development passes
+  with 72/72 structural observations, nineteen named fault regressions and signed
+  trial. [Exact-tag/publication and scope](docs/evidence/2.0.0-alpha.8.1/README.md)
+  remain separately bound; this is not whole-stage or stable2 acceptance.
+
+## [2.0.0-alpha.8] - 2026-11-09
+
+### Smart Assistant — corpus review and publication floor
+
+- Validate actual bounded review files against corpus revision, digest, counts,
+  authors and distinct reviewers; require a rubric and sealed-holdout attestation.
+- Reject linked/non-regular corpus inputs, oversized reads and final-newline
+  aliases in corpus identities, digests and receipt paths.
+- Require corpus release readiness before beta, candidate, stable and other
+  non-alpha version2 publication; retain alpha technical release gates.
+- Add hosted regression coverage and [stage8 readiness](docs/v2/stage8-readiness.md).
+  Independent review, held-out profile quality, pilot and stable acceptance remain open.
+- Source `ec866ca` passes all eight hosted jobs and signed package/security trial;
+  immutable-tag verification and public publication have [separate receipts](docs/evidence/2.0.0-alpha.8/README.md).
+
+## [2.0.0-alpha.7.3] - 2026-11-09
+
+### Smart Assistant — explicit document guidance checkpoint
+
+- Require separate operator permission and explicit per-question selection before
+  a local answer may use one reviewed document excerpt, capped at 256 UTF-8 bytes.
+- Reserve the document read in the fixed plan; preserve eight reads, one dispatch
+  and existing time/token budgets. Reject simultaneous document and log selection.
+- Bind admission identity to the exact document revision and recheck live session,
+  audience, generation and permission before read, dispatch, publication and witness.
+- Return a typed document citation; forbid its use as an observed fact or a typed
+  report timeline row. Keep source text inert and private state volatile.
+- Append migration22: existing collections default to reference use only. New
+  approvals require explicit `assistance_reviewed`; new v3 digests bind that choice.
+- Add bilingual selection/witness controls and hosted browser/SQL/ownership tests.
+- Reject widened reference prototypes and final-newline identities; reject exact
+  guide quotations with borrowed observation citations without rewriting answers.
+- Keep guide data and request-local guide handles separate from observations;
+  preserve exact sealed revision binding while minimizing processor metadata.
+- Source `20daeeb` passes all eight source jobs, all eight exact-tag jobs, signed package/security trial and public publication;
+  [tag/publication and remaining gates](docs/evidence/2.0.0-alpha.7.3/README.md)
+  are recorded separately. This is not stable2 acceptance.
+
+## [2.0.0-alpha.7.2] - 2026-11-08
+
+### Smart Assistant — document provenance candidate
+
+- Require explicit source attribution, usage basis and operator review for new
+  approvals; bind them to the exact canonical digest and one-use confirmation.
+- Append migration21, preserve legacy text/digests without inferred rights and
+  reject partial source records. Include the shipped schema20 upgrade prefix.
+- Show attribution during review and exact document reads in English/Persian.
+  Keep source text inert; add no crawler, disclosure or generation handoff.
+- Source/tag hosted verification and signed publication pass at `4c48905`;
+  [receipts](docs/evidence/2.0.0-alpha.7.2/README.md). Later guidance, independent
+  quality, pilot and stable2 gates remain open.
+
+## [2.0.0-alpha.7.1] - 2026-11-08
+
+### Smart Assistant — selected metadata export candidate
+
+- Download at most ten selected current-page run metadata records, using a fresh
+  owner-authorized history read before export.
+- Reject changed/missing selections without partial files; fence owner, page,
+  filter, locale and pagehide changes. Keep a closed 32-KiB projection without
+  questions, responses, reports, session details or cursors.
+- Revoke temporary download URLs and leave file custody to the user. Add unit
+  privacy cases and real bilingual administrator/viewer download journeys.
+- Clear private document prose synchronously during pagehide; add a regression that checks the DOM before that event finishes.
+- Keep schema20 and existing HTTP/retention/usage boundaries. Hosted proof,
+  full stage7 integration and stable2 acceptance remain separate open gates.
+
+## [2.0.0-alpha.7] - 2026-11-08
+
+### Smart Assistant — reviewed document candidate
+
+- Introduce immutable migration20 for bounded reviewed corpora, fixed-configuration
+  PostgreSQL full-text search and metadata-only one-use confirmations.
+- Bind approval/revocation to current administrator/session, exact content digest,
+  previous revision, restore generation, explicit confirmation and a dedicated
+  `runbook.manage` recent-auth grant consumed atomically with content and audit.
+- Delete replaced/revoked document rows and derived index entries from future
+  authorized reads; preserve revision tombstones and truthful backup/MVCC limits.
+- Add locale/audience-gated bounded search and fresh version/digest-bound reads.
+  Add private HTTP contracts, checked generated client shapes and a separate
+  English/Persian desktop page for search, exact reads and administrator review.
+  Whole-stage quality and exact release acceptance still require their own gates.
+- All tests/builds/services/scans run on Actions. This candidate is not stable2.0.
+
+## [2.0.0-alpha.6.3] - 2026-11-08
+
+### Smart Assistant — private metadata history candidate
+
+- Repair the operational build-info metric to report the canonical application
+  version instead of the fixed `0.0.0` placeholder, with a regression check.
+- Add bounded current-owner history over retained metadata, authenticated session-
+  and restore-bound cursors, explicit safe HTTP projection and strict typed replies.
+- Add a separate English/Persian desktop page, ten-row replacement pagination,
+  URL status filters, keyboard focus, explicit refresh and owner/page-exit cleanup.
+- Preserve fresh resource authority and explicit new-question submission; history
+  never reconstructs an expired response or report and cannot dispatch work.
+- Prepare the pure reviewed-corpus model without granting approval or adding search.
+  Stage 7 remains partial; human quality, pilot and stable acceptance remain open.
+- Schema19 is unchanged. All verification and package/security checks run on Actions;
+  this candidate needs its own passing receipts before tagging/publication.
+  [Contract, limits and attempts](docs/v2/runbooks.md).
+
+## [2.0.0-alpha.6.2] - 2026-11-04
+
+### Smart Analysis — history integration preview
+
+- Publish immutable `v2.0.0-alpha.6.2` after eight source jobs, eight tag jobs and
+  signed packaging/security pass; retain 39 complete public assets and all failed
+  attempts. Independent semantic quality and stable acceptance remain open.
+
+- Repair musl/zlib runtime packages after a fresh hosted scan blocks the candidate.
+  Keep the exact PostgreSQL engine pin and final-stage repair policy; require fresh
+  complete verification and packaging before publication.
+
+- Add independently reserved alert/workload history to the fixed selected-resource
+  investigation plan, with current authority on every proof and publication.
+- Carry actual transition/sample time, qualified workload shortfall/recovery,
+  readable-empty versus unread coverage, and closed scalar fields into the report.
+- Add bilingual historical rows and fresh-authorized witness focus. Keep eight
+  reads maximum, one final generation, the shared 64-KiB bounds and volatile cleanup.
+- All eight hosted source jobs pass at the recorded integration checkpoint.
+  [Receipts](docs/evidence/2.0.0-alpha.6.2/README.md) separate source and publication.
+  Stage-6 independent quality and stable-2.0 acceptance remain pending; schema19
+  is unchanged. All execution is on GitHub Actions.
+
+## [2.0.0-alpha.6.1] - 2026-11-03
+
+### Desktop workspaces — development preview
+
+- Shorten Overview to current-source summary, health and links. Move trends to
+  Monitoring and environment/consumer/event detail to Insights. Overview no longer
+  requests metric history, events or the resource inventory.
+- Start Monitoring with one URL-selected metric. Keep the existing account-local
+  customizable five-panel layout under My dashboard.
+- Add a dedicated Smart Assistant page with explicit source/resource selection,
+  ten resource choices per page, bounded pagination, current-resource validation,
+  cancellation and clearing when changing selection. No question is sent on entry.
+- Add bilingual task help, topic URLs and a public issue-report link with privacy
+  guidance. Keep English/Persian navigation, keyboard access and both themes.
+- This preview does not complete incident-history integration or stable 2.0.
+  All tests, builds and packaging run on GitHub Actions. The recorded source passes
+  eight verification jobs, 14 browser cases and signed trial packaging;
+  [receipts](docs/evidence/2.0.0-alpha.6.1/README.md) keep exact-tag publication separate.
+
+## [2.0.0-alpha.6] - 2026-11-01
+
+### Desktop interface — development candidate
+
+- Keep frequent command-palette transitions instant and occasional notification
+  fades bounded; respect reduced motion and reduced transparency.
+- Reset theme, language and document direction when another tab clears browser
+  storage. Restore keyboard focus after closing user-action dialogs, with a main
+  region fallback when the invoking control no longer exists.
+- Add hosted regressions for repeated dialog cancellation, shortcut reopening,
+  notification dismissal and actual theme controls on setup and login. Fresh
+  full checks remain required; this is not stable 2.0 acceptance.
+
+### Smart Analysis — development candidate
+
+- Pass all eight source jobs and actual bilingual report/citation/clearing checks at `d1e080b` in the recorded report-core scope. Prepare a separate typed resource/window-bound alert-transition read with protected formatting, bounded read-only SQL and real database tests. Historical state/time stay distinct from current rule/severity. This port is not yet a registered tool; schema remains 18 and full stage-6 quality/publication remain open.
+
+- Add an explicit bilingual desktop report panel with typed chronology, quality flags, qualified hypotheses, fresh supporting/contrary citations and inert next reads. Abort and fence closed/expired/foreign/lost replies, share the retained answer's output cap, and require actual report read/render/citation/clearing receipts on the hosted real journey. New source and stage-6 quality/publication remain pending.
+
+- Add strict detached typed report parsing and explicit session-bound client reads. Validate half-open chronology, scoped unique references, pressure/health/restart support and contrary facts, qualifiers, deterministic ranks and closed inert recommendations. Reject getter/coercion hooks and lost-memory content. Apply hosted contract derivation/formatting; new source requires its own full checks.
+
+- Add an explicit owner-only report-read contract with typed chronology and qualified hypotheses, independent reference/claim validation, private metadata-only failure states and a shared report/answer output budget. Hosted contract derivation and desktop integration remain pending.
+
+- Add pure bounded incident correlation with actual chronology, deterministic qualified ranking, later contrary evidence, reset/conflict handling and explicit unread/missing families. Pressure needs a matching positive limit; absent metrics, warning events and stale/partial/old data cannot establish a cause. Public report integration and held-out quality remain pending.
+
+- Prepare a detached typed observation projection from bounded evidence. Preserve original citation, quality and actual event/sample times; omit provider prose and log messages. Ordinary formatting remains protected. Add focused privacy, time, mutation and empty-family tests for hosted execution.
+- Document the incident workflow, failure taxonomy, authority/reservation boundaries, missing alert/replica-history ports and independent held-out quality gate. No public report or complete stage-6 acceptance is claimed.
+- Keep all runtime/test/build/security execution on GitHub Actions and desktop as the primary interface target. Stage-5 immutable acceptance remains a separate prerequisite.
+
 ## [2.0.0-alpha.5] - 2026-11-01
 
 ### Smart Assistant — published bounded checkpoint

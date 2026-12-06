@@ -8,6 +8,7 @@ import { useLocale } from '../../i18n';
 import { useProductApi } from './product-context';
 import { ProductState, ObservationNotice, dataAllowed } from './exploration-ui';
 import { TimeRangeControl, useExplorationTime } from './exploration-time';
+import type { MetricTrendRange } from './MetricTrend';
 const MetricTrend = lazy(() =>
   import('./MetricTrend').then((module) => ({ default: module.MetricTrend })),
 );
@@ -22,28 +23,29 @@ export function ResourceMetricsPanel({
   const api = useProductApi();
   const { t, formatDate, formatNumber } = useLocale();
   const time = useExplorationTime();
+  const { range } = time;
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
-    metrics: ProductMetricHistoryResult | null;
+    metrics: { readonly data: ProductMetricHistoryResult; readonly range: MetricTrendRange } | null;
     health: ProductHealthHistoryResult | null;
   } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setState(null);
     void Promise.allSettled([
-      api.listMetricHistory({ resourceId, sourceId, ...time.range, signal: controller.signal }),
-      api.listHealthHistory({ resourceId, sourceId, ...time.range, signal: controller.signal }),
+      api.listMetricHistory({ resourceId, sourceId, ...range, signal: controller.signal }),
+      api.listHealthHistory({ resourceId, sourceId, ...range, signal: controller.signal }),
     ]).then(([metrics, health]) => {
       if (controller.signal.aborted) return;
       setState({
-        metrics: metrics.status === 'fulfilled' ? metrics.value : null,
+        metrics: metrics.status === 'fulfilled' ? { data: metrics.value, range } : null,
         health: health.status === 'fulfilled' ? health.value : null,
       });
     });
     return () => {
       controller.abort();
     };
-  }, [api, resourceId, sourceId, time.range, revision]);
+  }, [api, resourceId, sourceId, range, revision]);
   const metrics = state?.metrics ?? null;
   return (
     <section aria-labelledby="resource-history-title">
@@ -80,7 +82,7 @@ export function ResourceMetricsPanel({
                     key={metric}
                     formatDate={formatDate}
                     formatNumber={formatNumber}
-                    history={metrics}
+                    history={metrics.data}
                     metric={metric}
                     title={t(
                       metric === 'cpu.usage.cores'
@@ -101,7 +103,7 @@ export function ResourceMetricsPanel({
                           : 'insight.bytes',
                     )}
                     t={t}
-                    minutes={time.minutes}
+                    range={metrics.range}
                   />
                 ))}
               </div>

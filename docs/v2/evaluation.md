@@ -4,7 +4,88 @@
 
 Status: stage-0 design and a curated synthetic seed. No production processor, runtime, incident-quality score, safety pass rate, capacity baseline, or sealed holdout is accepted here.
 
+Stage8 preparation adds an actual bounded review-receipt check and connects the
+corpus release floor to non-alpha version2 publication. [Schema, limits and
+remaining gates](stage8-readiness.md). This does not create independent review
+or a measured quality result; source/tag/package receipts remain separate.
+
 ## Dataset and machine checks
+
+### Smart Assistant — development measurements, alpha8.2
+
+Source `01b8cfc` passes its complete source gate and three-part development
+measurement: 72/72 structurally complete, no rejected/missing/not-run cases;
+attempted p95 28,592 ms across the recorded workers. [Current immutable evidence
+and retained failures](../evidence/2.0.0-alpha.8.2/README.md). This does not accept
+human grounding, correct abstention, a blind holdout or customer capacity.
+
+The separate `stage8-quality` hosted workflow runs three parallel hosted jobs,
+each with one pinned processor and one pass across all twelve public seed
+scenarios: 24 case/locale observations per pass, 72 overall. The unchanged main
+eight-job gate separately exercises the bilingual application. Original questions and
+synthetic evidence are used; expected answer text is not copied into instructions.
+The seed itself stays twelve paired scenarios and eighteen attacks. No artificial
+case inflation or new independent review is claimed.
+
+Each generation has one shared 40-second count/dispatch context and the same 512
+output tokens. Each independent pass has an 18-minute budget. Exhaustion records
+remaining cases as `not_run`, not success. The collector does not retry rejected
+answers. It stores metadata only, with all missing/rejected cases in denominators.
+No answer text or input content is retained. Summary groups separate language,
+provider and pass, report nearest-rank latency p50/p95 for attempted cases, and
+sum only validated completion tokens. Rejected calls retain uncertain usage;
+these sums are not total billed/charged usage. Existing real SQL settlement tests
+separately verify that unknown usage cannot refund confirmed dispatches.
+
+The initial 256-token development configuration recorded 69 structurally complete
+answers and three `output_limit` rejections, all Persian `kubernetes_backoff`,
+across 72 observations. Its [immutable baseline](../evidence/2.0.0-alpha.8.1/baseline-17d-256.json)
+remains a failed structural threshold, never relabelled successful. The measurement
+budget now derives from the existing hosted application profile's 512-token
+setting, without changing that application's limit or the 40-second ceiling.
+All cases repeat under the explicitly recorded configuration. Diagnostics capture
+generation completeness, reported token counts and input-count agreement before
+the gateway clears volatile output; no answer text is retained. Profile tuning
+uses public development material and cannot establish held-out quality.
+
+At 512 tokens the earlier pass1 still has one uncertain completion at the unchanged
+40-second deadline while pass2 completes all cases. Those separate hardware-bound
+observations remain in the attempt ledger; no partial two-pass result is accepted
+as three passes. Trusted task wording now asks for concise, nonrepeating sections
+while retaining uncertainty and missing evidence. The seed, required/forbidden
+assertions and safety validator remain unchanged. New measurements and independent
+judgment are required after this generic task-contract change.
+
+Gateway-accepted output establishes closed shape and synthetic citation membership,
+not factual grounding or current product authorization. Observed gap sections do
+not establish correct abstention. Human grounding, correct abstention and actual
+adversarial-profile scores remain pending. The summary always has
+`release_accepted: false` and `independent_holdout: false`. A green measurement
+workflow means collection completed; inspect its structural threshold and actual
+counts before interpreting any result. Aggregation requires three disjoint pass
+IDs, the same exact source/profile pins, owned cleanup and complete observations.
+Runner measurements remain separate when hardware differs; this is not a
+same-hardware capacity comparison. Neither the three repeated passes nor the
+public seed's holdout labels are independent blind acceptance samples.
+
+The owned processor's `/proc` RSS high-water mark and CPU ticks are read after
+major phases and before cleanup even on failure; CPU conversion records the kernel tick rate. Kernel high-water RSS
+captures peaks during synchronous child work. Runner CPU model/count and host
+memory are recorded. The 8-GiB ceiling is a hosted regression limit, not an
+approved production budget. CPU totals include the whole owned processor lifetime,
+and RSS excludes the API, browser and database. These are descriptive observations,
+not same-hardware workload regression or customer capacity acceptance.
+
+Nineteen named fault regressions must pass without missing/skipped cases. They
+cover real database crash/restore/settlement/rollback and query-plan boundaries,
+adapter faults, revocation, cancellation and one-use dispatch. A 72-case parser
+mutation matrix and a ten-second, one-worker fuzz run add machine cases; they do
+not add curated adversarial cases or prove universal safety.
+
+Current maintainer execution is [hosted only](hosted-validation.md). Run the
+commands below on an Actions runner; do not start tests, tools or processors on
+the maintainer workstation. An independent evaluator and pilot are not available;
+preparation continues without replacing their acceptance gates with synthetic proof.
 
 The versioned fixture lives in [corpus.seed.json](../../tests/fixtures/assistant/corpus.seed.json). Its [manifest](../../tests/fixtures/assistant/corpus.manifest.json) binds exact UTF-8 bytes with SHA-256, schema/revision, immutable target floors, split algorithm, and review status. The current seed has **12 paired incident scenarios, 24 questions, and 18 adversarial cases**. It does not meet the eventual **200 paired scenarios / 1,000 adversarial cases** target. These targets measure different units; translating one attack does not create another attack.
 

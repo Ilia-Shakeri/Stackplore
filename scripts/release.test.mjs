@@ -9,6 +9,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { isLegalMaterialName } from './legal-file-name.mjs';
 import { releaseNotes } from './release-notes.mjs';
+import { writeTestCandidate } from './corpus-test-fixture.mjs';
 import {
   checkDatabaseImageMetadata,
   checkDatabasePin,
@@ -149,6 +150,39 @@ test('matching tag refuses an incomplete artifact set before calling the API', a
   const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.2.3' });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /required release artifact is missing/);
+});
+
+test('v2 beta, release candidates and stable publication require corpus evidence before network', async (context) => {
+  for (const version of ['2.0.0-beta.1', '2.0.0-rc.1', '2.0.0', '2.1.0', '2.0.0-preview.1']) {
+    const { root, run } = await fixture(context, { version });
+    const hook = path.join(root, 'no-network.mjs');
+    await writeFile(hook, "globalThis.fetch = () => { throw new Error('unexpected_network'); };\n");
+    for (const command of ['check-ci', 'publish']) {
+      const result = run(command, { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: `v${version}` }, hook);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /corpus invalid: manifest_read/u);
+      assert.doesNotMatch(result.stderr, /unexpected_network/u);
+    }
+    await mkdir(path.join(root, 'tests/fixtures/assistant'), { recursive: true });
+    for (const name of ['corpus.manifest.json', 'corpus.seed.json']) {
+      await writeFile(
+        path.join(root, 'tests/fixtures/assistant', name),
+        await readFile(path.join(import.meta.dirname, '../tests/fixtures/assistant', name)),
+      );
+    }
+    const seeded = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: `v${version}` }, hook);
+    assert.notEqual(seeded.status, 0);
+    assert.match(seeded.stderr, /corpus invalid: release_status/u);
+    assert.doesNotMatch(seeded.stderr, /unexpected_network/u);
+  }
+});
+
+test('numeric alpha checkpoints keep technical publication gates without claiming corpus acceptance', async (context) => {
+  const { run } = await fixture(context, { version: '2.0.0-alpha.8' });
+  const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v2.0.0-alpha.8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /required release artifact is missing/u);
+  assert.doesNotMatch(result.stderr, /corpus invalid/u);
 });
 
 test('metadata records exact source and supported build targets without credentials', async (context) => {
@@ -1051,6 +1085,7 @@ const completeReleaseFixture = async (context, { version = '1.2.3' } = {}) => {
       }
       if (target.pathname.endsWith('/releases/6')) {
         assert.equal(options.method, 'PATCH'); assert.deepEqual(JSON.parse(options.body), {draft:false});
+        await appendFile(${JSON.stringify(path.join(data.root, 'finalized.jsonl'))}, options.body+'\\n');
         return Response.json({});
       }
       return verificationFetch(url, options);
@@ -1059,6 +1094,19 @@ const completeReleaseFixture = async (context, { version = '1.2.3' } = {}) => {
   await writeFile(data.hook, hook);
   return { ...data, expected };
 };
+
+test('release API failures identify the operation and quota without echoing upstream text', async (context) => {
+  const { root, run } = await fixture(context);
+  const hook = path.join(root, 'rejected-release-api.mjs');
+  await writeFile(
+    hook,
+    `globalThis.fetch = async () => Response.json({message:'private upstream material'}, {status:403,headers:{'x-ratelimit-remaining':'0'}});`,
+  );
+  const result = run('check-ci', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.2.3' }, hook);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Operation: verify_tag; reason: rate_limited/u);
+  assert.ok(!result.stderr.includes('private upstream material'));
+});
 
 test('publication accepts exactly 39 assets with all database receipts and archive covered by checksums', async (context) => {
   const { root, run, hook, expected } = await completeReleaseFixture(context);
@@ -1073,11 +1121,38 @@ test('publication accepts exactly 39 assets with all database receipts and archi
   assert.equal(manifest.trim().split('\n').length, 30);
 });
 
+test('publication retains a draft if the verified tag moves during asset upload', async (context) => {
+  const { root, run, hook, expected } = await completeReleaseFixture(context);
+  await writeFile(
+    hook,
+    `${await readFile(hook, 'utf8')}
+    const pinnedFetch = globalThis.fetch;
+    let assetUploads = 0;
+    globalThis.fetch = async (url, options = {}) => {
+      const target = new URL(url);
+      if (assetUploads > 0 && target.pathname.endsWith('/git/tags/'+'2'.repeat(40))) {
+        return Response.json({object:{type:'commit',sha:'3'.repeat(40)}});
+      }
+      const reply = await pinnedFetch(url, options);
+      if (target.hostname === 'uploads.github.com') assetUploads++;
+      return reply;
+    };
+  `,
+  );
+  const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.2.3' }, hook);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /tag no longer identifies this source revision/u);
+  const uploaded = (await readFile(path.join(root, 'uploads.jsonl'), 'utf8')).trim().split('\n');
+  assert.equal(uploaded.length, expected.length);
+  await assert.rejects(readFile(path.join(root, 'finalized.jsonl'), 'utf8'), { code: 'ENOENT' });
+});
+
 test('alpha, beta and candidate publication preserve exact asset names and stay prereleases', async (context) => {
   for (const version of checkpointVersions) {
     const { root, directory, run, hook, expected } = await completeReleaseFixture(context, {
       version,
     });
+    await writeTestCandidate(root);
     const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: `v${version}` }, hook);
     assert.equal(result.status, 0, `${version}: ${result.stderr}`);
     const uploaded = (await readFile(path.join(root, 'uploads.jsonl'), 'utf8'))
@@ -1091,7 +1166,7 @@ test('alpha, beta and candidate publication preserve exact asset names and stay 
       .map((line) => JSON.parse(line));
     assert.equal(creations.length, 1);
     assert.equal(creations[0].tag_name, `v${version}`);
-    assert.equal(creations[0].target_commitish, '1'.repeat(40));
+    assert.equal(Object.hasOwn(creations[0], 'target_commitish'), false);
     assert.equal(creations[0].draft, true);
     assert.equal(creations[0].prerelease, version.includes('-'));
     const metadata = JSON.parse(await readFile(path.join(directory, 'release.json'), 'utf8'));
@@ -1118,6 +1193,7 @@ test('candidate publication refuses mixed version names and mismatched stable ta
   const version = '2.0.0-rc.1';
   for (const mismatch of ['artifact', 'metadata', 'tag']) {
     const { root, directory, run, hook } = await completeReleaseFixture(context, { version });
+    await writeTestCandidate(root);
     if (mismatch === 'artifact') {
       await rm(path.join(directory, `stackplore-${version}.tgz`));
       await writeFile(path.join(directory, 'stackplore-2.0.0.tgz'), 'wrong checkpoint');

@@ -1,5 +1,83 @@
 # Stackplore active implementation evidence
 
+**2026-12-02 — alpha.8.19:** public prerelease with 39 assets at `83f3cee`.
+All eight source and exact-tag jobs and the exact-source 100-cycle lifecycle
+matrix passed. The independently downloaded Linux package started successfully.
+The AMD run met the end-to-end load gate at 105/66 ms. The Intel repeat
+measured 54/84 ms and missed the limit. [Evidence and scope](evidence/2.0.0-alpha.8.19/README.md).
+
+**2026-12-02 — alpha.8.17:** public prerelease with 39 assets at `69aa883`.
+Full source and exact-tag verification passed. The independently downloaded
+Linux amd64 archive matches the native recovery archive tested at all
+five pending migration boundaries. [Published evidence](evidence/2.0.0-alpha.8.17/README.md).
+
+**2026-12-02 — alpha.8.15:** public prerelease with 39 assets at `47c9bbd`.
+All eight source and exact-tag jobs passed. A separate hosted run downloaded
+the actual Linux amd64 archive and database image, checked provenance and
+booted guest and normal modes. [Published evidence](evidence/2.0.0-alpha.8.15/README.md).
+
+**2026-12-02 — Stage 9:** hosted Compose and Helm passed startup and
+authenticated processing with an active pinned processor at 3509352.
+The hosted desktop processor job passed English and Persian reconnect
+checks at dab57a7. The full hosted lifecycle matrix passed all 100 cycles at
+6ae1777. The 44/60 ms off/on load result still misses the 10% limit.
+[Exact receipts and current work](v2/stage9-preparation.md).
+
+**2026-11-30 — alpha.8.5:** published at `6014a27`. All eight source and
+exact-tag jobs passed, including both installed Compose and Helm outage
+checks. The exact-tag off/on load p95 was 32/57 ms and missed its gate.
+[Verification scope](evidence/2.0.0-alpha.8.5/README.md).
+
+**2026-11-30 — alpha.8.4:** published at `3472da6`. All eight source and
+exact-tag jobs passed. The 100-cycle transport run and one-hour soak
+passed on the tagged source. The public Linux archive passed a separate
+downloaded-artifact check. The four-CPU load and stable acceptance
+remain open. [Receipts and remaining gates](evidence/2.0.0-alpha.8.4/README.md).
+
+**2026-11-30 — alpha.8.3:** immutable tag at `9533bba`. All eight source
+jobs passed. Both two-core benchmark attempts stopped at the Persian
+processor deadline before measurement. The branch-built Linux archive
+passed the 1.0.3 upgrade and rollback. [Evidence](evidence/2.0.0-alpha.8.3/README.md).
+
+**2026-11-10 — alpha8.2:** immutable tag at `01b8cfc`; all eight source jobs,
+three hosted passes (72/72 structural observations), 800/800 repeated service
+boundary observations and signed package/security trial pass. Compact private
+reference metadata fixes a measured deadline failure while preserving facts and
+budgets; current owning snapshots repair fragile browser receipt collection.
+Exact-tag/publication have their own live receipts. [Scope and retained failures](evidence/2.0.0-alpha.8.2/README.md).
+Independent quality, same-host load, real reconnect/restart/soak and pilot gates
+stay open. Stage9 service-fixture preparation does not satisfy the pilot entry gate.
+
+**2026-11-10 — alpha8.1:** immutable tag at `2732f13`; all eight source jobs,
+three hosted passes (72/72 structural observations), nineteen named fault checks
+and signed package/security trial pass. Exact-tag/publication have separate live
+receipts. Independent corpus/grounding/abstention, same-hardware helper-load
+comparison, pilot and stable gates remain open. [Current receipts](evidence/2.0.0-alpha.8.1/README.md).
+
+**2026-11-09 — alpha8.1 preparation:** three real public-seed passes, processor
+RSS/CPU metadata and named fault/database receipts. Fresh hosted results and
+signed package/tag gates are required. [Evidence](evidence/2.0.0-alpha.8.1/README.md).
+Stage8 human/holdout acceptance remains open; [stage9 rehearsal preparation](v2/stage9-preparation.md)
+does not claim a pilot or bypass the predecessor's exit gates.
+
+**2026-11-09 — stage8:** tagged **2.0.0-alpha.8**, schema22, source `ec866ca`,
+adds actual corpus review-receipt validation and a non-alpha publication floor.
+All eight source jobs and signed package/security trial pass after the hosted
+formatting correction. Exact-tag/publication have separate live receipts.
+[Scope, roadmap and acceptance gaps](v2/stage8-readiness.md),
+[attempt trail](evidence/2.0.0-alpha.8/README.md).
+
+**2026-11-09:** prior published development checkpoint **2.0.0-alpha.7.3**,
+schema22, source `20daeeba9c7c1d96ee468f07a2f2a9e2e9417490`.
+Source [42588544856](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/42588544856),
+exact tag [42591682187](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/42591682187)
+and publication [42591682380](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/42591682380)
+pass. The prerelease has 39 public assets with published digests; this does not
+certify independent public installation. Selected-document guidance requires
+separate processing permission, user consent and a reserved current-authority read.
+Earlier status paragraphs below are historical. Independent quality review,
+held-out corpus, pilot/soak/capacity and stable artifact acceptance remain open.
+
 **2026-11-01:** new execution/validation uses Actions; local work is file editing
 and lightweight Git only. Desktop is primary. The hosted protocol passes at
 `5cebad7`; its new actual application/browser extension awaits exact-source

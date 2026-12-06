@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { chromium, expect, test, type Page, type Request, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { captureGuestFrontend, verifyHostedGlassFallback } from './frontend-design-proof';
 
 declare global {
   interface Window {
@@ -287,8 +288,12 @@ for (const locale of ['en', 'fa']) {
             await expect(page.locator('.topology-canvas .topology-node')).toHaveCount(9);
           if (route === '/overview') {
             await expect(page.locator('.source-card').first()).toBeVisible();
-            await expect(page.locator('.trend-card').first()).toBeVisible();
-            await expect(page.locator('.trend-card svg polyline').first()).toBeVisible();
+            await expect(page.locator('.trend-card')).toHaveCount(0);
+            await expect(page.locator('#overview-events')).toHaveCount(0);
+            if (width === 1280)
+              expect(
+                await page.locator('main').evaluate((element) => element.scrollHeight),
+              ).toBeLessThan(1400);
           }
           if (route === '/events')
             await expect(page.locator('.event-list article').first()).toBeVisible();
@@ -347,7 +352,7 @@ for (const locale of ['en', 'fa']) {
           if (route === '/topology' || route === '/overview') {
             if (route === '/overview') {
               await expect(page.locator('.source-card').first()).toBeVisible();
-              await expect(page.locator('.trend-card svg polyline').first()).toBeVisible();
+              await expect(page.locator('.trend-card')).toHaveCount(0);
             } else {
               await expect(page.locator('.topology-canvas .topology-node')).toHaveCount(9);
             }
@@ -355,16 +360,61 @@ for (const locale of ['en', 'fa']) {
               path: `${evidence}/screenshots/${route.slice(1)}-${locale}-${String(width)}-${theme}.png`,
               fullPage: true,
             });
+          } else {
+            await captureGuestFrontend(page, route.slice(1), locale, theme);
           }
         }
-        await page
-          .getByRole('button', {
-            name: locale === 'fa' ? 'بازکردن پالت فرمان' : 'Open command palette',
-          })
-          .click();
+        for (const path of ['/monitoring', '/insights', '/assistant', '/help']) {
+          await refillDefaultPeerBucket();
+          await page.goto(path);
+          await expect(page.locator('main h1')).toBeVisible();
+          if (path === '/monitoring') {
+            await expect(page.locator('.monitoring-panel .trend-card')).toHaveCount(1);
+            await expect(
+              page.locator('.monitoring-panel svg[role="img"] :is(polyline, circle)').first(),
+            ).toBeVisible();
+            await expect(page.locator('.monitoring-panel .trend-time-axis time')).toHaveCount(2);
+          }
+          if (path === '/insights') await expect(page.locator('#overview-events')).toBeVisible();
+          if (path === '/assistant')
+            await expect(page.locator('.assistant-workspace')).toContainText(
+              locale === 'fa' ? 'دستیار در نمایش مهمان' : 'unavailable in the guest demonstration',
+            );
+          if (path === '/help') await expect(page.locator('.help-article')).toBeVisible();
+          await page.evaluate(axe.source);
+          const workspaceFindings = await page.evaluate(async () => {
+            const result = await window.axe.run(document, {
+              runOnly: {
+                type: 'tag',
+                values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+              },
+            });
+            return result.violations.map(({ id }) => id);
+          });
+          expect(workspaceFindings, `${path} accessibility`).toEqual([]);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+            `${path} overflow`,
+          ).toBe(true);
+          await captureGuestFrontend(page, path.slice(1), locale, theme);
+        }
+        const paletteTrigger = page.getByRole('button', {
+          name: locale === 'fa' ? 'بازکردن پالت فرمان' : 'Open command palette',
+        });
+        await paletteTrigger.click();
         const palette = page.getByRole('dialog', {
           name: locale === 'fa' ? 'رفتن به صفحه' : 'Go to a page',
         });
+        for (let cycle = 0; cycle < 3; cycle += 1) {
+          await expect(palette.getByRole('combobox')).toBeFocused();
+          await palette.getByRole('combobox').fill('temporary query');
+          await page.keyboard.press('Escape');
+          await expect(palette).toHaveCount(0);
+          await expect(paletteTrigger).toBeFocused();
+          await page.keyboard.press('Control+k');
+          await expect(palette.getByRole('combobox')).toHaveValue('');
+        }
+        await expect(palette).toHaveAttribute('data-motion', 'none');
         await expect(palette.getByRole('combobox')).toBeFocused();
         const paletteFindings = await palette.evaluate(async (element) => {
           const result = await window.axe.run(element, {
@@ -424,6 +474,7 @@ for (const locale of ['en', 'fa']) {
         await expect(page.getByRole('main')).toBeFocused();
         const environmentSelector =
           theme === 'light' ? await verifyEnvironmentSelection(page, locale, width) : undefined;
+        const glassFallback = await verifyHostedGlassFallback(page, theme);
         expect(errors).toEqual([]);
         await receipt(`${locale}-${String(width)}-${theme}`, {
           scope: 'Loopback disposable synthetic guest fixture; local observations only.',
@@ -438,6 +489,7 @@ for (const locale of ['en', 'fa']) {
             focusReturn: true,
           },
           ...(environmentSelector === undefined ? {} : { environmentSelector }),
+          ...(glassFallback === undefined ? {} : { glassFallback }),
           httpFailures: responseFailures.get(page) ?? [],
         });
       });
@@ -492,7 +544,7 @@ test('worker caches only public shell and offline navigation reveals no infrastr
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('html')).toHaveCSS(
       'background-color',
-      theme === 'dark' ? 'rgb(6, 17, 31)' : 'rgb(244, 248, 253)',
+      theme === 'dark' ? 'rgb(8, 15, 32)' : 'rgb(237, 243, 249)',
     );
     expect(await page.locator('body').innerText()).not.toContain('Checkout');
     await page.getByRole('button').focus();

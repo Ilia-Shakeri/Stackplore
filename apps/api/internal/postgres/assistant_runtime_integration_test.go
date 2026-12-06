@@ -49,6 +49,41 @@ func assistantAdmitClaim(t *testing.T, store *Store, actor assistant.Actor, id s
 	return r
 }
 
+func TestAssistantEmptyQueueProbesDoNotWaitForControlRow(t *testing.T) {
+	store, actor, at := assistantFixture(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	hold, err := store.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hold.Rollback(context.Background())
+	if _, err := hold.Exec(ctx, `SELECT singleton_id FROM assistant_control WHERE singleton_id=1 FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+
+	probe, stopProbe := context.WithTimeout(ctx, time.Second)
+	defer stopProbe()
+	claim := assistant.Claim{Worker: "idle_worker", ProcessID: "process_a", At: at, Lease: assistant.MaximumLeaseDuration}
+	if _, found, err := store.ClaimAssistant(probe, claim); found || err != nil {
+		t.Fatalf("empty claim: found=%t err=%v", found, err)
+	}
+	if changed, err := store.RecoverAssistant(probe, at, 18); changed != 0 || err != nil {
+		t.Fatalf("empty recovery: changed=%d err=%v", changed, err)
+	}
+
+	if err := hold.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.AdmitAssistant(ctx, assistantAdmission(actor, "run_after_empty_probe", at)); err != nil {
+		t.Fatal(err)
+	}
+	run, found, err := store.ClaimAssistant(ctx, claim)
+	if !found || err != nil || run.ID != "run_after_empty_probe" || run.State != assistant.Running {
+		t.Fatalf("claim after admission: found=%t state=%s err=%v", found, run.State, err)
+	}
+}
+
 func TestAssistantAdmissionSerializesQueueQuotaAndIdempotency(t *testing.T) {
 	store, actor, at := assistantFixture(t)
 	ctx := context.Background()

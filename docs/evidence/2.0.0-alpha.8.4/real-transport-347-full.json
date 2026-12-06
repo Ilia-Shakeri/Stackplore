@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "source_revision": "3472da6ed9f8b650ec444585496e378836411676",
+  "run_id": "46484926315",
+  "run_attempt": "1",
+  "scope": "Real hosted HTTP transport and graceful application restart across isolated installations",
+  "status": "passed",
+  "planned_cycles": 100,
+  "verified_cycles": 100,
+  "release_accepted": false,
+  "unexpected_artifacts": 0,
+  "shards": [
+    {
+      "shard": 1,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 16,
+      "slowest_cancel_ms": 77
+    },
+    {
+      "shard": 2,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 6,
+      "slowest_cancel_ms": 50
+    },
+    {
+      "shard": 3,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 5,
+      "slowest_cancel_ms": 74
+    },
+    {
+      "shard": 4,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 6,
+      "slowest_cancel_ms": 90
+    },
+    {
+      "shard": 5,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 4,
+      "slowest_cancel_ms": 52
+    },
+    {
+      "shard": 6,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 8,
+      "slowest_cancel_ms": 54
+    },
+    {
+      "shard": 7,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 6,
+      "slowest_cancel_ms": 48
+    },
+    {
+      "shard": 8,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 10,
+      "slowest_cancel_ms": 59
+    },
+    {
+      "shard": 9,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 4,
+      "slowest_cancel_ms": 51
+    },
+    {
+      "shard": 10,
+      "status": "passed",
+      "verified_cycles": 10,
+      "fastest_cancel_ms": 4,
+      "slowest_cancel_ms": 69
+    }
+  ]
+}

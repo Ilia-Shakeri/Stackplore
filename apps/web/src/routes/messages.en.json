@@ -188,6 +188,8 @@
   "product.source.unavailable": "Unavailable",
   "product.source.unsupported": "Unsupported",
   "product.source.label": "Infrastructure source",
+  "product.source.choose": "Choose an available source",
+  "product.source.unavailableSelection": "The source in this link is unavailable. Choose another source to continue.",
   "product.search.label": "Search resources",
   "product.search.placeholder": "Name, kind, or identifier",
   "product.search.submit": "Search",

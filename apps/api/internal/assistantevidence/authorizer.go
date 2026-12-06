@@ -75,13 +75,8 @@ func (reader *Reader) Authorize(ctx context.Context, actor assistant.Actor, run 
 		return err
 	}
 	defer cancel()
-	scope = cloneScope(scope)
-	_, err = reader.validate(actor, run, scope)
-	if err != nil {
+	if err := reader.validatePersistedScope(actor, run, scope); err != nil {
 		return err
-	}
-	if run.Version < 1 || run.ConfigurationVersion < 1 {
-		return ErrDenied
 	}
 	if err := reader.gate.Check(work, actor, run, reader.time()); err != nil {
 		return safeError(work, err)
@@ -90,6 +85,53 @@ func (reader *Reader) Authorize(ctx context.Context, actor assistant.Actor, run 
 		return ErrCancelled
 	}
 	return nil
+}
+
+func (reader *Reader) validatePersistedScope(actor assistant.Actor, run assistant.Run, scope contextbuilder.Scope) error {
+	if _, err := reader.validate(actor, run, cloneScope(scope)); err != nil {
+		return err
+	}
+	if run.Version < 1 || run.ConfigurationVersion < 1 {
+		return ErrDenied
+	}
+	return nil
+}
+
+// AuthorizedLeaseRenewal binds a heartbeat to the admitted evidence scope.
+type AuthorizedLeaseRenewal func(context.Context, assistant.Actor, assistant.Run, contextbuilder.Scope, assistant.Lease, time.Duration) (assistant.Run, error)
+
+// LeaseRenewal returns a fused renewal only when the evidence gate's own store
+// can verify current authority and renew the same claim in one transaction.
+func (reader *Reader) LeaseRenewal() AuthorizedLeaseRenewal {
+	if reader == nil {
+		return nil
+	}
+	gate, ok := reader.gate.(RepositoryGate)
+	if !ok {
+		return nil
+	}
+	repository, ok := gate.Repository.(assistant.LeaseAuthority)
+	if !ok {
+		return nil
+	}
+	return func(ctx context.Context, actor assistant.Actor, run assistant.Run, scope contextbuilder.Scope, lease assistant.Lease, duration time.Duration) (assistant.Run, error) {
+		work, cancel, err := reader.metadataWork(ctx)
+		if err != nil {
+			return assistant.Run{}, err
+		}
+		defer cancel()
+		if err := reader.validatePersistedScope(actor, run, scope); err != nil {
+			return assistant.Run{}, err
+		}
+		updated, err := repository.RenewAssistantLeaseWithAuthority(work, actor, run, lease, duration)
+		if err != nil {
+			return assistant.Run{}, safeError(work, err)
+		}
+		if work.Err() != nil {
+			return assistant.Run{}, ErrCancelled
+		}
+		return updated, nil
+	}
 }
 
 func (reader *Reader) fence(ctx context.Context, actor assistant.Actor, run assistant.Run, scope contextbuilder.Scope, source Source, kind assistant.StepKind, logConsent bool) ([]domain.ResourceSnapshot, error) {

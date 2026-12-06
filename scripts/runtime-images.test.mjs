@@ -13,6 +13,7 @@ import {
 import {
   POSTGRES_IMAGE_POLICY_PATH,
   GOSU_BUILD_IMAGE,
+  POSTGRES_RUNTIME_PATCH_COMMAND,
   validatePostgresImagePolicy,
 } from './runtime-image-policy.mjs';
 
@@ -36,6 +37,7 @@ RUN test "$(go env GOVERSION)" = 'go${pin.gosu_build_go}' && \\
     grep -qx 'const Version = "${pin.gosu_version}"' version.go && \\
     CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /out/gosu .
 FROM ${pin.image}
+${POSTGRES_RUNTIME_PATCH_COMMAND}
 COPY --from=gosu-build --chmod=0755 /out/gosu /usr/local/bin/gosu
 COPY --from=gosu-build /out/licenses/ /usr/share/licenses/stackplore-postgres/
 `;
@@ -61,7 +63,14 @@ test('PostgreSQL policy accepts 17.11 and later minor versions unchanged', () =>
 });
 
 test('runtime image policy accepts canonical stable, alpha, beta and candidate tags', () => {
-  for (const version of ['0.1.0', '2.0.0', '2.0.0-alpha.1', '2.0.0-beta.2', '2.0.0-rc.3']) {
+  for (const version of [
+    '0.1.0',
+    '2.0.0',
+    '2.0.0-alpha.1',
+    '2.0.0-alpha.6.1',
+    '2.0.0-beta.2',
+    '2.0.0-rc.3',
+  ]) {
     const pin = { ...policy(), runtime_image: `stackplore-postgres:${version}` };
     assert.equal(validatePostgresImagePolicy(pin), pin);
     assert.equal(validateRuntimeImageReferences(pin, sources(pin)), pin);
@@ -74,6 +83,9 @@ test('runtime image policy rejects noncanonical or unsafe prerelease tags', () =
     '2.00.0-beta.1',
     '2.0.00-rc.1',
     '2.0.0-alpha.01',
+    '2.0.0-alpha.6.01',
+    '2.0.0-alpha.6.',
+    '2.0.0-alpha.6.1.2',
     '2.0.0-beta.-1',
     '2.0.0-rc',
     '2.0.0-alpha.',
@@ -197,6 +209,15 @@ test('runtime Dockerfile rejects unpinned, missing, or drifted base and helper b
     dockerfile(pin).replace('go1.26.10', 'go1.26.9'),
     dockerfile(pin).replace('const Version = "1.19"', 'const Version = "1.18"'),
     dockerfile(pin).replace('CGO_ENABLED=0', 'CGO_ENABLED=1'),
+    dockerfile(pin).replace(POSTGRES_RUNTIME_PATCH_COMMAND, ''),
+    dockerfile(pin).replace('musl=1.2.6-r3', 'musl=1.2.6-r2'),
+    dockerfile(pin).replace('zlib=1.4-r0', 'zlib=1.3.2-r0'),
+    dockerfile(pin).replace('krb5-libs=1.22.3-r0', 'krb5-libs=1.22.2-r1'),
+    dockerfile(pin).replace('libxslt=1.1.43-r4', 'libxslt=1.1.43-r3'),
+    dockerfile(pin).replace('busybox=1.37.0-r32', 'busybox=1.37.0-r31'),
+    dockerfile(pin).replace('busybox-binsh=1.37.0-r32', 'busybox-binsh=1.37.0-r31'),
+    dockerfile(pin).replace('ssl_client=1.37.0-r32', 'ssl_client=1.37.0-r31'),
+    `${POSTGRES_RUNTIME_PATCH_COMMAND}\n${dockerfile(pin).replace(POSTGRES_RUNTIME_PATCH_COMMAND, '')}`,
     dockerfile(pin).replace('/usr/local/bin/gosu', '/usr/local/bin/other'),
     dockerfile(pin).replace('/usr/share/licenses/stackplore-postgres/', '/discard/'),
     dockerfile(pin).replace(

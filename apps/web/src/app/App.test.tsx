@@ -97,7 +97,24 @@ describe('application shell', () => {
   });
 
   it.each([
+    ['/assistant/history', 'Smart Assistant'],
+    ['/assistant/runbooks', 'Smart Assistant'],
+    ['/resources/source_demo/demo/container/service%2Fedge', 'Resources'],
+    ['/settings/connections', 'Settings'],
+  ])('identifies the active sidebar section on %s', async (path, section) => {
+    renderRoute(path);
+    const sidebar = await screen.findByRole('complementary');
+    const link = within(sidebar).getByRole('link', { name: section });
+
+    expect(link.getAttribute('aria-current')).toBe('location');
+  });
+
+  it.each([
     ['/overview', 'Overview'],
+    ['/monitoring', 'Monitoring'],
+    ['/insights', 'Insights'],
+    ['/assistant', 'Smart Assistant'],
+    ['/help', 'Help'],
     ['/topology', 'Topology'],
     ['/resources', 'Resources'],
     ['/search?q=api', 'Search'],
@@ -121,6 +138,10 @@ describe('application shell', () => {
 
   it.each([
     ['/overview', 'نمای کلی'],
+    ['/monitoring', 'پایش'],
+    ['/insights', 'بینش‌ها'],
+    ['/assistant', 'دستیار هوشمند'],
+    ['/help', 'راهنما'],
     ['/topology', 'توپولوژی'],
     ['/resources', 'منابع'],
     ['/search?q=api', 'جست‌وجو'],
@@ -231,13 +252,17 @@ describe('application shell', () => {
 
     const sidebar = await screen.findByRole('complementary');
     const collapse = within(sidebar).getByRole('button', { name: 'Collapse sidebar' });
+    const workspace = within(sidebar).getByRole('group', { name: 'Workspace' });
+    expect(within(workspace).getByRole('link', { name: 'Overview' })).not.toBeNull();
 
     await user.click(collapse);
 
-    const topology = within(sidebar).getByRole('link', { name: 'Topology' });
+    const infrastructure = within(sidebar).getByRole('group', { name: 'Infrastructure' });
+    const topology = within(infrastructure).getByRole('link', { name: 'Topology' });
     const label = within(topology).getByText('Topology');
 
     expect(collapse.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(collapse);
     expect(label.classList.contains('ui-sr-only')).toBe(true);
   });
 
@@ -264,8 +289,9 @@ describe('application shell', () => {
 
     await user.click(await screen.findByRole('button', { name: 'باز کردن ناوبری' }));
     const drawer = await screen.findByRole('dialog', { name: 'ناوبری' });
+    const infrastructure = within(drawer).getByRole('group', { name: 'زیرساخت' });
 
-    await user.click(within(drawer).getByRole('link', { name: 'توپولوژی' }));
+    await user.click(within(infrastructure).getByRole('link', { name: 'توپولوژی' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'توپولوژی' })).not.toBeNull();
     expect(screen.queryByRole('dialog', { name: 'ناوبری' })).toBeNull();

@@ -1,104 +1,67 @@
-# Documentation
+# Stackplore documentation
 
-Current published prerelease: **2.0.0-alpha.4**, schema18;
-[hosted and publication evidence](evidence/2.0.0-alpha.4/README.md).
-Current development: **2.0.0-alpha.5**; [investigation candidate](v2/investigation.md);
-[stage ledger](v2/implementation.md), [hosted-only validation](v2/hosted-validation.md),
-[English runtime guide](v2/runtime.md), [راهنمای اجرا](v2/runtime.fa.md).
-Stable2.0, quality, new-runtime branch measurement and pilot acceptance remain open.
+[Project README](../README.md) · [شروع فارسی](../README.fa.md) · [معرفی تصویری محصول](product-introduction.fa.md)
 
+The application has two release tracks. Use the guides at the selected tag for installation and operating commands.
 
-Corrective **1.0.3** is published and independently accepted, schema **17**, immutable `v1.0.3` at `656581cf05d4774358d5644a6e1af3c69a210f81`. [Public acceptance](evidence/1.0.3/published-release.json) binds the exact source and artifacts. Main CI [39235362032](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39235362032), tag CI [39238088634](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39238088634), signed trial [39235380836](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39235380836) and publication [39238088607](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39238088607) passed; independent checks verified 39 public files, 30 checksum entries, 31 provenance subjects and 7 SBOM attestations. Release 417182030 was published at 2026-10-19T10:51:50Z. The 9 stages are complete within the recorded scope; review 9/10. Customer installation, provider rights, receiver delivery and capacity require separate operator proof.
-Historical released source and receipts below retain their original scope.
+| Track | Release | Verification |
+| --- | --- | --- |
+| Stable | [`v1.0.3`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), schema 17 | [Published proof](evidence/1.0.3/published-release.json) · [evidence and scope](evidence/1.0.3/README.md) |
+| Version 2 preview | [`v2.0.0-alpha.8.35`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.35), schema 22 | [Published evidence](evidence/2.0.0-alpha.8.35/README.md) · [Design and browser captures](frontend-redesign-qa.md) |
 
-The version-2 stage-zero prerelease is **2.0.0-alpha.0**, immutable source
-`eb86ab7554db555f023c1de72c3119acf101226a`, schema **17**. Its
-[evidence](evidence/2.0.0-alpha.0/README.md) separates local, hosted and public
-consumer checks. The [active ledger](v2/implementation.md) tracks the remaining
-stages; [unaccepted preparation](v2/preparation-status.md) has a different source
-and automatically applies schema 18. The retained development working tree must
-use disposable data; use the verified release or a clean exact-source export for
-alpha.0 execution. The alpha.1 candidate now has actual bilingual local-profile
-protocol proof; its [evidence](evidence/2.0.0-alpha.1/README.md) distinguishes
-that proof, temporary resource isolation, failed full gates and remaining
-checkpoint acceptance.
+The version 2 stable path still needs capacity acceptance, independent response review and pilot evidence. The 8.32 foreground-priority profile passed the active Intel load threshold. Its balanced profile exceeded that threshold. [Stable release checklist](v2/stable-release-checklist.md) · [deployment rehearsal and capacity](v2/stage9-preparation.md)
 
-نسخهٔ `alpha.0` فقط گام صفر است؛ پایان نسخهٔ ۲ نیست. رسیدها و کد آماده‌سازی
-جدا هستند. درخت کار، مهاجرت ۱۸ دارد؛ فقط دادهٔ تست به آن وصل شود.
+## Use the product
 
-## Historical 1.0.2 acceptance
+| Task | English | فارسی |
+| --- | --- | --- |
+| Learn the interface and follow an incident | [Illustrated user guide](user-guide.md) | [راهنمای تصویری](user-guide.fa.md) |
+| Explore the synthetic demo | [Guest and deterministic scenario](demo.md) | [مهمان و سناریوی نمونه](demo.fa.md) |
+| Use desktop workspaces and help | [Desktop workspaces](desktop-workspaces.md) | [فضاهای کاری دسکتاپ](desktop-workspaces.fa.md) |
+| Read observations, trends, logs and topology | [Exploration](exploration.md) | [بررسی مشاهده‌ها](exploration.fa.md) |
+| Understand source coverage, collection and retention | [Observations and sources](observations.md) | [مشاهده‌ها و منبع](observations.fa.md) |
+| Manage alert rules, notifications and delivery | [Alerts and notifications](alerts-notifications.md) | [هشدار و اعلان](alerts-notifications.fa.md) |
+| Set display preferences and review account options | [Settings](settings.md) | [تنظیمات](settings.fa.md) |
 
-Start with the [English overview](../README.md) or [Persian overview](../README.fa.md).
-The [roadmap](roadmap.md) ([فارسی](roadmap.fa.md)) gives delivery order;
-the [evidence plan](implementation-plan.md) states what actually passed.
-The accepted corrective release is **1.0.2**, immutable `v1.0.2` at
-`376ed0379900ab870dd8eb8af6b55ef3e5ec389b`, schema **17**. All **nine stages**
-are complete; architecture/code and release review score **9/10**. Full local D,
-all six exact-source main/tag jobs, signed trial/publication and independent
-public checksum/provenance/SBOM/archive checks pass. Failed first tag/browser
-and blocked-release attempts retain their outcomes; unchanged-tag retry passed.
-[Published proof and runtime limits](evidence/1.0.2/published-release.json).
+[Desktop redesign evidence](frontend-redesign-qa.md) includes the
+before/after screenshots, verified browser scope and design review.
 
-The immutable 1.0.1 source and its [published receipt](evidence/1.0.1/published-release.json)
-retain their original results and scope. Those older checks do not certify a different source. Customer production and air-gapped installation require separate
-operator evidence.
+## Install and operate
 
-The unsafe 0.9.0 database default is superseded; immutable 1.0.0 remains
-withheld. Failed intermediate trials and transport attempts keep their original
-outcomes alongside real passing subchecks. [Final review](evidence/1.0.1/final-review.md).
+| Task | English | فارسی |
+| --- | --- | --- |
+| Pick an install path and configure the service | [Deployment](operations/deployment.md) · [Configuration](configuration.md) | [استقرار](operations/deployment.fa.md) · [پیکربندی](configuration.fa.md) |
+| Set up or recover an administrator | [Account recovery](operations/account-recovery.md) | [راه‌اندازی و بازیابی حساب](operations/account-recovery.fa.md) |
+| Connect Docker or Kubernetes with scoped access | [Docker](docker-provider.md) · [Kubernetes](kubernetes-provider.md) | [Docker](docker-provider.fa.md) · [Kubernetes](kubernetes-provider.fa.md) |
+| Monitor and diagnose | [Monitoring](operations/monitoring.md) · [Troubleshooting](operations/troubleshooting.md) | [پایش](operations/monitoring.fa.md) · [عیب‌یابی](operations/troubleshooting.fa.md) |
+| Back up, restore, upgrade or roll back | [Backup and restore](operations/backup-restore.md) · [Upgrade and rollback](operations/upgrade-rollback.md) | [پشتیبان و بازیابی](operations/backup-restore.fa.md) · [ارتقا و بازگشت](operations/upgrade-rollback.fa.md) |
+| Review guarded changes or respond to an incident | [Guarded actions](operations/guarded-actions.md) · [Incident response](operations/incident-response.md) | [عملیات کنترل‌شده](operations/guarded-actions.fa.md) · [پاسخ به رخداد](operations/incident-response.fa.md) |
+| Verify signed artifacts | [Artifact verification](operations/release.md) | [بررسی بستهٔ انتشار](operations/release.fa.md) |
 
-| Need                                                       | Document                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product scope and completion rules                         | [Specification](../SPEC.md)                                                                                                                                                                                                                           |
-| Current gaps and review coverage                           | [Codebase audit](codebase-audit.md)                                                                                                                                                                                                                   |
-| Version 2 design, stages and actual gate status            | [Roadmap](roadmap-v2.md), [نقشهٔ نسخهٔ ۲](roadmap-v2.fa.md), [active ledger](v2/implementation.md); accepted design is separate from shipped behavior                                                                                                 |
-| Native local processor and stage-1 protocol proof          | [Operator guide](v2/local-processor.md), [راهنمای محلی](v2/local-processor.fa.md), [gateway contract](v2/local-profile.md), [candidate evidence](evidence/2.0.0-alpha.1/README.md)                                                                    |
-| Current user journeys                                      | [User guide](user-guide.md), [راهنمای کاربر](user-guide.fa.md)                                                                                                                                                                                        |
-| Paginated exploration, time correlation, logs and topology | [Exploration](exploration.md), [بررسی مشاهده‌ها](exploration.fa.md)                                                                                                                                                                                   |
-| Deterministic scenario and isolated guest mode             | [Demonstration](demo.md), [نمونه و مهمان](demo.fa.md)                                                                                                                                                                                                 |
-| System boundaries                                          | [Architecture](architecture.md), [decisions](adr/README.md)                                                                                                                                                                                           |
-| Supplied logos, compressed assets and interface colors     | [Artwork inventory and theme](brand.md)                                                                                                                                                                                                               |
-| Threat model and private reporting                         | [Security model](security.md), [policy](../SECURITY.md)                                                                                                                                                                                               |
-| Local tools and commands                                   | [Development](development.md)                                                                                                                                                                                                                         |
-| Runtime names, defaults and bounds                         | [Configuration](configuration.md), [پیکربندی](configuration.fa.md)                                                                                                                                                                                    |
-| Collection, source toggles and retention                   | [Observations](observations.md), [مشاهده‌ها](observations.fa.md)                                                                                                                                                                                      |
-| Restricted Docker access and runtime facts                 | [Docker provider](docker-provider.md), [فراهم‌کنندهٔ Docker](docker-provider.fa.md)                                                                                                                                                                   |
-| Namespace authority and Kubernetes runtime facts           | [Kubernetes provider](kubernetes-provider.md), [فراهم‌کنندهٔ Kubernetes](kubernetes-provider.fa.md)                                                                                                                                                   |
-| Guarded operations and credential-reference rotation       | [Guarded actions](operations/guarded-actions.md), [عملیات زیرگیت](operations/guarded-actions.fa.md)                                                                                                                                                   |
-| Application settings, data cleanup and browser preferences | [Settings](settings.md), [تنظیمات](settings.fa.md)                                                                                                                                                                                                    |
-| Alert evidence, durable streams and outbound delivery      | [Alerts and notifications](alerts-notifications.md), [هشدار و اعلان](alerts-notifications.fa.md)                                                                                                                                                      |
-| Proof levels and test gates                                | [Testing](testing.md)                                                                                                                                                                                                                                 |
-| Accepted stable correction                                 | [1.0.3 public proof](evidence/1.0.3/published-release.json), [evidence](evidence/1.0.3/README.md)                                                                                                                                                     |
-| Version-2 stage-zero prerelease                            | [alpha.0 evidence](evidence/2.0.0-alpha.0/README.md), [active ledger](v2/implementation.md), [separate preparation](v2/preparation-status.md)                                                                                                         |
-| Historical accepted correction                             | [1.0.2 public proof](evidence/1.0.2/published-release.json), [evidence](evidence/1.0.2/README.md), [fresh audit](evidence/1.0.2/fresh-audit.md)                                                                                                       |
-| Historical accepted correction                             | [1.0.1 release](evidence/1.0.1/README.md), [review](evidence/1.0.1/final-review.md), [rejected image receipt](evidence/1.0.1/failed-database-image.json)                                                                                              |
-| Historical checkpoint receipts                             | [0.4 evidence](evidence/0.4.0/README.md), [0.5 evidence](evidence/0.5.0/README.md), [superseded 0.9 evidence](evidence/0.9.0/README.md), [withheld 1.0.0](evidence/1.0.0/README.md), [canceled publication](evidence/1.0.0/publication-withheld.json) |
-| Approved PostgreSQL server/client baseline                 | [Database image policy](../deploy/postgres-image.json), [patch-upgrade guidance](operations/upgrade-rollback.md#postgresql-17-patch-baseline), [راهنمای ارتقای وصله](operations/upgrade-rollback.fa.md)                                               |
-| Install and first administrator                            | [Deployment](operations/deployment.md), [نصب](operations/deployment.fa.md), [Setup/recovery](operations/account-recovery.md), [راه‌اندازی/بازیابی](operations/account-recovery.fa.md)                                                                 |
-| Protect and recover data                                   | [Backup/restore](operations/backup-restore.md), [پشتیبان/بازیابی](operations/backup-restore.fa.md), [upgrade/rollback](operations/upgrade-rollback.md), [ارتقا/برگشت](operations/upgrade-rollback.fa.md)                                              |
-| Diagnose and monitor                                       | [Troubleshooting](operations/troubleshooting.md), [عیب‌یابی](operations/troubleshooting.fa.md), [Monitoring](operations/monitoring.md), [پایش](operations/monitoring.fa.md)                                                                           |
-| Preserve evidence and recover from an incident             | [Incident response](operations/incident-response.md), [پاسخ به رخداد](operations/incident-response.fa.md)                                                                                                                                             |
-| Tag, package, sign and verify a version                    | [Release procedure](releasing.md), [artifact verification](operations/release.md), [بسته و بررسی انتشار](operations/release.fa.md), [changelog](../CHANGELOG.md)                                                                                      |
-| HTTP models, routes and limits                             | [Canonical OpenAPI](../contracts/openapi.yaml)                                                                                                                                                                                                        |
-| Contribute and review changes                              | [Contribution](../CONTRIBUTING.md), [project guide](../PROJECT_GUIDE.md), [conventions](conventions.md)                                                                                                                                               |
-| License and bundled notices                                | [License](../LICENSE), [third-party notices](../THIRD_PARTY_NOTICES.md)                                                                                                                                                                               |
+[PostgreSQL image policy](../deploy/postgres-image.json) · [Security model](security.md) · [Private security reporting](../SECURITY.md)
 
-Historical ADRs and phase records explain earlier decisions. Superseded SQLite
-content is not an installation option. Only current accepted ADRs and current
-evidence determine supported behavior. Missing target checks stay explicit.
+## Smart Assistant and Smart Analysis
 
-This inventory includes the specification, delivery/audit/evidence plans,
-architecture/ADRs, threat model/security policy, developer/contribution guides,
-canonical API contract, test/coverage/runtime matrix, configuration and provider
-references, bilingual product tutorials, deployment/setup/recovery, native
-backup/restore, upgrade/rollback, monitoring/troubleshooting/incident response,
-release/signature verification, changelog and license/notices. English/Persian
-operational entry points above cover the same implemented behavior; exact test
-receipts retain their original language and immutable historical scope.
+These version 2 preview features require the operator to enable and configure the processor. Workflows use the requesting account and selected source, resource and evidence. The linked guides describe consent, retention and what can be reopened.
 
-## Development resource conversation
+- [Investigation and selected-resource workflows](v2/investigation.md) · [Resource conversation](v2/resource-conversation.md)
+- [Incident workflow](v2/incident-workflows.md) · [History, evidence and reports](v2/incident-history.md) · [Metadata export](v2/history-export.md)
+- [Reviewed runbooks and approval](v2/runbook-approval.md) · [Corpus authority](v2/runbooks.md)
+- [Native processor installation](v2/local-processor.md) · [راهنمای پردازشگر](v2/local-processor.fa.md) · [Gateway contract](v2/local-profile.md)
+- [Durable runtime](v2/runtime.md) · [راهنمای زمان اجرا](v2/runtime.fa.md) · [Evidence policy](v2/evidence-policy.md) · [سیاست شاهد](v2/evidence-policy.fa.md)
 
-The default-off alpha.4 [selected-resource guide](v2/resource-conversation.md)
-describes the owning English/Persian view, privacy, expiry, explicit recovery
-and citation checks. Its [development evidence](evidence/2.0.0-alpha.4/README.md)
-separates controlled browser fixtures from real processor and release gates.
+## Build and integrate
+
+- [Specification](../SPEC.md) · [Architecture](architecture.md) · [Architecture decisions](adr/README.md) · [Canonical HTTP contract](../contracts/openapi.yaml)
+- [Development](development.md) · [Project guide](../PROJECT_GUIDE.md) · [Testing](testing.md) · [Hosted validation](v2/hosted-validation.md) · [Browser evidence](v2/browser-evidence.md)
+- [Contributing](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Conventions](conventions.md) · [Brand assets and theme](brand.md)
+- [Release procedure](releasing.md) · [Changelog](../CHANGELOG.md) · [License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
+
+## Review and plan
+
+- [Product review, remaining work and priorities in Persian](product-review.fa.md)
+- [Version 2 roadmap](roadmap-v2.md) · [نقشهٔ راه فارسی](roadmap-v2.fa.md) · [Implementation and receipt ledger](v2/implementation.md)
+- [Stage 8 hardening and evaluation](v2/stage8-readiness.md) · [Stage 9 deployment rehearsal](v2/stage9-preparation.md) · [Stable checklist](v2/stable-release-checklist.md)
+- [Codebase audit](codebase-audit.md) · [Historical release receipts](evidence/) · [1.0.2 evidence](evidence/1.0.2/README.md) · [1.0.1 evidence](evidence/1.0.1/README.md)
+
+For implementation decisions, follow the current accepted decisions, specification and contract. Historical release evidence keeps its original revision, test scope and outcome.

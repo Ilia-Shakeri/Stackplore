@@ -295,6 +295,58 @@ CI configuration is not evidence until a trusted run passes. A clean source scan
 
 ## Acceptance and residual boundaries
 
+### Smart Assistant — candidate owner history
+
+The isolated `v2/runbooks-prep` increment adds a session-derived owner-only metadata
+read. It accepts no owner override, text, dispatch instruction or provider endpoint.
+State and keyset limits match an existing index; active identity is checked on both
+sides of a short transaction and restore generation fences retained rows and cursors.
+Ten-minute authenticated cursors bind owner, current session, authentication revision,
+filter and page size. They are not read authority. Shutdown cancels work and clears
+the signing key. The desktop page keeps cursors in bounded volatile memory, erases
+rows on session/page loss and rejects late prior-owner completion. No expired
+conversation/report is reconstructed. New source still requires its own hosted
+acceptance. Reviewed-corpus approval/search ships as a separate bounded increment,
+with its own authority and evidence below. [Bounds and pending gates](v2/runbooks.md).
+
+### Smart Assistant — reviewed documents and selected metadata export
+
+Schema20 stores inert reviewed collections. Only current administrators can
+prepare changes; committing also requires same-origin CSRF, explicit confirmation,
+a two-minute exact-content one-use nonce, and a purpose-bound recent-auth grant.
+Content, audience, version and restore generation are bound to the change. A
+failed transaction spends neither grant nor nonce. Current-session and audience
+checks govern every search and exact-reference read. Replacement, revocation or
+restore invalidates earlier references; a digest alone grants no access.
+
+Search text and document references use request bodies, not URLs. Prose renders
+as plain text; it cannot add tools, execute scripts or fetch links. The library
+does not send document prose to a processor. Source/licence and usage-permission
+metadata is newly authored in alpha7.2 and requires its own hosted acceptance;
+document-to-answer/report integration remains separate stage7 work.
+Review protects runtime authority; it does not certify a document's truth or rights.
+See [approval, limits and recovery](v2/runbook-approval.md) and the
+[exact alpha7 evidence](evidence/2.0.0-alpha.7/README.md). Its tag checks pass;
+public packaging remains blocked by the recorded publication403.
+
+The alpha7.1 candidate adds a closed JSON export of at most ten selected metadata
+rows from a fresh authorized page. It never exports questions, answers, reports,
+document prose, sessions or cursors. Owner loss/pagehide aborts pending exports;
+temporary download URLs are revoked. A file already downloaded is under user
+custody and cannot be recalled by session revocation. Browser timestamps and
+unsigned metadata are not server attestation. Fresh candidate hosted acceptance
+remains required. [Export contract](v2/history-export.md).
+
+The alpha7.2 provenance candidate binds an explicit operator-recorded source and
+usage review into the canonical content digest, preview and transaction. It
+preserves legacy revisions with null provenance rather than inferred rights.
+Attribution is bounded plain text, displayed only through authorized catalog or
+exact reads, and never fetched. Migration21 rejects partial source metadata.
+Recorded assertions are not legal/factual certification or permission to send
+prose remotely. [Decision and pending proof](adr/0022-runbook-provenance.md).
+
+### Release acceptance
+
 Historical tagged `v1.0.1` at `73ece4754554cca548c242768b195d21664d37b8` passed the full
 local gate, exact main/tag CI, strict signed-trial scans, independent trial
 verification and actual Windows/database archive recovery. Architecture/code

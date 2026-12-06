@@ -3,10 +3,13 @@ import type {
   ProductMetricResult,
   SourceSummary,
 } from '@stackplore/api-client';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ApiProblemError } from '@stackplore/api-client';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LocaleProvider } from '../../i18n';
-import { ProductOverviewPage } from './ProductPages';
+import { LocaleProvider, translateText } from '../../i18n';
+import { createAuthenticatedAuthStore } from '../../test/auth';
+import { AuthProvider } from '../auth/auth-context';
+import { ProductMonitoringPage, ProductOverviewPage } from './ProductPages';
 import { createProductApi, type ProductApi } from './product-api';
 import { ProductProvider } from './product-context';
 
@@ -79,11 +82,16 @@ function deferred<Value>() {
   });
   return { promise, resolve, reject };
 }
-function mount(api: ProductApi, sourceId = 'source_demo') {
+function mount(
+  api: ProductApi,
+  sourceId = 'source_demo',
+  monitoring = false,
+  locale: 'en' | 'fa' = 'en',
+) {
   return (
-    <LocaleProvider defaultLocale="en" storageKey="overview-refresh-test">
+    <LocaleProvider defaultLocale={locale} storageKey="overview-refresh-test">
       <ProductProvider api={api} sourceId={sourceId} onSourceChange={() => {}}>
-        <ProductOverviewPage />
+        {monitoring ? <ProductMonitoringPage /> : <ProductOverviewPage />}
       </ProductProvider>
     </LocaleProvider>
   );
@@ -97,6 +105,22 @@ function setup() {
   vi.useFakeTimers();
   vi.stubGlobal('EventSource', Stream);
 }
+function setupDashboard() {
+  setup();
+  window.history.replaceState(null, '', '/monitoring?monitor=dashboard');
+}
+async function refreshMetrics() {
+  act(() => {
+    Stream.latest.dispatchEvent(new Event('metrics.snapshot.v1'));
+  });
+  act(() => {
+    Stream.latest.dispatchEvent(new Event('metrics.snapshot.v1'));
+  });
+  act(() => {
+    vi.advanceTimersByTime(5000);
+  });
+  await settle();
+}
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -104,7 +128,7 @@ afterEach(() => {
 });
 
 describe('overview bounded refresh', () => {
-  it('loads one exact fixture-clock batch, ignores the initial snapshot and coalesces later bursts', async () => {
+  it('loads one summary batch without history and coalesces later stream bursts', async () => {
     setup();
     const api = fixture();
     const { unmount } = render(mount(api));
@@ -112,11 +136,9 @@ describe('overview bounded refresh', () => {
     expect(screen.getByRole('region', { name: 'Current source metrics' })).not.toBeNull();
     expect(api.listSources).toHaveBeenCalledTimes(1);
     expect(api.listMetrics).toHaveBeenCalledTimes(1);
-    expect(api.listMetricHistory).toHaveBeenCalledTimes(1);
-    expect(api.listMetricHistory.mock.calls[0]?.[0]).toMatchObject({
-      from: '2026-08-16T07:00:00.001Z',
-      to: '2026-08-16T08:00:00.001Z',
-    });
+    expect(api.listMetricHistory).not.toHaveBeenCalled();
+    expect(api.listEvents).not.toHaveBeenCalled();
+    expect(screen.queryByRole('combobox', { name: 'Time range' })).toBeNull();
     act(() => {
       Stream.latest.dispatchEvent(new Event('metrics.snapshot.v1'));
       vi.advanceTimersByTime(5000);
@@ -137,7 +159,7 @@ describe('overview bounded refresh', () => {
     await settle();
     expect(api.listMetrics).toHaveBeenCalledTimes(2);
     expect(api.listSources).toHaveBeenCalledTimes(2);
-    expect(api.listMetricHistory).toHaveBeenCalledTimes(2);
+    expect(api.listMetricHistory).not.toHaveBeenCalled();
     act(() => {
       Stream.latest.dispatchEvent(new Event('stream.reset.v1'));
     });
@@ -182,11 +204,11 @@ describe('overview bounded refresh', () => {
   it('does not let a canceled old source failure replace a loaded new source', async () => {
     setup();
     const api = fixture();
-    const old = deferred<ProductMetricHistoryResult>();
-    api.listMetricHistory.mockImplementationOnce(() => old.promise);
+    const old = deferred<ProductMetricResult>();
+    api.listMetrics.mockImplementationOnce(() => old.promise);
     const view = render(mount(api));
     await settle();
-    const signal = api.listMetricHistory.mock.calls[0]?.[0]?.signal;
+    const signal = api.listMetrics.mock.calls[0]?.[0]?.signal;
     view.rerender(mount(api, 'source_docker'));
     await settle();
     expect(signal?.aborted).toBe(true);
@@ -195,14 +217,14 @@ describe('overview bounded refresh', () => {
       old.reject(new Error('Late canceled read failed.'));
       await Promise.resolve();
     });
-    expect(screen.queryByText('Data could not load.')).toBeNull();
+    expect(screen.queryByText('Data could not load. Try again.')).toBeNull();
     expect(screen.getByRole('region', { name: 'Current source metrics' })).not.toBeNull();
   });
 
   it('changes a correlated time range with one batch and the same trusted fixture clock', async () => {
     setup();
     const api = fixture();
-    render(mount(api));
+    render(mount(api, 'source_demo', true));
     await settle();
     fireEvent.change(screen.getByRole('combobox', { name: 'Time range' }), {
       target: { value: '360' },
@@ -213,9 +235,119 @@ describe('overview bounded refresh', () => {
       from: '2026-08-16T02:00:00.001Z',
       to: '2026-08-16T08:00:00.001Z',
     });
-    expect(api.listEvents.mock.calls[1]?.[0]).toMatchObject({
-      from: '2026-08-16T02:00:00.001Z',
-      to: '2026-08-16T08:00:00.001Z',
+    expect(api.listEvents).not.toHaveBeenCalled();
+  });
+});
+
+describe('dashboard refresh scope', () => {
+  it.each(['en', 'fa'] as const)('keeps the editor and keyboard focus in %s', async (locale) => {
+    setupDashboard();
+    const api = fixture();
+    const delayed = deferred<ProductMetricHistoryResult>();
+    api.listMetricHistory
+      .mockResolvedValueOnce(history)
+      .mockImplementationOnce(() => delayed.promise);
+    render(mount(api, 'source_demo', true, locale));
+    await settle();
+
+    const name = translateText(locale, 'dashboard.title');
+    const dashboard = screen.getByRole('region', { name });
+    const summary = within(dashboard).getByText(translateText(locale, 'dashboard.customize'));
+    fireEvent.click(summary);
+    const editor = summary.closest('details');
+    expect(editor?.open).toBe(true);
+    const reset = within(dashboard).getByRole('button', {
+      name: translateText(locale, 'dashboard.reset'),
     });
+    reset.focus();
+    expect(document.activeElement).toBe(reset);
+
+    await refreshMetrics();
+    expect(api.listMetricHistory).toHaveBeenCalledTimes(2);
+    expect(editor?.isConnected).toBe(true);
+    expect(editor?.open).toBe(true);
+    expect(document.activeElement).toBe(reset);
+
+    await act(async () => {
+      delayed.resolve(history);
+      await delayed.promise;
+    });
+    expect(screen.getByRole('region', { name })).toBe(dashboard);
+    expect(editor?.open).toBe(true);
+    expect(document.activeElement).toBe(reset);
+  });
+
+  it.each(['source', 'time range', 'account'] as const)(
+    'clears the old dashboard when the %s changes during a refresh',
+    async (change) => {
+      setupDashboard();
+      const api = fixture();
+      const previous = deferred<ProductMetricHistoryResult>();
+      const next = deferred<ProductMetricHistoryResult>();
+      api.listMetricHistory
+        .mockResolvedValueOnce(history)
+        .mockImplementationOnce(() => previous.promise)
+        .mockImplementationOnce(() => next.promise);
+      const admin = createAuthenticatedAuthStore('administrator');
+      const viewer = createAuthenticatedAuthStore('viewer');
+      const tree = (store = admin, source = 'source_demo') => (
+        <AuthProvider store={store}>{mount(api, source, true)}</AuthProvider>
+      );
+      const view = render(tree());
+      await settle();
+      const name = 'Monitoring dashboard';
+      const oldDashboard = screen.getByRole('region', { name });
+      const oldStream = Stream.latest;
+      await refreshMetrics();
+      const oldSignal = api.listMetricHistory.mock.calls[1]?.[0]?.signal;
+
+      if (change === 'source') view.rerender(tree(admin, 'source_docker'));
+      if (change === 'account') {
+        view.rerender(tree(viewer));
+        expect(oldStream.close).toHaveBeenCalledOnce();
+      }
+      if (change === 'time range') {
+        fireEvent.change(screen.getByRole('combobox', { name: 'Time range' }), {
+          target: { value: '360' },
+        });
+      }
+
+      await settle();
+      expect(api.listMetricHistory).toHaveBeenCalledTimes(3);
+      expect(oldSignal?.aborted).toBe(true);
+      expect(oldDashboard.isConnected).toBe(false);
+      expect(screen.queryByRole('region', { name })).toBeNull();
+
+      await act(async () => {
+        previous.resolve(history);
+        await previous.promise;
+      });
+      expect(screen.queryByRole('region', { name })).toBeNull();
+      await act(async () => {
+        next.resolve(history);
+        await next.promise;
+      });
+      expect(screen.getByRole('region', { name })).not.toBe(oldDashboard);
+    },
+  );
+
+  it('clears retained dashboard data when the refresh loses permission', async () => {
+    setupDashboard();
+    const api = fixture();
+    api.listMetricHistory.mockResolvedValueOnce(history).mockRejectedValueOnce(
+      new ApiProblemError({
+        type: 'urn:stackplore:problem:permission_denied',
+        title: 'Permission denied',
+        code: 'permission_denied',
+        status: 403,
+        request_id: 'req_dashboard_denied',
+      }),
+    );
+    render(mount(api, 'source_demo', true));
+    await settle();
+    expect(screen.getByRole('region', { name: 'Monitoring dashboard' })).not.toBeNull();
+    await refreshMetrics();
+    expect(screen.queryByRole('region', { name: 'Monitoring dashboard' })).toBeNull();
+    expect(screen.getByText('Data could not load. Try again.')).not.toBeNull();
   });
 });

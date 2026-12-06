@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogClose, DialogContent, Field, Input, useToast } from '@stackplore/ui';
+import { Check, X } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
@@ -9,6 +10,7 @@ import { useLocale, type TextMessageKey } from '../../i18n';
 
 export interface PasswordChangeDialogProps {
   readonly onOpenChange: (open: boolean) => void;
+  readonly onReturnFocus: () => void;
   readonly open: boolean;
 }
 
@@ -42,7 +44,11 @@ const errorMessage = (error: PasswordError): TextMessageKey => {
   }
 };
 
-export function PasswordChangeDialog({ onOpenChange, open }: PasswordChangeDialogProps) {
+export function PasswordChangeDialog({
+  onOpenChange,
+  onReturnFocus,
+  open,
+}: PasswordChangeDialogProps) {
   const { changePassword, retry } = useAuth();
   const { notify } = useToast();
   const { t } = useLocale();
@@ -116,14 +122,20 @@ export function PasswordChangeDialog({ onOpenChange, open }: PasswordChangeDialo
       <DialogContent
         closeLabel={t('auth.password.close')}
         description={t('auth.password.description')}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onReturnFocus();
+        }}
         footer={
           <>
             <DialogClose asChild>
               <Button disabled={submitting} variant="outline">
+                <X aria-hidden="true" />
                 {t('auth.password.cancel')}
               </Button>
             </DialogClose>
             <Button form={formId} loading={submitting} type="submit">
+              {submitting ? null : <Check aria-hidden="true" />}
               {t('auth.password.submit')}
             </Button>
           </>

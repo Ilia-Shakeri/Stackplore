@@ -373,6 +373,47 @@ func (repo *authorityStub) AuthorizeAssistantEvidence(ctx context.Context, a ass
 func (repo *authorityStub) AuthorizeAssistantAdmission(ctx context.Context, a assistant.Actor, r assistant.Run, at time.Time) error {
 	return repo.CheckAdmission(ctx, a, r, at)
 }
+
+type leaseAuthorityStub struct {
+	authorityStub
+	renewals int
+}
+
+func (repo *leaseAuthorityStub) RenewAssistantLeaseWithAuthority(_ context.Context, _ assistant.Actor, run assistant.Run, _ assistant.Lease, _ time.Duration) (assistant.Run, error) {
+	repo.renewals++
+	return run, nil
+}
+
+func TestLeaseRenewalRequiresLiveScopedMetadataBeforeRepository(t *testing.T) {
+	f := newFixture(t)
+	f.reader.gate = RepositoryGate{Repository: &authorityStub{}}
+	if f.reader.LeaseRenewal() != nil {
+		t.Fatal("a store without fused authority exposed renewal")
+	}
+	repository := &leaseAuthorityStub{}
+	f.reader.gate = RepositoryGate{Repository: repository}
+	renew := f.reader.LeaseRenewal()
+	if renew == nil {
+		t.Fatal("missing fused renewal")
+	}
+	actor, run, scope := f.request.Actor, f.request.Run, f.request.Scope
+	lease := assistant.Lease{RunID: run.ID, Worker: run.LeaseOwner, Version: run.Version, Fence: run.Fence, At: *f.now}
+	if _, err := renew(context.Background(), actor, run, scope, lease, assistant.MaximumLeaseDuration); err != nil || repository.renewals != 1 || repository.checks.Load() != 0 {
+		t.Fatal("valid scope did not use only fused authority", err)
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := renew(cancelled, actor, run, scope, lease, assistant.MaximumLeaseDuration); !errors.Is(err, ErrCancelled) || repository.renewals != 1 {
+		t.Fatal("cancelled metadata reached renewal", err)
+	}
+	if err := f.reader.AdvanceSourceVersion(scope.Source, run.SourceVersion+1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := renew(context.Background(), actor, run, scope, lease, assistant.MaximumLeaseDuration); !errors.Is(err, ErrDenied) || repository.renewals != 1 {
+		t.Fatal("old source version reached renewal", err)
+	}
+}
+
 func TestRepositoryGateAndProtectedValues(t *testing.T) {
 	f := newFixture(t)
 	repo := &authorityStub{}

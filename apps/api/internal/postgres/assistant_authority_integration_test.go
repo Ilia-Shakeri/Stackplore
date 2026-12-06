@@ -136,9 +136,12 @@ func TestAssistantAuthorityRechecksCurrentSessionSourceAndPolicy(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	a, candidate := assistantAuthorityCandidate(actor, "authority_recheck", at)
-	run, err := store.AdmitAssistant(ctx, a)
-	if err != nil {
+	if _, err := store.AdmitAssistant(ctx, a); err != nil {
 		t.Fatal("admit authority recheck fixture")
+	}
+	run, found, err := store.ClaimAssistant(ctx, assistant.Claim{Worker: "authority_worker", ProcessID: a.MemoryOwner, At: at, Lease: assistant.MaximumLeaseDuration})
+	if err != nil || !found {
+		t.Fatal("claim authority recheck fixture")
 	}
 	for _, mutation := range []struct{ name, revoke, restore string }{
 		{"session_revoked", `UPDATE sessions SET revoked_at_us=created_at_us,revoke_reason_code='session.revoked'`, `UPDATE sessions SET revoked_at_us=NULL,revoke_reason_code=NULL`},
@@ -162,6 +165,9 @@ func TestAssistantAuthorityRechecksCurrentSessionSourceAndPolicy(t *testing.T) {
 			if store.AuthorizeAssistantEvidence(ctx, actor, run, at) == nil {
 				t.Fatal("revoked current authority was accepted")
 			}
+			if _, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, run, assistantLease(run, at), assistant.MaximumLeaseDuration); !errors.Is(err, assistant.ErrDenied) {
+				t.Fatal("revoked authority renewed its lease", err)
+			}
 			if mutation.name != "configuration_version" && store.AuthorizeAssistantAdmission(ctx, actor, candidate, at) == nil {
 				t.Fatal("revoked current admission authority was accepted")
 			}
@@ -171,6 +177,11 @@ func TestAssistantAuthorityRechecksCurrentSessionSourceAndPolicy(t *testing.T) {
 			if store.AuthorizeAssistantEvidence(ctx, actor, run, at) != nil {
 				t.Fatal("valid authority did not recover after fixture reset")
 			}
+			updated, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, run, assistantLease(run, at), assistant.MaximumLeaseDuration)
+			if err != nil || updated.Fence != run.Fence || updated.Version != run.Version {
+				t.Fatal("valid claim did not renew after fixture reset", err)
+			}
+			run = updated
 		})
 	}
 }
@@ -218,7 +229,7 @@ func TestAssistantAuthorityAllowsOnlyForwardProgressWithinSameClaim(t *testing.T
 	if err != nil || !found {
 		t.Fatal("claim forward authority fixture")
 	}
-	renewed, err := store.RenewAssistantLease(ctx, assistantLease(observed, at), assistant.MaximumLeaseDuration)
+	renewed, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, observed, assistantLease(observed, at), assistant.MaximumLeaseDuration)
 	if err != nil || !renewed.LeaseUntil.After(observed.LeaseUntil) || renewed.Version != observed.Version || store.AuthorizeAssistantEvidence(ctx, actor, observed, at) != nil {
 		t.Fatal("legitimate lease renewal invalidated an unchanged claim")
 	}
@@ -250,6 +261,16 @@ func TestAssistantAuthorityAllowsOnlyForwardProgressWithinSameClaim(t *testing.T
 	if err != nil || store.AuthorizeAssistantEvidence(ctx, actor, observed, at) != nil {
 		t.Fatal("committed forward accounting invalidated a live claim")
 	}
+	fresh, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, observed, assistantLease(observed, at), assistant.MaximumLeaseDuration)
+	if err != nil || fresh.Version != running.Version || fresh.Fence != running.Fence || fresh.InferenceCalls != running.InferenceCalls {
+		t.Fatal("legitimate forward progress blocked fused renewal", err)
+	}
+	running = fresh
+	otherActor := actor
+	otherActor.AuthRevision++
+	if _, err := store.RenewAssistantLeaseWithAuthority(ctx, otherActor, running, assistantLease(running, at), assistant.MaximumLeaseDuration); !errors.Is(err, assistant.ErrDenied) {
+		t.Fatal("a different session authority renewed the claim", err)
+	}
 	for _, change := range []func(*assistant.Run){
 		func(run *assistant.Run) { run.Version++ },
 		func(run *assistant.Run) { run.UpdatedAt = run.UpdatedAt.Add(time.Microsecond) },
@@ -272,6 +293,9 @@ func TestAssistantAuthorityAllowsOnlyForwardProgressWithinSameClaim(t *testing.T
 		change(&invalid)
 		if store.AuthorizeAssistantEvidence(ctx, actor, invalid, at) == nil {
 			t.Fatal("future, rolled back or tampered same-claim metadata granted authority")
+		}
+		if _, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, invalid, assistantLease(invalid, at), assistant.MaximumLeaseDuration); err == nil {
+			t.Fatal("tampered same-claim metadata renewed a lease")
 		}
 	}
 	completed, err := store.FinishAssistant(ctx, assistant.Finish{Lease: assistantLease(running, at), State: assistant.Completed})
@@ -312,6 +336,9 @@ func TestAssistantAuthorityFencesActualExpiryTakeoverAndCancellation(t *testing.
 	if store.AuthorizeAssistantEvidence(ctx, actor, old, at) == nil {
 		t.Fatal("expired actual lease retained read authority")
 	}
+	if _, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, old, assistantLease(old, at), assistant.MaximumLeaseDuration); !errors.Is(err, assistant.ErrDenied) {
+		t.Fatal("expired claim renewed a lease", err)
+	}
 	if changed, err := store.RecoverAssistant(ctx, at, 1); err != nil || changed != 1 {
 		t.Fatal("recover owned expired authority fixture")
 	}
@@ -319,7 +346,13 @@ func TestAssistantAuthorityFencesActualExpiryTakeoverAndCancellation(t *testing.
 	if err != nil || !found || current.Fence <= old.Fence || current.Attempts != old.Attempts+1 || store.AuthorizeAssistantEvidence(ctx, actor, old, at) == nil || store.AuthorizeAssistantEvidence(ctx, actor, current, at) != nil {
 		t.Fatal("takeover retained old authority or lost the new fenced claim")
 	}
+	if _, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, old, assistantLease(old, at), assistant.MaximumLeaseDuration); !errors.Is(err, assistant.ErrDenied) {
+		t.Fatal("replaced claim renewed a lease", err)
+	}
 	if _, err := store.CancelAssistant(ctx, actor, current.ID, at); err != nil || store.AuthorizeAssistantEvidence(ctx, actor, current, at) == nil || store.AuthorizeAssistantEvidence(ctx, actor, old, at) == nil {
 		t.Fatal("cancellation retained same-claim or prior-claim authority")
+	}
+	if _, err := store.RenewAssistantLeaseWithAuthority(ctx, actor, current, assistantLease(current, at), assistant.MaximumLeaseDuration); !errors.Is(err, assistant.ErrDenied) {
+		t.Fatal("cancelled claim renewed a lease", err)
 	}
 }

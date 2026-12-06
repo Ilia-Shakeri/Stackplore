@@ -76,7 +76,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     const syncStoredTheme = (event: StorageEvent) => {
-      if (event.key !== storageKey) {
+      if (event.key !== null && event.key !== storageKey) {
         return;
       }
       setThemeState(isTheme(event.newValue) ? event.newValue : defaultTheme);
@@ -100,7 +100,7 @@ export function ThemeProvider({
       themeColor.name = 'theme-color';
       document.head.append(themeColor);
     }
-    themeColor.content = resolvedTheme === 'dark' ? '#06111f' : '#f4f8fd';
+    themeColor.content = resolvedTheme === 'dark' ? '#080f20' : '#edf3f9';
   }, [resolvedTheme, theme]);
 
   const setTheme = useCallback(

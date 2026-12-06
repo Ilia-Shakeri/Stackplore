@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "source_revision": "0f692cd4c74b9b74db735de31219aef2efbd2eef",
+  "run_id": 46436807163,
+  "status": "failed",
+  "error_code": "hosted_processor.workload_regression",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "host_memory_bytes": 16759283712
+  },
+  "cpu_allocation": {
+    "processor": "0,1,2",
+    "application_database_browser": "2,3",
+    "shared": "2"
+  },
+  "workload": {
+    "status": "passed",
+    "source_revision": "0f692cd4c74b9b74db735de31219aef2efbd2eef",
+    "scope": "Same-source enabled profile: idle versus one actual admitted generation; not feature-off/on baseline",
+    "requests": 160,
+    "actual_generation_overlap": true,
+    "p95_ratio": 0.9016393442622951,
+    "maximum_p95_ratio": 1.1,
+    "idle_p95_ms": 61,
+    "busy_p95_ms": 55,
+    "release_accepted": false
+  },
+  "feature_comparison": {
+    "status": "failed",
+    "source_revision": "0f692cd4c74b9b74db735de31219aef2efbd2eef",
+    "feature_off_p95_ms": 38,
+    "feature_on_p95_ms": 55,
+    "p95_ratio": 1.4473684210526316,
+    "maximum_p95_ratio": 1.1,
+    "full_generation_overlap": true,
+    "requests": 160,
+    "release_accepted": false
+  },
+  "off_sample": {
+    "started_epoch_ms": 1796048417740,
+    "finished_epoch_ms": 1796048423748,
+    "reads_finished_epoch_ms": 1796048423181,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 31,
+    "latency_p95_ms": 38
+  },
+  "enabled_idle_sample": {
+    "started_epoch_ms": 1796048485795,
+    "finished_epoch_ms": 1796048491803,
+    "reads_finished_epoch_ms": 1796048491240,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 35,
+    "latency_p95_ms": 61
+  },
+  "enabled_busy_sample": {
+    "started_epoch_ms": 1796048492689,
+    "finished_epoch_ms": 1796048498696,
+    "reads_finished_epoch_ms": 1796048498152,
+    "requests": 80,
+    "parallel": 8,
+    "rounds": 10,
+    "spacing_ms": 600,
+    "latency_p50_ms": 45,
+    "latency_p95_ms": 55,
+    "completion_ordinal": 2
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

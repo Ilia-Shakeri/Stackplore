@@ -1,4 +1,5 @@
 import { ApiTransportError } from './client';
+import { parseRunbookReference } from './runbook-reference';
 import type {
   AssistantResourceCitation,
   AssistantRun,
@@ -53,7 +54,7 @@ const matches = (value: unknown, pattern: RegExp): value is string =>
   typeof value === 'string' && value.length <= 128 && value === value.trim() && pattern.test(value);
 
 const timestamp = (value: unknown, microseconds = false): bigint => {
-  if (typeof value !== 'string' || value.length > 30) return fail();
+  if (typeof value !== 'string' || value.length > 30 || value !== value.trim()) return fail();
   const match =
     /^(?!0000)([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?Z$/u.exec(
       value,
@@ -129,17 +130,35 @@ const parseCitation = (value: unknown): AssistantResourceCitation => {
     'resource_id',
     'observed_at',
     'range',
+    'document_reference',
   ]);
   if (
     !matches(citation.id, citationPattern) ||
     typeof citation.kind !== 'string' ||
-    !['resource', 'health', 'metric', 'event', 'relationship', 'log'].includes(citation.kind) ||
+    ![
+      'resource',
+      'health',
+      'metric',
+      'event',
+      'relationship',
+      'log',
+      'alert',
+      'workload',
+      'document',
+    ].includes(citation.kind) ||
     !matches(citation.source_id, sourcePattern) ||
     !matches(citation.resource_id, resourcePattern)
   )
     return fail();
   timestamp(citation.observed_at);
-  return { ...citation, range: range(citation.range) } as AssistantResourceCitation;
+  const document =
+    citation.kind === 'document' ? parseRunbookReference(citation.document_reference) : null;
+  if (citation.kind !== 'document' && citation.document_reference !== null) return fail();
+  return {
+    ...citation,
+    document_reference: document,
+    range: range(citation.range),
+  } as AssistantResourceCitation;
 };
 
 const inertText = (value: unknown): value is string => {
@@ -228,7 +247,7 @@ export const parseAssistantRunResponse = (
   const citations = boundedArray(
     response.citations,
     1,
-    run.goal === 'explain_resource' ? 1 : 64,
+    run.goal === 'explain_resource' ? 2 : 64,
   ).map(parseCitation);
   const allowed = new Set(citations.map((citation) => citation.id));
   if (
@@ -239,13 +258,21 @@ export const parseAssistantRunResponse = (
         citation.resource_id !== run.scope.resource_id ||
         citation.range.from !== run.scope.range.from ||
         citation.range.to !== run.scope.range.to ||
-        (run.goal === 'explain_resource' && citation.kind !== 'resource'),
+        (run.goal === 'explain_resource' &&
+          citation.kind !== 'resource' &&
+          citation.kind !== 'document'),
     )
   )
     return fail();
+  const documentCount = citations.filter((citation) => citation.kind === 'document').length;
+  if (
+    documentCount > 1 ||
+    (run.goal === 'explain_resource' && citations.length !== 1 + documentCount)
+  )
+    return fail();
   let coverage: AssistantReadCoverage[] | undefined;
-  if (run.goal === 'investigate_incident') {
-    coverage = parseCoverage(response.coverage, citations, run.scope.window_minutes);
+  if (run.goal === 'investigate_incident' || documentCount > 0) {
+    coverage = parseCoverage(response.coverage, citations, run.scope.window_minutes, run.goal);
   } else if (Object.hasOwn(response, 'coverage')) return fail();
   const answer = closed(response.answer, ['sections']);
   const sections = boundedArray(answer.sections, 1, 12).map((value) => {
@@ -260,6 +287,13 @@ export const parseAssistantRunResponse = (
     if (
       new Set(ids).size !== ids.length ||
       ids.some((id) => typeof id !== 'string' || !allowed.has(id))
+    )
+      return fail();
+    if (
+      section.kind === 'facts' &&
+      ids.some((id) =>
+        citations.some((citation) => citation.id === id && citation.kind === 'document'),
+      )
     )
       return fail();
     return { kind: section.kind, text: section.text, citations: ids };
@@ -279,11 +313,37 @@ const parseCoverage = (
   value: unknown,
   citations: readonly AssistantResourceCitation[],
   window: number,
+  goal: 'explain_resource' | 'investigate_incident' = 'investigate_incident',
 ): AssistantReadCoverage[] => {
-  const plan = ['inventory', 'health', 'metrics', 'events', 'topology', 'logs'];
-  const kinds = ['resource', 'health', 'metric', 'event', 'relationship', 'log'];
-  const values = boundedArray(value, 5, 6);
-  if (values.length === 6 && window > 15) return fail();
+  const hasDocument = citations.some((citation) => citation.kind === 'document');
+  const basePlan = [
+    'inventory',
+    'health',
+    'metrics',
+    'events',
+    'topology',
+    'alert_history',
+    'workload_history',
+  ];
+  const baseKinds = ['resource', 'health', 'metric', 'event', 'relationship', 'alert', 'workload'];
+  const values = boundedArray(value, goal === 'explain_resource' ? 2 : 7, 8);
+  const hasLogs = values.some(
+    (value) =>
+      closed(value, ['tool', 'availability', 'completeness', 'records', 'more_available']).tool ===
+      'logs',
+  );
+  if (hasLogs && (hasDocument || window > 15 || goal === 'explain_resource')) return fail();
+  const plan = [
+    ...(goal === 'explain_resource' ? ['inventory'] : basePlan),
+    ...(hasLogs ? ['logs'] : []),
+    ...(hasDocument ? ['reviewed_document'] : []),
+  ];
+  const kinds = [
+    ...(goal === 'explain_resource' ? ['resource'] : baseKinds),
+    ...(hasLogs ? ['log'] : []),
+    ...(hasDocument ? ['document'] : []),
+  ];
+  if (values.length !== plan.length) return fail();
   const result = values.map((value, index) => {
     const item = closed(value, [
       'tool',
@@ -353,3 +413,14 @@ export const parseAssistantResetEvent = (
     return fail();
   return event as AssistantResetEvent;
 };
+
+// Internal shared wire primitives; the package entrypoint does not export them.
+export const assistantResponseWire = Object.freeze({
+  closed,
+  boundedArray,
+  timestamp,
+  parseRun,
+  parseCitation,
+  parseCoverage,
+  fail,
+});

@@ -1,3 +1,4 @@
+import { History } from '@stackplore/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../i18n';
 import { useExplorationView } from './exploration-ui';
@@ -72,8 +73,11 @@ export function TimeRangeControl({
 }) {
   const { t } = useLocale();
   return (
-    <label>
-      {t('explore.range.label')}
+    <label className="workspace-time-range">
+      <span className="workspace-control-label">
+        <History aria-hidden="true" />
+        {t('explore.range.label')}
+      </span>
       <select
         value={minutes}
         onChange={(event) => {

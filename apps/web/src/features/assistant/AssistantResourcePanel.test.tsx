@@ -1,5 +1,5 @@
 import type { AssistantResourceCitation, ProductResource } from '@stackplore/api-client';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StrictMode } from 'react';
 
@@ -8,7 +8,14 @@ import { AuthProvider } from '../auth/auth-context';
 import { createAuthenticatedAuthStore, createResolvedAuthStore } from '../../test/auth';
 import { AssistantProvider } from './assistant-context';
 import { AssistantResourcePanel } from './AssistantResourcePanel';
-import { controlledConversationApi, readyResponse, scope } from './conversation.test-fixtures';
+import {
+  controlledConversationApi,
+  readyResponse,
+  scope,
+  investigationResponse,
+  incidentResponse,
+  historicalResponses,
+} from './conversation.test-fixtures';
 
 const resource: ProductResource = {
   id: scope.resourceId,
@@ -81,6 +88,93 @@ afterEach(() => {
 });
 
 describe('owning resource view', () => {
+  it.each(['en', 'fa'] as const)(
+    'opens a freshly authorized historical witness in %s',
+    async (locale) => {
+      const { api } = mount(locale);
+      const { ready, report, workload } = historicalResponses();
+      api.admit.mockResolvedValue({ run: ready.run });
+      api.get.mockResolvedValue(ready);
+      api.report.mockResolvedValue(report);
+      api.citation.mockResolvedValue(workload as AssistantResourceCitation);
+      const words = language[locale];
+      fireEvent.click(screen.getByRole('button', { name: words.open }));
+      fireEvent.change(
+        screen.getByRole('combobox', { name: locale === 'en' ? 'Read mode' : 'حالت خواندن' }),
+        { target: { value: 'investigate_incident' } },
+      );
+      fireEvent.change(screen.getByRole('textbox', { name: words.question }), {
+        target: { value: 'Inspect historical facts.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: words.send }));
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: locale === 'en' ? 'View incident report' : 'دیدن گزارش رخداد',
+        }),
+      );
+      const rows = await screen.findAllByRole('row');
+      expect(rows.length).toBeGreaterThan(3);
+      const row = document.getElementById(`incident-evidence-${workload.id}`);
+      if (row === null) throw new Error('Missing historical row');
+      const witness = within(row).getByRole('button');
+      await act(async () => {
+        fireEvent.click(witness);
+        await Promise.resolve();
+      });
+      expect(api.citation).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(row);
+      expect(api.admit).toHaveBeenCalledOnce();
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: locale === 'en' ? 'Close and clear report' : 'بستن و پاک‌کردن گزارش',
+        }),
+      );
+      expect(document.getElementById(`incident-evidence-${workload.id}`)).toBeNull();
+    },
+  );
+  it.each(['en', 'fa'] as const)(
+    'reads and clears a typed desktop report explicitly in %s',
+    async (locale) => {
+      const { api } = mount(locale);
+      const ready = investigationResponse();
+      api.admit.mockResolvedValue({ run: ready.run });
+      api.get.mockResolvedValue(ready);
+      api.report.mockResolvedValue(incidentResponse());
+      const words = language[locale];
+      fireEvent.click(screen.getByRole('button', { name: words.open }));
+      fireEvent.change(
+        screen.getByRole('combobox', { name: locale === 'en' ? 'Read mode' : 'حالت خواندن' }),
+        { target: { value: 'investigate_incident' } },
+      );
+      fireEvent.change(screen.getByRole('textbox', { name: words.question }), {
+        target: { value: 'Inspect selected facts.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: words.send }));
+      const open = await screen.findByRole('button', {
+        name: locale === 'en' ? 'View incident report' : 'دیدن گزارش رخداد',
+      });
+      expect(api.report).not.toHaveBeenCalled();
+      fireEvent.click(open);
+      expect(
+        await screen.findByRole('table', {
+          name: locale === 'en' ? 'Bounded observation timeline' : 'خط زمانی مشاهدات محدود',
+        }),
+      ).not.toBeNull();
+      expect(
+        screen.getByText(
+          locale === 'en' ? 'Alert history was not read.' : 'تاریخچهٔ هشدار خوانده نشد.',
+        ),
+      ).not.toBeNull();
+      expect(api.report).toHaveBeenCalledOnce();
+      expect(api.admit).toHaveBeenCalledOnce();
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: locale === 'en' ? 'Close and clear report' : 'بستن و پاک‌کردن گزارش',
+        }),
+      );
+      expect(screen.queryByRole('table')).toBeNull();
+    },
+  );
   it('drops local log consent on owner change and locale remount without dispatch', () => {
     const { api, setOwner } = mount();
     fireEvent.click(screen.getByRole('button', { name: language.en.open }));
@@ -91,6 +185,14 @@ describe('owning resource view', () => {
     expect(screen.getByRole('checkbox')).toHaveProperty('checked', true);
     act(() => {
       setOwner(Symbol());
+    });
+    expect(screen.getByRole('combobox', { name: 'Read mode' })).toHaveProperty(
+      'value',
+      'explain_resource',
+    );
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Read mode' }), {
+      target: { value: 'investigate_incident' },
     });
     expect(screen.getByRole('checkbox')).toHaveProperty('checked', false);
     fireEvent.click(screen.getByRole('checkbox'));

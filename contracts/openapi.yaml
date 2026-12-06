@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Stackplore API
-  version: 2.0.0-alpha.5
+  version: 2.0.0-alpha.8.35
   description: Provider-neutral transport shapes for the versioned Stackplore HTTP API.
   license:
     name: Apache-2.0
@@ -11,6 +11,246 @@ servers:
   - url: /api/v1
     description: Same-origin version 1 API base path
 paths:
+  /assistant/runbooks:
+    get:
+      operationId: listRunbookCatalog
+      summary: Inspect reviewed document revisions
+      description: >-
+        Private reviewed prose, with live account authorization and restore fencing. Search and
+        document reads carry private arguments in the body. Approval and revocation require an
+        administrator, exact material, a two-minute one-use preview, and a runbook.manage grant.
+        Prose remains inert. No guest access, source calls, or external model calls.
+      security:
+        - BrowserSession: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Current authorized document result; never cached.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunbookCatalog'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
+  /assistant/runbooks/preview:
+    post:
+      operationId: previewRunbookChange
+      summary: Preview an exact document approval or revocation
+      description: >-
+        Private reviewed prose, with live account authorization and restore fencing. Search and
+        document reads carry private arguments in the body. Approval and revocation require an
+        administrator, exact material, a two-minute one-use preview, and a runbook.manage grant.
+        Prose remains inert. No guest access, source calls, or external model calls.
+      security:
+        - BrowserSession: []
+          CSRFRequestProof: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookMaterial'
+      responses:
+        '200':
+          description: Current authorized document result; never cached.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunbookPreview'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
+  /assistant/runbooks/commit:
+    post:
+      operationId: commitRunbookChange
+      summary: Confirm an exact reviewed document change
+      description: >-
+        Private reviewed prose, with live account authorization and restore fencing. Search and
+        document reads carry private arguments in the body. Approval and revocation require an
+        administrator, exact material, a two-minute one-use preview, and a runbook.manage grant.
+        Prose remains inert. No guest access, source calls, or external model calls.
+      security:
+        - BrowserSession: []
+          CSRFRequestProof: []
+          RecentAuthProof: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookCommit'
+      responses:
+        '200':
+          description: Current authorized document result; never cached.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunbookRevision'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
+  /assistant/runbooks/search:
+    post:
+      operationId: searchRunbooks
+      summary: Search currently approved document prose
+      description: >-
+        Private reviewed prose, with live account authorization and restore fencing. Search and
+        document reads carry private arguments in the body. Approval and revocation require an
+        administrator, exact material, a two-minute one-use preview, and a runbook.manage grant.
+        Prose remains inert. No guest access, source calls, or external model calls.
+      security:
+        - BrowserSession: []
+          CSRFRequestProof: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookSearch'
+      responses:
+        '200':
+          description: Current authorized document result; never cached.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunbookResults'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
+  /assistant/runbooks/document:
+    post:
+      operationId: readRunbookDocument
+      summary: Read one currently authorized document revision
+      description: >-
+        Private reviewed prose, with live account authorization and restore fencing. Search and
+        document reads carry private arguments in the body. Approval and revocation require an
+        administrator, exact material, a two-minute one-use preview, and a runbook.manage grant.
+        Prose remains inert. No guest access, source calls, or external model calls.
+      security:
+        - BrowserSession: []
+          CSRFRequestProof: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookReference'
+      responses:
+        '200':
+          description: Current authorized document result; never cached.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunbookContent'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaTypeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
   /setup/status:
     get:
       operationId: getSetupStatus
@@ -2612,6 +2852,64 @@ paths:
             },
         },
     }
+  /assistant/history:
+    get:
+      operationId: listAssistantHistory
+      summary: Read a bounded page of the current owner's run metadata
+      description: >-
+        Authenticated owner-only metadata, never a conversation replay. State selects one
+        fixed ordered index range. Cursors bind the initiating session, state, page size,
+        anchor and restore generation and expire after ten minutes. No owner selector,
+        question, answer, report body, provider call or inference dispatch is accepted.
+      security:
+        - BrowserSession: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: state
+          in: query
+          schema:
+            $ref: '#/components/schemas/AssistantRunState'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 10
+        - name: cursor
+          in: query
+          schema:
+            $ref: '#/components/schemas/AssistantHistoryCursor'
+      responses:
+        '200':
+          description: One detached metadata page; null cursor ends pagination.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantHistoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
   /assistant/runs:
     post:
       operationId: createAssistantRun
@@ -2705,6 +3003,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssistantRunResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalProblem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableProblem'
+  /assistant/runs/{run_id}/report:
+    get:
+      operationId: getAssistantIncidentReport
+      summary: Explicitly read an owning volatile incident report
+      description: >-
+        Owner-only investigation read using all current sealed evidence-family fences.
+        No new tool, generation, history reconstruction or automatic action is dispatched.
+        Ready reports contain only bounded typed observations, qualified possibilities,
+        contrary references, honest gaps and inert next-read codes. Report and answer
+        share one 64-KiB canonical content budget. Scope, citations and coverage are
+        freshly validated. Logs contribute only approved timestamp/severity flags, never
+        log text. Lost memory, expiry and revocation cannot recreate a report.
+      security:
+        - BrowserSession: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/AssistantRunId'
+      responses:
+        '200':
+          description: Private metadata or a complete freshly authorized incident report.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            Set-Cookie:
+              $ref: '#/components/headers/BrowserStateUpdate'
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantIncidentReportResponse'
         '400':
           $ref: '#/components/responses/BadRequestProblem'
         '401':
@@ -2900,6 +3245,274 @@ components:
         idle_expires_at: 2026-01-02T03:34:05Z
         absolute_expires_at: 2026-01-02T15:04:05Z
   schemas:
+    RunbookId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[a-z][a-z0-9_-]{0,63}$'
+    RunbookDigest:
+      type: string
+      minLength: 64
+      maxLength: 64
+      pattern: '^[a-f0-9]{64}$'
+    RunbookDocument:
+      type: object
+      additionalProperties: false
+      required: [id, locale, title, body]
+      properties:
+        id:
+          $ref: '#/components/schemas/RunbookId'
+        locale:
+          $ref: '#/components/schemas/AssistantLocale'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: At most 256 UTF-8 bytes of visible prose.
+        body:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          description: At most 16384 UTF-8 bytes; inert plain text. LF and tab are allowed.
+    RunbookProvenance:
+      type: object
+      additionalProperties: false
+      required: [kind, source, license, use_reviewed, assistance_reviewed]
+      properties:
+        kind:
+          type: string
+          enum: [operator_authored, licensed_copy, public_domain]
+        source:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: At most 512 UTF-8 bytes of inert source attribution; never fetched.
+        license:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: At most 128 UTF-8 bytes recording the operator's usage basis; not legal certification.
+        use_reviewed:
+          type: boolean
+          const: true
+          description: Operator explicitly reviewed rights for the installation's current document use.
+        assistance_reviewed:
+          type: boolean
+          description: Explicit operator review for excerpts sent to the installation's configured local processor. Migrated approvals remain reference-only until reapproved.
+    RunbookContent:
+      type: object
+      additionalProperties: false
+      required: [document, provenance]
+      properties:
+        document:
+          $ref: '#/components/schemas/RunbookDocument'
+        provenance:
+          oneOf:
+            - $ref: '#/components/schemas/RunbookProvenance'
+            - type: 'null'
+          description: Null denotes a legacy revision without recorded provenance; never inferred permission.
+    RunbookCorpus:
+      type: object
+      additionalProperties: false
+      required: [id, version, audience, documents, provenance]
+      properties:
+        id:
+          $ref: '#/components/schemas/RunbookId'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        audience:
+          type: string
+          enum: [administrators, all_users, '']
+          description: Empty only in an exact revocation target stub.
+        documents:
+          type: array
+          minItems: 0
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/RunbookDocument'
+          description: Nonempty for approval; empty for revocation. Combined persisted text is at most 512 KiB.
+        provenance:
+          oneOf:
+            - $ref: '#/components/schemas/RunbookProvenance'
+            - type: 'null'
+          description: Required recorded review for approval; null only for revocation.
+    RunbookMaterial:
+      type: object
+      additionalProperties: false
+      required: [action, expected_version, generation, digest, corpus]
+      properties:
+        action:
+          type: string
+          enum: [approve, revoke]
+        expected_version:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        generation:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        digest:
+          type: string
+          maxLength: 64
+          pattern: '^(?:|[a-f0-9]{64})$'
+          description: Empty for approval; server hashes exact submitted prose. Revocation requires the current digest.
+        corpus:
+          $ref: '#/components/schemas/RunbookCorpus'
+      description: Approval requires version expected_version plus one and valid nonempty prose. Revocation uses current version, digest, empty audience and documents. The deployment body cap can be stricter than material limits.
+    RunbookPreview:
+      type: object
+      additionalProperties: false
+      required: [digest, confirmation_token, expires_at]
+      properties:
+        digest:
+          $ref: '#/components/schemas/RunbookDigest'
+        confirmation_token:
+          $ref: '#/components/schemas/Proof'
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+    RunbookCommit:
+      type: object
+      additionalProperties: false
+      required: [material, confirmation_token, confirmed]
+      properties:
+        material:
+          $ref: '#/components/schemas/RunbookMaterial'
+        confirmation_token:
+          $ref: '#/components/schemas/Proof'
+        confirmed:
+          type: boolean
+          const: true
+    RunbookRevision:
+      type: object
+      additionalProperties: false
+      required: [id, version, digest, audience, approved, generation, documents, bytes, provenance]
+      properties:
+        id:
+          $ref: '#/components/schemas/RunbookId'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        digest:
+          $ref: '#/components/schemas/RunbookDigest'
+        audience:
+          type: string
+          enum: [administrators, all_users]
+        approved:
+          type: boolean
+        generation:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        documents:
+          type: integer
+          minimum: 0
+          maximum: 32
+        bytes:
+          type: integer
+          minimum: 0
+          maximum: 524288
+        provenance:
+          oneOf:
+            - $ref: '#/components/schemas/RunbookProvenance'
+            - type: 'null'
+          description: Null denotes a legacy revision with no recorded source review.
+    RunbookCatalog:
+      type: object
+      additionalProperties: false
+      required: [generation, version, revisions, maximum_request_bytes]
+      properties:
+        generation:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revisions:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/RunbookRevision'
+        maximum_request_bytes:
+          type: integer
+          minimum: 1024
+          maximum: 1048576
+    RunbookReference:
+      type: object
+      additionalProperties: false
+      required: [corpus_id, version, digest, document_id, locale, generation]
+      properties:
+        corpus_id:
+          $ref: '#/components/schemas/RunbookId'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        digest:
+          $ref: '#/components/schemas/RunbookDigest'
+        document_id:
+          $ref: '#/components/schemas/RunbookId'
+        locale:
+          $ref: '#/components/schemas/AssistantLocale'
+        generation:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+    RunbookSearch:
+      type: object
+      additionalProperties: false
+      required: [query, locale, limit, cursor]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: At most 256 UTF-8 bytes. Never persisted by this feature.
+        locale:
+          $ref: '#/components/schemas/AssistantLocale'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 10
+        cursor:
+          type: string
+          maxLength: 768
+          pattern: '^(?:|[A-Za-z0-9_-]{1,724}\.[A-Za-z0-9_-]{43})$'
+    RunbookHit:
+      type: object
+      additionalProperties: false
+      required: [reference, title, snippet]
+      properties:
+        reference:
+          $ref: '#/components/schemas/RunbookReference'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 256
+        snippet:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: First at most 512 UTF-8 bytes; can contain leading whitespace.
+    RunbookResults:
+      type: object
+      additionalProperties: false
+      required: [hits, next_cursor]
+      properties:
+        hits:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/RunbookHit'
+        next_cursor:
+          type: string
+          maxLength: 768
+          pattern: '^(?:|[A-Za-z0-9_-]{1,724}\.[A-Za-z0-9_-]{43})$'
     AssistantRunId:
       type: string
       minLength: 67
@@ -2966,6 +3579,17 @@ components:
         log_consent:
           type: boolean
           default: false
+        reviewed_document:
+          type: object
+          additionalProperties: false
+          required: [consent, reference]
+          properties:
+            consent:
+              type: boolean
+              const: true
+            reference:
+              $ref: '#/components/schemas/RunbookReference'
+          description: Explicit selection of one currently approved same-language guide. Requires operator-reviewed local assistance use. Cannot be combined with logs. Sends a bounded excerpt, never a caller-supplied document body.
       description: >-
         One explicit local selected-resource request. Omitted goal means explain_resource.
         investigate_incident selects a fixed bounded read recipe. Explicit log_consent true
@@ -3174,13 +3798,13 @@ components:
     AssistantResourceCitation:
       type: object
       additionalProperties: false
-      required: [id, kind, source_id, resource_id, observed_at, range]
+      required: [id, kind, source_id, resource_id, observed_at, range, document_reference]
       properties:
         id:
           $ref: '#/components/schemas/AssistantCitationId'
         kind:
           type: string
-          enum: [resource, health, metric, event, relationship, log]
+          enum: [resource, health, metric, event, relationship, log, alert, workload, document]
         source_id:
           $ref: '#/components/schemas/SourceId'
         resource_id:
@@ -3189,7 +3813,12 @@ components:
           $ref: '#/components/schemas/Timestamp'
         range:
           $ref: '#/components/schemas/AssistantTimeRange'
-      description: Exact observation family mapped to the authorized selected-resource view; no href, path or raw observation text. Ordinary explanations return only resource citations.
+        document_reference:
+          oneOf:
+            - $ref: '#/components/schemas/RunbookReference'
+            - type: 'null'
+          description: Present only for selected document guidance. It is not a live observation or independent read authority.
+      description: Exact read family mapped to a fixed authorized witness view; no href, path or raw prose. Document witnesses require a fresh document read and cannot support facts sections.
     AssistantReadCoverage:
       type: object
       additionalProperties: false
@@ -3197,7 +3826,18 @@ components:
       properties:
         tool:
           type: string
-          enum: [inventory, health, metrics, events, topology, logs]
+          enum:
+            [
+              inventory,
+              health,
+              metrics,
+              events,
+              topology,
+              alert_history,
+              workload_history,
+              logs,
+              reviewed_document,
+            ]
         availability:
           type: string
           enum: [available, stale, unavailable, unsupported]
@@ -3231,17 +3871,316 @@ components:
             $ref: '#/components/schemas/AssistantResourceCitation'
         coverage:
           type: array
-          minItems: 5
-          maxItems: 6
+          minItems: 2
+          maxItems: 8
           items:
             $ref: '#/components/schemas/AssistantReadCoverage'
-      description: Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage and retains one resource citation. All references share the admitted selected-resource scope and exact range.
+      description: Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs; an explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts sections or enter the incident observation timeline.
     AssistantRunResponse:
       oneOf:
         - $ref: '#/components/schemas/AssistantPendingResponse'
         - $ref: '#/components/schemas/AssistantLostResponse'
         - $ref: '#/components/schemas/AssistantUnavailableResponse'
         - $ref: '#/components/schemas/AssistantReadyResponse'
+    AssistantHistoryCursor:
+      type: string
+      minLength: 45
+      maxLength: 768
+      pattern: '^[A-Za-z0-9_-]{1,724}\.[A-Za-z0-9_-]{43}$'
+      description: Opaque authenticated owner/session/filter/restore-bound cursor. Not an access grant.
+    AssistantHistoryEntry:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          source_id,
+          resource_id,
+          goal,
+          state,
+          created_at,
+          updated_at,
+          range,
+          tool_calls,
+          inference_calls,
+          usage_uncertain,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/AssistantRunId'
+        source_id:
+          $ref: '#/components/schemas/SourceId'
+        resource_id:
+          oneOf:
+            - $ref: '#/components/schemas/ResourceId'
+            - type: 'null'
+        goal:
+          type: string
+          enum: [explain_resource, investigate_incident]
+        state:
+          $ref: '#/components/schemas/AssistantRunState'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+        range:
+          $ref: '#/components/schemas/AssistantTimeRange'
+        tool_calls:
+          type: integer
+          minimum: 0
+          maximum: 12
+        inference_calls:
+          type: integer
+          minimum: 0
+          maximum: 3
+        usage_uncertain:
+          type: boolean
+      description: Safe owner-private retained metadata. No old question, reply, report, session or evidence body is reconstructed.
+    AssistantHistoryResponse:
+      type: object
+      additionalProperties: false
+      required: [entries, next_cursor]
+      properties:
+        entries:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/AssistantHistoryEntry'
+        next_cursor:
+          oneOf:
+            - $ref: '#/components/schemas/AssistantHistoryCursor'
+            - type: 'null'
+      description: Descending creation-time/ID keyset page. Only full pages may carry a next cursor.
+    AssistantIncidentMetric:
+      type: object
+      additionalProperties: false
+      required: [name, unit, value, interval_seconds]
+      properties:
+        name:
+          type: string
+          enum:
+            [
+              cpu.usage.cores,
+              memory.usage.bytes,
+              restart.count,
+              network.receive.bytes_total,
+              network.send.bytes_total,
+              cpu.request.cores,
+              cpu.limit.cores,
+              memory.request.bytes,
+              memory.limit.bytes,
+            ]
+        unit:
+          type: string
+          enum: [cores, bytes, count]
+        value:
+          type: number
+          minimum: 0
+          maximum: 9007199254740991
+        interval_seconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+    AssistantIncidentObservation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          citation_id,
+          kind,
+          at,
+          time_basis,
+          availability,
+          completeness,
+          synthetic,
+          health,
+          metric,
+          severity,
+          redacted,
+          truncated,
+        ]
+      properties:
+        citation_id:
+          $ref: '#/components/schemas/AssistantCitationId'
+        kind:
+          type: string
+          enum: [resource, health, metric, event, relationship, log, alert, workload]
+        at:
+          $ref: '#/components/schemas/Timestamp'
+        time_basis:
+          type: string
+          enum: [observed, sampled, occurred]
+        availability:
+          type: string
+          enum: [available, stale, unavailable, unsupported]
+        completeness:
+          $ref: '#/components/schemas/Completeness'
+        synthetic:
+          type: boolean
+        health:
+          type: string
+          enum: ['', healthy, degraded, unhealthy, unknown]
+        metric:
+          oneOf:
+            - $ref: '#/components/schemas/AssistantIncidentMetric'
+            - type: 'null'
+        severity:
+          type: string
+          enum: ['', trace, debug, info, warning, error, critical, unknown]
+        redacted:
+          type: boolean
+        truncated:
+          type: boolean
+        alert:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from:
+              oneOf:
+                - type: string
+                  enum: [pending, firing, acknowledged, resolved]
+                - type: 'null'
+            to:
+              type: string
+              enum: [pending, firing, acknowledged, resolved]
+        workload:
+          type: object
+          additionalProperties: false
+          required: [desired, ready]
+          properties:
+            desired:
+              oneOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: 'null'
+            ready:
+              oneOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: 'null'
+      description: Exact typed chronology. Alert/workload objects occur only for their own family. Unavailable workload samples carry null counts; other families require readable status. Actual sample/occurrence times stay inside the half-open window and distinct from read time. No prose or native provider identity.
+    AssistantIncidentHypothesis:
+      type: object
+      additionalProperties: false
+      required: [code, rank, qualified, supporting, contrary]
+      properties:
+        code:
+          type: string
+          enum:
+            [
+              memory_pressure_possible,
+              cpu_pressure_possible,
+              restart_related_possible,
+              health_problem_possible,
+              workload_shortfall_possible,
+            ]
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 5
+        qualified:
+          type: boolean
+          const: true
+        supporting:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/AssistantCitationId'
+        contrary:
+          type: array
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/AssistantCitationId'
+      description: Deterministic presentation rank, never a probability or proven cause. Supporting and later contrary references resolve to this report's actual observations.
+    AssistantIncidentReport:
+      type: object
+      additionalProperties: false
+      required: [timeline, hypotheses, gaps, next_reads]
+      properties:
+        timeline:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/AssistantIncidentObservation'
+        hypotheses:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/AssistantIncidentHypothesis'
+        gaps:
+          type: array
+          minItems: 1
+          maxItems: 12
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              [
+                alerts_not_read,
+                workload_history_not_read,
+                cause_unproven,
+                limited_evidence,
+                matching_limits_missing,
+                metrics_missing,
+                events_missing,
+                conflicting_samples,
+                restart_counter_reset,
+                conflicting_health,
+                out_of_window_observation,
+              ]
+        next_reads:
+          type: array
+          minItems: 5
+          maxItems: 5
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              [
+                review_health,
+                review_metrics,
+                review_events,
+                review_alert_history,
+                review_workload_history,
+              ]
+      description: Volatile selected-resource report. Current unread alert/replica families remain explicit gaps. Suggested reads are inert codes, not routes, commands or tool arguments.
+    AssistantIncidentReportReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [run, content_state, report, citations, coverage]
+      properties:
+        run:
+          $ref: '#/components/schemas/AssistantCompletedRun'
+        content_state:
+          type: string
+          const: ready
+        report:
+          $ref: '#/components/schemas/AssistantIncidentReport'
+        citations:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/AssistantResourceCitation'
+        coverage:
+          type: array
+          minItems: 7
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/AssistantReadCoverage'
+    AssistantIncidentReportResponse:
+      oneOf:
+        - $ref: '#/components/schemas/AssistantPendingResponse'
+        - $ref: '#/components/schemas/AssistantLostResponse'
+        - $ref: '#/components/schemas/AssistantUnavailableResponse'
+        - $ref: '#/components/schemas/AssistantIncidentReportReadyResponse'
     AssistantStatusEvent:
       type: object
       additionalProperties: false
@@ -3538,6 +4477,7 @@ components:
         - settings.update
         - configuration.export
         - data.cleanup
+        - runbook.manage
     RecentAuthRequest:
       type: object
       description: Current-password proof request for one exact high-risk purpose.

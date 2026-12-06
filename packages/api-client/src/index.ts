@@ -12,6 +12,11 @@ export {
   type QueryPrimitive,
 } from './client';
 export type * from './contract';
+export {
+  assistantHistoryStates,
+  parseAssistantHistoryResponse,
+  type AssistantHistoryInput,
+} from './assistant-history';
 export { ApiProblemError, parseProblem } from './problem';
 export { createRequestId, isRequestId, type RequestIdFactory } from './request-id';
 export { hasCodePointLength, sliceCodePoints } from './unicode-text';
@@ -28,6 +33,7 @@ export {
   type AssistantStatusMessage,
 } from './assistant-status';
 export { readAssistantStatus, type AssistantStatusReadOptions } from './assistant-stream';
+export { parseAssistantIncidentReportResponse } from './assistant-report-response';
 export {
   createAssistantClient,
   createAssistantIdempotencyKey,
@@ -36,3 +42,4 @@ export {
   type AssistantMutationOptions,
   type AssistantAdmissionOptions,
 } from './assistant-client';
+export * from './runbook-client';

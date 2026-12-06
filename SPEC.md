@@ -1073,9 +1073,44 @@ only inside exact-counted input/generation. Strictly restore and independently
 validate original canonical citations before publication. This encoding cannot
 change read authority, budgets or public identifiers.
 
+The stage-6 [typed report candidate](docs/adr/0020-typed-volatile-incident-reports.md)
+uses one explicit owning report read. Its timeline preserves actual occurrence,
+sample and observation time, quality and exact citations. Hypotheses stay
+qualified with contrary references; gaps remain visible. Next-read codes are
+inert. Every report uses all current evidence fences and shares the answer's
+canonical output budget; volatile loss or revocation cannot reconstruct text.
+Alert/replica history, desktop integration and independently reviewed held-out
+quality remain separate implementation and acceptance gates.
+
 Every profile requires real protocol, privacy, quality and cancellation proof.
 Every stage requires focused regression tests and the complete gate on the approved execution environment, plus
 real PostgreSQL/browser/network/provider/deployment evidence for each claimed
 boundary. Release 2.0 requires all stages 0–10 and the held-out quality/security,
 capacity, upgrade/restore and independently verified stable-artifact gates.
 Guarded-action proposal handoff belongs to optional 2.1 and does not block 2.0.
+
+The stage-7 [reviewed document design](docs/adr/0021-reviewed-document-authority.md)
+adds inert explicitly approved prose, independent of optional inference. A current
+administrator reviews exact material, audience and version, then uses a two-minute
+one-use preview plus a dedicated recent grant. Content, confirmation, grant and
+safe audit change atomically. Fixed PostgreSQL full-text search and exact current
+references enforce live account, audience and restore generation on every read.
+Queries and document references use private request bodies; draft/query text is
+not persisted. The desktop page displays prose as plain text. Replaced/revoked
+rows are removed from new reads; backups, WAL and MVCC have separate retention.
+This increment adds no document-to-generation handoff or automatic learning.
+
+New document approvals also follow [ADR-0022](docs/adr/0022-runbook-provenance.md).
+Exact source attribution and operator-reviewed usage basis are bound into the
+collection digest and confirmation. Migration21 preserves old text and digests
+without inventing provenance; legacy absence stays explicit on authorized reads.
+No attributed source is fetched, executed or treated as legal certification.
+
+The selected-document candidate follows [ADR-0023](docs/adr/0023-selected-document-guidance.md).
+Separate operator processing permission and explicit user consent are necessary.
+The server reserves one bounded document read, binds the exact reference to
+admission identity and rechecks current audience/session/generation/permission.
+Only a local profile receives a 256-UTF-8-byte excerpt. Guidance cannot become
+observed facts or deterministic report timeline rows. Existing read, inference,
+token and time caps remain unchanged; log consent and document selection cannot
+share one plan. A fresh authorized exact-reference read opens its witness.

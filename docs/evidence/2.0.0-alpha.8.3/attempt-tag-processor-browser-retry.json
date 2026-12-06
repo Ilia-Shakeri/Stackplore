@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "source_revision": "9533bba84f90385984d7a8581a509c383ed66df5",
+  "tag": "v2.0.0-alpha.8.3",
+  "run_id": 46436548943,
+  "run_attempt": 2,
+  "job_id": 141926828146,
+  "artifact_id": 15389958626,
+  "status": "failed",
+  "error_code": "hosted_processor.browser_failed",
+  "scope": "bounded reviewed-document browser failure",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "AMD EPYC 7763 64-Core Processor",
+    "host_memory_bytes": 16760320000
+  },
+  "protocol": [
+    {
+      "name": "TestPinnedLocalRuntimeIntegration/en",
+      "status": "pass",
+      "elapsed_seconds": 6.24
+    },
+    {
+      "name": "TestPinnedLocalRuntimeIntegration/fa",
+      "status": "pass",
+      "elapsed_seconds": 11.99
+    },
+    {
+      "name": "TestPinnedLocalRuntimeIntegration",
+      "status": "pass",
+      "elapsed_seconds": 18.24
+    },
+    {
+      "name": "TestPinnedLocalEvidenceIntegration/en",
+      "status": "pass",
+      "elapsed_seconds": 16.16
+    },
+    {
+      "name": "TestPinnedLocalEvidenceIntegration/fa",
+      "status": "pass",
+      "elapsed_seconds": 22.79
+    },
+    {
+      "name": "TestPinnedLocalEvidenceIntegration",
+      "status": "pass",
+      "elapsed_seconds": 38.95
+    }
+  ],
+  "rejected_journey": [
+    {
+      "valid_receipt": false,
+      "locale": "en",
+      "role": "viewer",
+      "status": "failed",
+      "phase": "completion",
+      "snapshot_status": 0,
+      "consent_sent": true,
+      "document_current": false,
+      "not_facts": false,
+      "coverage_valid": false,
+      "guide_supported": false,
+      "guide_section_exact": false,
+      "guide_text_exact": false,
+      "guide_citation_exact": false,
+      "witness_current": false,
+      "cleared": false,
+      "status_reconnections": 0
+    }
+  ],
+  "engine_response": {
+    "ordinal": 6,
+    "started_epoch_ms": 1796049899442,
+    "input_tokens": 673,
+    "output_limit": 512,
+    "elapsed_ms": 22442,
+    "http_status": 200,
+    "fault": "none",
+    "output_tokens": 71,
+    "complete": true,
+    "input_match": true,
+    "sections": 2,
+    "citation_count": 2,
+    "dispatched_epoch_ms": 1796049899442,
+    "finished_epoch_ms": 1796049921883
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

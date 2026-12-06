@@ -42,7 +42,7 @@
   overflow: hidden;
   border: 1px solid var(--sp-border);
   border-radius: var(--sp-radius-lg);
-  background: var(--sp-surface);
+  background: var(--sp-glass-panel, var(--sp-surface));
   color: var(--sp-text);
 }
 
@@ -51,7 +51,7 @@
 }
 
 .ui-card[data-tone='raised'] {
-  background: var(--sp-surface-raised);
+  background: var(--sp-glass-panel-raised, var(--sp-surface-raised));
   box-shadow: var(--sp-shadow-md);
 }
 
@@ -98,7 +98,7 @@
   overflow: auto;
   border: 1px solid var(--sp-border);
   border-radius: var(--sp-radius-lg);
-  background: var(--sp-surface);
+  background: var(--sp-glass-panel, var(--sp-surface));
 }
 
 .ui-table-frame:focus-visible {

@@ -7,6 +7,11 @@ release `417182030`; the [active plan](implementation-plan.md) records its check
 This guide and project acceptance do not replace a customer's own runtime and
 deployment verification.
 
+Development alpha.6 additionally resets language, direction and theme when a
+different tab clears browser storage. User-action dialogs restore the invoking
+control's keyboard focus, or the main region when that control is removed. The
+new hosted checks remain separate from the published 1.0.3 receipt above.
+
 ## Who can use each page
 
 Authenticated administrators and viewers can read **Settings → General**.
@@ -48,6 +53,12 @@ other open tabs. If a write is blocked, the selected format still works for the
 visit and the page reports the actual save failure. Reset restores only date
 and number format defaults. These values are not part of server configuration
 export and do not travel between devices or accounts.
+
+Theme and language are also available in the main toolbar and on sign-in
+and setup. Their icons retain named controls. The system theme follows
+the browser color preference. Higher contrast, reduced transparency and
+reduced motion also follow browser or operating-system preferences.
+[Desktop appearance evidence](frontend-redesign-qa.md)
 
 ## Effective application policy
 

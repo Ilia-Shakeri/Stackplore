@@ -9,6 +9,7 @@ import (
 
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/logpolicy"
+	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/runbook"
 )
 
 // Downstream inference adapters may impose stricter evidence and per-item text caps.
@@ -48,16 +49,19 @@ type Scope struct {
 }
 
 type Request struct {
-	Scope         Scope
-	Destination   Destination
-	Status        domain.ObservationStatus
-	Resources     []domain.ResourceSnapshot
-	Health        []domain.HealthSnapshot
-	Metrics       []domain.MetricSample
-	Events        []domain.InfrastructureEvent
-	Relationships []domain.Relationship
-	Logs          *logpolicy.Capture
-	LogConsent    bool
+	Scope           Scope
+	Destination     Destination
+	Status          domain.ObservationStatus
+	Resources       []domain.ResourceSnapshot
+	Health          []domain.HealthSnapshot
+	Metrics         []domain.MetricSample
+	Events          []domain.InfrastructureEvent
+	Relationships   []domain.Relationship
+	AlertHistory    *domain.IncidentAlertHistory
+	WorkloadHistory *domain.IncidentWorkloadHistory
+	Logs            *logpolicy.Capture
+	LogConsent      bool
+	Guidance        *ReviewedGuidance
 	// MoreAvailable carries source page/cap bounds; projection does not claim a full estate scan.
 	MoreAvailable bool
 	RecordLimit   int
@@ -80,6 +84,7 @@ type CitationReference struct {
 	ResourceID           domain.ResourceID
 	ObservedAt           time.Time
 	Range                domain.TimeRange
+	Document             runbook.Reference
 }
 
 type Bundle struct {
@@ -147,6 +152,21 @@ type record struct {
 	Event            *eventFact         `json:"event,omitempty"`
 	Relationship     *relationshipFact  `json:"relationship,omitempty"`
 	Log              *logFact           `json:"log,omitempty"`
+	Alert            *alertFact         `json:"alert,omitempty"`
+	Workload         *workloadFact      `json:"workload,omitempty"`
+	Guidance         *guidanceFact      `json:"guidance,omitempty"`
+}
+
+type alertFact struct {
+	From       *domain.AlertState `json:"from,omitempty"`
+	To         domain.AlertState  `json:"to"`
+	OccurredAt time.Time          `json:"occurred_at"`
+}
+
+type workloadFact struct {
+	SampledAt time.Time `json:"sampled_at"`
+	Desired   *uint64   `json:"desired,omitempty"`
+	Ready     *uint64   `json:"ready,omitempty"`
 }
 
 type metricFact struct {

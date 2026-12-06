@@ -43,6 +43,15 @@ func Build(ctx context.Context, request Request) (Bundle, error) {
 		return Bundle{}, ErrInvalid
 	}
 	count := len(request.Resources) + len(request.Health) + len(request.Metrics) + len(request.Events) + len(request.Relationships)
+	if request.Guidance != nil {
+		count++
+	}
+	if request.AlertHistory != nil {
+		count += len(request.AlertHistory.Transitions)
+	}
+	if request.WorkloadHistory != nil {
+		count += len(request.WorkloadHistory.Samples)
+	}
 	if count > maximum {
 		return Bundle{}, ErrBudget
 	}
@@ -58,7 +67,7 @@ func Build(ctx context.Context, request Request) (Bundle, error) {
 		ConfigurationVersion: request.Scope.ConfigurationVersion, PolicyVersion: request.Scope.PolicyVersion, RestoreGeneration: request.Scope.RestoreGeneration,
 		Range: timeRange{Start: request.Scope.Range.Start, End: request.Scope.Range.End}, Quality: result.quality(request.Status), MoreAvailable: request.MoreAvailable, Records: []record{},
 	}
-	for _, project := range []func() error{result.resources, result.health, result.metrics, result.events, result.relationships, result.logs} {
+	for _, project := range []func() error{result.resources, result.health, result.metrics, result.events, result.relationships, result.logs, result.alertHistory, result.workloadHistory, result.guidance} {
 		if err := ctx.Err(); err != nil {
 			return Bundle{}, err
 		}
@@ -171,6 +180,14 @@ func (projection *projection) add(kind, identity string, item record) error {
 	encoded, err := json.Marshal(item)
 	if err != nil {
 		return ErrInvalid
+	}
+	if kind == "document" {
+		if item.Guidance == nil {
+			return ErrInvalid
+		}
+		guide := item.Guidance
+		binding := fingerprint("document-revision", guide.CorpusID+"\x00"+strconv.FormatInt(guide.Version, 10)+"\x00"+guide.Digest+"\x00"+guide.DocumentID+"\x00"+guide.Locale)
+		encoded = append(encoded, []byte("\x00"+binding)...)
 	}
 	item.CitationID = fingerprint(kind, string(scope.RunID)+"\x00"+string(scope.Source.SourceID)+"\x00"+strconv.FormatInt(scope.ConfigurationVersion, 10)+"\x00"+strconv.FormatInt(scope.PolicyVersion, 10)+"\x00"+strconv.FormatInt(scope.RestoreGeneration, 10)+"\x00"+scope.Range.Start.Format(time.RFC3339Nano)+"\x00"+scope.Range.End.Format(time.RFC3339Nano)+"\x00"+identity+"\x00"+string(encoded))
 	projection.bundle.document.Records = append(projection.bundle.document.Records, item)

@@ -21,7 +21,6 @@ import {
 import { useCursorPage } from './use-cursor-page';
 import { useLiveObservation } from './use-live-observation';
 import { ProductStreamBadge } from './exploration-ui';
-import './exploration.css';
 
 type Filters = Pick<
   ResourceReadOptions,
@@ -297,7 +296,7 @@ export function ProductResourcesPage({
           </select>
         </label>
         <label>
-          {t('product.detail.scope')}
+          {t('explore.filter.scopeName')}
           <input
             dir="ltr"
             maxLength={512}

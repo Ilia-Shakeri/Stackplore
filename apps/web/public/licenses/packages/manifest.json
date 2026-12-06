@@ -6,7 +6,7 @@
     "packages/ui",
     "packages/api-client"
   ],
-  "lockfile_sha256": "ae868d5014e30a212f996b2a0fa3ffd448acf0e1777ed5336fef7680ec0656a2",
+  "lockfile_sha256": "759292bed34cf0a99fa50388a57966a01151ef1909e75daac21dc723baec8ca3",
   "packages": [
     {
       "identity": "@floating-ui/core@1.8.0",

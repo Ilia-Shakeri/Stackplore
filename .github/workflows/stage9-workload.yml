@@ -1,0 +1,143 @@
+name: stage9-workload
+
+on:
+  push:
+    branches: ['v2/**']
+    paths:
+      - '.github/workflows/stage9-workload.yml'
+      - 'scripts/stage9-*.mjs'
+      - 'apps/web/tests/browser/hosted-workload.ts'
+      - 'apps/web/tests/browser/assistant-live-journey.ts'
+      - 'apps/web/tests/browser/assistant-live-state.ts'
+      - 'apps/web/tests/browser/normal-auth.spec.ts'
+      - 'scripts/browser-gate.mjs'
+      - 'scripts/check-hosted-processor-linux.mjs'
+      - 'scripts/hosted-processor-observer.mjs'
+      - 'scripts/runtime-image-policy.mjs'
+      - 'deploy/Dockerfile.postgres'
+      - 'deploy/postgres-image.json'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: both
+        options: [both, load, soak]
+      cpu_profile:
+        description: CPU allocation in both feature states. Select load mode for read-priority.
+        type: choice
+        default: balanced
+        options: [balanced, processor, isolated-client, read-priority]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage9-workload-${{ github.ref }}-${{ inputs.mode || 'both' }}
+  cancel-in-progress: false
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check read-priority profile mode
+        id: cpu-profile-mode
+        if: inputs.cpu_profile == 'read-priority' && inputs.mode != 'load'
+        run: |
+          echo 'read-priority requires mode=load.'
+          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - name: Install locked formatter and type tools
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.17.0 --activate
+          corepack pnpm install --frozen-lockfile
+      - name: Check bounded metadata contracts, types, lint and formatting
+        run: |
+          node --test scripts/stage9-workload.test.mjs scripts/stage9-workload-summary.test.mjs
+          corepack pnpm --filter @stackplore/web typecheck
+          corepack pnpm exec eslint scripts/stage9-*.mjs scripts/browser-gate.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts
+          corepack pnpm exec prettier --check scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
+      - name: Prepare hosted formatting patch after a failed gate
+        if: failure() && steps.cpu-profile-mode.outcome != 'failure'
+        run: |
+          mkdir -p .tmp
+          corepack pnpm exec prettier --write scripts/stage9-*.mjs scripts/browser-gate.mjs scripts/check-hosted-processor-linux.mjs scripts/hosted-processor-observer.mjs apps/web/tests/browser/hosted-workload.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/normal-auth.spec.ts .github/workflows/stage9-workload.yml
+          git diff --binary > .tmp/stage9-format.patch
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure() && steps.cpu-profile-mode.outcome != 'failure'
+        with:
+          name: stage9-format
+          path: .tmp/stage9-format.patch
+          include-hidden-files: true
+          if-no-files-found: error
+  real-application:
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(inputs.mode == 'load' && '["load"]' || inputs.mode == 'soak' && '["soak"]' || '["load","soak"]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: 1.26.10
+          cache-dependency-path: apps/api/go.sum
+      - name: Check measurement completeness and privacy
+        run: node --test scripts/stage9-workload.test.mjs
+      - name: Install locked hosted browser dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.17.0 --activate
+          corepack pnpm install --frozen-lockfile
+          for attempt in 1 2 3; do
+            if timeout 90s go -C apps/api mod download; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
+          corepack pnpm --filter @stackplore/web exec playwright install --with-deps chromium
+      - name: Start only the owned patched database
+        run: bash scripts/start-test-postgres.sh start code
+      - name: Measure real application load or one-hour read and interface soak
+        id: measurement
+        env:
+          SP_STAGE9_WORKLOAD: 'true'
+          SP_STAGE9_MODE: ${{ matrix.mode }}
+          SP_STAGE9_CPU_PROFILE: ${{ inputs.cpu_profile || 'balanced' }}
+        run: |
+          if [ "$SP_STAGE9_MODE" = soak ]; then export SP_STAGE9_SOAK=true; fi
+          node scripts/check-hosted-processor-linux.mjs
+      - name: Stop only the owned database
+        if: always()
+        run: bash scripts/start-test-postgres.sh stop code
+      - name: Record measurements in the job summary
+        if: always()
+        env:
+          SP_STAGE9_MODE: ${{ matrix.mode }}
+          SP_STAGE9_MEASUREMENT: ${{ steps.measurement.conclusion }}
+        run: node scripts/stage9-workload-summary.mjs
+      - name: Retain safe metadata including partial failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage9-${{ matrix.mode }}-attempt-${{ github.run_attempt }}
+          path: |
+            .tmp/hosted-processor.json
+            .tmp/hosted-load.json
+            .tmp/hosted-feature-off.json
+            .tmp/hosted-soak.json
+            .tmp/hosted-resources.json
+            .tmp/hosted-read-failure.json
+            .tmp/hosted-server-timing-off.json
+            .tmp/hosted-server-timing-on.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

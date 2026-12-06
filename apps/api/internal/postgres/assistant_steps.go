@@ -91,6 +91,24 @@ func (store *Store) ClaimAssistant(ctx context.Context, request assistant.Claim)
 	if !assistant.Identifier(request.Worker) || !assistant.Identifier(request.ProcessID) || !assistant.Timestamp(request.At) || request.Lease < assistant.MinimumLeaseDuration || request.Lease > assistant.MaximumLeaseDuration {
 		return assistant.Run{}, false, assistant.ErrInvalid
 	}
+	if ctx == nil || ctx.Err() != nil {
+		return assistant.Run{}, false, assistant.ErrInvalid
+	}
+	// An empty poll needs one bounded read. A possible claim takes the control
+	// lock and rechecks current authority in the write transaction below.
+	probe, cancel := store.queryContext(ctx, store.queryTimeout)
+	var enabled, queued bool
+	probeErr := store.pool.QueryRow(probe, `SELECT enabled, EXISTS(SELECT 1 FROM assistant_runs WHERE state='queued') FROM assistant_control WHERE singleton_id=1`).Scan(&enabled, &queued)
+	cancel()
+	if probeErr != nil {
+		return assistant.Run{}, false, assistant.ErrUnavailable
+	}
+	if !enabled {
+		return assistant.Run{}, false, assistant.ErrDenied
+	}
+	if !queued {
+		return assistant.Run{}, false, nil
+	}
 	var result assistant.Run
 	claimed := false
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
@@ -350,7 +368,28 @@ func (store *Store) FinishAssistant(ctx context.Context, request assistant.Finis
 	return result, err
 }
 
+var _ assistant.LeaseAuthority = (*Store)(nil)
+
+type assistantLeaseAuthority struct {
+	actor    assistant.Actor
+	observed assistant.Run
+}
+
 func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, duration time.Duration) (assistant.Run, error) {
+	return store.renewAssistantLease(ctx, l, duration, nil)
+}
+
+func (store *Store) RenewAssistantLeaseWithAuthority(ctx context.Context, actor assistant.Actor, observed assistant.Run, lease assistant.Lease, duration time.Duration) (assistant.Run, error) {
+	if !actor.Valid() || !assistantEvidenceShape(observed) || observed.State != assistant.Running {
+		return assistant.Run{}, assistant.ErrInvalid
+	}
+	if actor.UserID != observed.OwnerID || lease.RunID != observed.ID || lease.Version != observed.Version || lease.Worker != observed.LeaseOwner || lease.Fence != observed.Fence {
+		return assistant.Run{}, assistant.ErrDenied
+	}
+	return store.renewAssistantLease(ctx, lease, duration, &assistantLeaseAuthority{actor: actor, observed: observed})
+}
+
+func (store *Store) renewAssistantLease(ctx context.Context, l assistant.Lease, duration time.Duration, proof *assistantLeaseAuthority) (assistant.Run, error) {
 	if !l.Valid() || duration < assistant.MinimumLeaseDuration || duration > assistant.MaximumLeaseDuration {
 		return assistant.Run{}, assistant.ErrInvalid
 	}
@@ -360,9 +399,19 @@ func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, 
 		if err != nil {
 			return err
 		}
+		var observedAt time.Time
+		if proof != nil {
+			observedAt, err = assistantNow(ctx, tx)
+			if err != nil {
+				return err
+			}
+		}
 		r, err := assistantRead(ctx, tx, l.RunID)
 		if err != nil {
 			return err
+		}
+		if proof != nil && (r.Actor != proof.actor || !assistantEvidenceSameRun(r.Run, proof.observed) || !r.Deadline.After(observedAt) || !r.LeaseUntil.After(observedAt)) {
+			return assistant.ErrDenied
 		}
 		if err = assistantAuthority(ctx, tx, control, r, l.At); err != nil {
 			return err
@@ -371,9 +420,14 @@ func (store *Store) RenewAssistantLease(ctx context.Context, l assistant.Lease, 
 		if err != nil {
 			return err
 		}
-		r.LeaseUntil = assistantEarlier(now.Add(duration), r.Deadline)
-		if _, err = tx.Exec(ctx, `UPDATE assistant_runs SET lease_until_us=$2 WHERE id=$1`, r.ID, r.LeaseUntil.UnixMicro()); err != nil {
-			return err
+		until := assistantEarlier(now.Add(duration), r.Deadline)
+		// Once the deadline caps the lease, the heartbeat still checks authority
+		// and ownership without rewriting the same expiry on every tick.
+		if !until.Equal(r.LeaseUntil) {
+			if _, err = tx.Exec(ctx, `UPDATE assistant_runs SET lease_until_us=$2 WHERE id=$1`, r.ID, until.UnixMicro()); err != nil {
+				return err
+			}
+			r.LeaseUntil = until
 		}
 		result = r.Run
 		return nil

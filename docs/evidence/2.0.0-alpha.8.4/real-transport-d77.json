@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "source_revision": "d77eb7c821f50fcd629354a2fcd712a0f31454fa",
+  "run_id": "46438466086",
+  "run_attempt": "1",
+  "platform": "linux-x64",
+  "scope": "Hosted transport and graceful owned application restart precursor",
+  "status": "passed",
+  "planned_cycles": 3,
+  "completed_cycles": 3,
+  "release_accepted": false,
+  "cleanup": true,
+  "cases": [
+    {
+      "index": 1,
+      "transport_reconnect": true,
+      "cancelled": true,
+      "restarted": true,
+      "cancel_ms": 51
+    },
+    {
+      "index": 2,
+      "transport_reconnect": true,
+      "cancelled": true,
+      "restarted": true,
+      "cancel_ms": 4
+    },
+    {
+      "index": 3,
+      "transport_reconnect": true,
+      "cancelled": true,
+      "restarted": true,
+      "cancel_ms": 9
+    }
+  ],
+  "elapsed_ms": 45764
+}

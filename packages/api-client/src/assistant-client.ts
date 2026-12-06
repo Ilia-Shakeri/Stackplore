@@ -1,15 +1,25 @@
 import { ApiTransportError, type ApiClient, type ApiResponse } from './client';
+import { parseRunbookReference } from './runbook-reference';
+import { parseAssistantIncidentReportResponse } from './assistant-report-response';
 import {
+  assistantHistoryInput,
+  parseAssistantHistoryResponse,
+  type AssistantHistoryInput,
+} from './assistant-history';
+import {
+  assistantResponseWire,
   parseAssistantCitation,
   parseAssistantRunReceipt,
   parseAssistantRunResponse,
 } from './assistant-response';
 import type {
   AssistantResourceCitation,
+  AssistantIncidentReportResponse,
   AssistantRunReceipt,
   AssistantRunRequest,
   AssistantRunResponse,
   AssistantWindowMinutes,
+  AssistantHistoryResponse,
 } from './contract';
 
 const sourcePattern = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/u;
@@ -27,6 +37,7 @@ const bodyFields = new Set([
   'conversation_id',
   'goal',
   'log_consent',
+  'reviewed_document',
 ]);
 
 export interface AssistantReadOptions {
@@ -39,11 +50,19 @@ export interface AssistantAdmissionOptions extends AssistantMutationOptions {
   readonly idempotencyKey: string;
 }
 export interface AssistantClient {
+  history(
+    input?: AssistantHistoryInput,
+    options?: AssistantReadOptions,
+  ): Promise<ApiResponse<AssistantHistoryResponse>>;
   admit(
     input: AssistantRunRequest,
     options: AssistantAdmissionOptions,
   ): Promise<ApiResponse<AssistantRunReceipt>>;
   get(runId: string, options?: AssistantReadOptions): Promise<ApiResponse<AssistantRunResponse>>;
+  report(
+    runId: string,
+    options?: AssistantReadOptions,
+  ): Promise<ApiResponse<AssistantIncidentReportResponse>>;
   cancel(
     runId: string,
     options: AssistantMutationOptions,
@@ -110,6 +129,17 @@ const closedInput = (value: unknown): AssistantRunRequest => {
   const conversation = Object.hasOwn(input, 'conversation_id') ? input.conversation_id : undefined;
   const goal = Object.hasOwn(input, 'goal') ? input.goal : 'explain_resource';
   const consent = Object.hasOwn(input, 'log_consent') ? input.log_consent : false;
+  let document: AssistantRunRequest['reviewed_document'];
+  if (Object.hasOwn(input, 'reviewed_document')) {
+    const selected = assistantResponseWire.closed(input.reviewed_document, [
+      'consent',
+      'reference',
+    ]);
+    if (selected.consent !== true || consent) throw new ApiTransportError('unexpected_response');
+    const reference = parseRunbookReference(selected.reference);
+    if (reference.locale !== input.locale) throw new ApiTransportError('unexpected_response');
+    document = { consent: true, reference };
+  }
   if (
     !exact(input.source_id, sourcePattern) ||
     !exact(input.resource_id, resourcePattern) ||
@@ -137,6 +167,7 @@ const closedInput = (value: unknown): AssistantRunRequest => {
     ...(typeof conversation === 'string' ? { conversation_id: conversation } : {}),
     ...(Object.hasOwn(input, 'goal') ? { goal } : {}),
     ...(Object.hasOwn(input, 'log_consent') ? { log_consent: consent } : {}),
+    ...(document === undefined ? {} : { reviewed_document: document }),
   };
 };
 
@@ -170,6 +201,30 @@ export const createAssistantClient = (client: ApiClient): AssistantClient => {
     return `/assistant/runs/${runId}`;
   };
   return {
+    history(input = {}, options = {}) {
+      if (options.signal?.aborted === true) return stopped();
+      let query: ReturnType<typeof assistantHistoryInput>;
+      try {
+        query = assistantHistoryInput(input);
+      } catch {
+        return invalid();
+      }
+      return client
+        .request<unknown>({
+          path: '/assistant/history',
+          query,
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+        })
+        .then((response) =>
+          checkedReply(
+            response,
+            200,
+            (value) =>
+              parseAssistantHistoryResponse(value, query.state, query.limit, query.cursor ?? ''),
+            options.signal,
+          ),
+        );
+    },
     admit(input, options) {
       if (options.signal?.aborted === true) return stopped();
       let body: AssistantRunRequest;
@@ -215,6 +270,22 @@ export const createAssistantClient = (client: ApiClient): AssistantClient => {
             response,
             200,
             (value) => parseAssistantRunResponse(value, runId),
+            options.signal,
+          ),
+        );
+    },
+    report(runId, options = {}) {
+      if (options.signal?.aborted === true) return stopped();
+      return client
+        .request<unknown>({
+          path: `${runPath(runId)}/report`,
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+        })
+        .then((response) =>
+          checkedReply(
+            response,
+            200,
+            (value) => parseAssistantIncidentReportResponse(value, runId),
             options.signal,
           ),
         );

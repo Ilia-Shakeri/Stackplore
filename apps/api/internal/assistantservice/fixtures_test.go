@@ -211,10 +211,11 @@ func (repository *fakeRepository) CancelAssistant(ctx context.Context, actor ass
 }
 
 type fakeAuthorizer struct {
-	denied atomic.Bool
-	calls  atomic.Int32
-	reader *assistantevidence.Reader
-	reads  *fixtureInventoryReads
+	denied    atomic.Bool
+	calls     atomic.Int32
+	reader    *assistantevidence.Reader
+	reads     *fixtureInventoryReads
+	documents *fixtureDocumentSource
 }
 
 func (authorizer *fakeAuthorizer) check(ctx context.Context) error {
@@ -293,6 +294,9 @@ type fixtureInventoryReads struct {
 	denyHealth       atomic.Bool
 	localLogs        bool
 	denyLogs         atomic.Bool
+	historyEnabled   bool
+	historyEmpty     bool
+	denyHistory      atomic.Bool
 }
 
 func (reads *fixtureInventoryReads) status() domain.ObservationStatus {
@@ -350,7 +354,7 @@ func (reads *fixtureInventoryReads) GetRelationships(ctx context.Context, query 
 }
 
 func (reads *fixtureInventoryReads) Check(ctx context.Context, scope contextbuilder.Scope, kind assistant.StepKind, logConsent bool) error {
-	if ctx.Err() != nil || scope.Source != reads.source || len(scope.Resources) != 1 || scope.Resources[0] != reads.resource || kind != assistant.Inventory && !reads.extraReads || kind == assistant.Inference || kind == assistant.Health && reads.denyHealth.Load() {
+	if ctx.Err() != nil || scope.Source != reads.source || len(scope.Resources) != 1 || scope.Resources[0] != reads.resource || kind != assistant.Inventory && kind != assistant.AlertHistory && kind != assistant.WorkloadHistory && kind != assistant.ReviewedDocument && !reads.extraReads || kind == assistant.Inference || kind == assistant.Health && reads.denyHealth.Load() || (kind == assistant.AlertHistory || kind == assistant.WorkloadHistory) && reads.denyHistory.Load() {
 		return assistantevidence.ErrDenied
 	}
 	if kind == assistant.Logs && (!reads.localLogs || !logConsent || reads.denyLogs.Load()) || kind != assistant.Logs && logConsent {
@@ -441,11 +445,13 @@ func fixtureService(t *testing.T, alter func(*Options, *modelFixture)) (*Service
 	options := Options{Repository: repository, Gateway: gateway, Authorizer: authorizer, Lifetime: context.Background(), Now: time.Now, ProcessID: "process", FingerprintKey: append([]byte{1}, make([]byte, 31)...), Workers: 1, PollInterval: 100 * time.Millisecond, Heartbeat: time.Second, OutputLimit: 128}
 	fixtureScope := inputFixture(t, 0).Scope
 	reads := &fixtureInventoryReads{source: fixtureScope.Source, resource: fixtureScope.Resources[0], now: func() time.Time { return options.Now() }}
-	reader, err := assistantevidence.New(assistantevidence.Options{Gate: fixtureMetadataGate{repository: repository, authorizer: authorizer}, Now: func() time.Time { return options.Now() }, Sources: []assistantevidence.Source{{Reference: reads.source, ConfigurationVersion: 1, Read: reads, Live: reads}}})
+	documents := &fixtureDocumentSource{}
+	reader, err := assistantevidence.New(assistantevidence.Options{Gate: fixtureMetadataGate{repository: repository, authorizer: authorizer}, Now: func() time.Time { return options.Now() }, Sources: []assistantevidence.Source{{Reference: reads.source, ConfigurationVersion: 1, Read: reads, History: reads, Live: reads}}, Documents: documents})
 	if err != nil {
 		t.Fatal(err)
 	}
 	authorizer.reader, authorizer.reads = reader, reads
+	authorizer.documents = documents
 	options.Collector = collectorFunc(func(ctx context.Context, request assistantevidence.ReadRequest) (assistantevidence.Evidence, error) {
 		repository.mu.Lock()
 		repository.trace = append(repository.trace, "read:"+string(request.Kind))

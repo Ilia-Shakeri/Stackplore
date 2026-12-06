@@ -1,4 +1,4 @@
-import type { ApiClient } from '@stackplore/api-client';
+import { ApiTransportError, type ApiClient } from '@stackplore/api-client';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,7 +23,7 @@ type TestRequest = (input: Parameters<ApiClient['request']>[0]) => Promise<{
   readonly requestId: string;
 }>;
 
-function renderProductRoute(path: string) {
+function renderProductRoute(path: string, denySources = false) {
   const sources = ['source_demo', 'source_docker'].map((id) => ({
     ...metadata,
     id,
@@ -35,6 +35,12 @@ function renderProductRoute(path: string) {
   }));
   const request = vi.fn<TestRequest>().mockImplementation((input) => {
     const sourceId = input.query?.source_id ?? 'source_demo';
+    if (input.path === '/sources' && denySources) {
+      return Promise.reject(new ApiTransportError('unexpected_response', { status: 403 }));
+    }
+    if (sourceId === 'source_removed') {
+      return Promise.reject(new ApiTransportError('unexpected_response', { status: 400 }));
+    }
     const docker = sourceId === 'source_docker';
     const resource = {
       id: docker ? dockerId : `r1_${'A'.repeat(43)}`,
@@ -48,10 +54,15 @@ function renderProductRoute(path: string) {
       observed_at: observedAt,
     };
     let data: unknown;
-    if (input.path === '/sources') data = sources;
-    else if (input.path === '/resources')
+    if (input.path === '/sources') {
+      data = sources;
+    } else if (input.path === '/metrics/current' || input.path === '/metrics/history') {
+      data = { ...metadata, items: [] };
+    } else if (input.path === '/alerts') {
+      data = { items: [], page: { has_more: false, limit: 100 } };
+    } else if (input.path === '/resources') {
       data = { ...metadata, items: [resource], page: { has_more: false, limit: 50 } };
-    else if (input.path.endsWith('/health'))
+    } else if (input.path.endsWith('/health')) {
       data = {
         resource_id: resource.id,
         state: 'healthy',
@@ -59,8 +70,11 @@ function renderProductRoute(path: string) {
         reason_codes: [],
         synthetic: !docker,
       };
-    else if (input.path.startsWith('/resources/')) data = resource;
-    else data = { ...metadata, items: [], page: { has_more: false, limit: 100 } };
+    } else if (input.path.startsWith('/resources/')) {
+      data = resource;
+    } else {
+      data = { ...metadata, items: [], page: { has_more: false, limit: 100 } };
+    }
     return Promise.resolve({ data, status: 200, requestId: 'request_source_test' });
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -75,6 +89,37 @@ function renderProductRoute(path: string) {
 }
 
 describe('source-bound product routes', () => {
+  it.each(['/overview', '/monitoring'])(
+    'recovers a removed source on %s without switching silently',
+    async (path) => {
+      const user = userEvent.setup();
+      const { history, request } = renderProductRoute(`${path}?source=source_removed&minutes=360`);
+      const picker = await screen.findByRole<HTMLSelectElement>('combobox', {
+        name: 'Infrastructure source',
+      });
+      expect(picker.value).toBe('');
+      expect(screen.getByText(/source in this link is unavailable/u)).not.toBeNull();
+      expect(new URLSearchParams(history.location.search).get('source')).toBe('source_removed');
+      const requestedSource = (id: string) =>
+        request.mock.calls.some(([input]) => input.query?.source_id === id);
+      expect(requestedSource('source_demo')).toBe(false);
+      await user.selectOptions(picker, 'source_docker');
+      await waitFor(() => {
+        const params = new URLSearchParams(history.location.search);
+        expect(params.get('source')).toBe('source_docker');
+        expect(params.get('minutes')?.replaceAll('"', '')).toBe('360');
+        expect(screen.queryByText(/source in this link is unavailable/u)).toBeNull();
+        expect(requestedSource('source_docker')).toBe(true);
+      });
+    },
+  );
+
+  it('does not offer sources after the authenticated source list is denied', async () => {
+    renderProductRoute('/overview?source=source_removed', true);
+    expect(await screen.findByText('Data could not load. Try again.')).not.toBeNull();
+    expect(screen.queryByText(/source in this link is unavailable/u)).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Infrastructure source' })).toBeNull();
+  });
   it.each(['trace', 'unknown'])('keeps log severity %s in links and history', async (severity) => {
     const user = userEvent.setup();
     const { history } = renderProductRoute('/logs?source=source_docker&tail=paused');

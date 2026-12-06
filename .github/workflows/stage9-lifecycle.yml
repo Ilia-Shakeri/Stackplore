@@ -1,0 +1,156 @@
+name: stage9-lifecycle
+
+on:
+  push:
+    branches: ['v2/**']
+    tags: ['v*']
+    paths:
+      - '.github/workflows/stage9-lifecycle.yml'
+      - 'scripts/check-stage9-lifecycle*.mjs'
+      - 'scripts/stage9-real-lifecycle*.mjs'
+      - 'scripts/check-hosted-processor-linux.mjs'
+      - 'scripts/hosted-processor-observer.mjs'
+      - 'apps/api/internal/assistantservice/**'
+      - 'apps/api/internal/assistant/**'
+      - 'apps/api/internal/inference/**'
+      - 'apps/api/go.mod'
+      - 'apps/api/go.sum'
+  workflow_dispatch:
+    inputs:
+      real_runtime:
+        description: Run all 100 owned transport and application recovery cycles
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage9-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  service-boundaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: 1.26.10
+          cache-dependency-path: apps/api/go.sum
+      - name: Check receipt completeness and privacy
+        run: node --test scripts/check-stage9-lifecycle.test.mjs
+      - name: Fetch pinned dependencies on hosted runner
+        run: go -C apps/api mod download
+      - name: Repeat eight service boundaries one hundred times with race detection
+        run: node scripts/check-stage9-lifecycle.mjs
+      - name: Retain metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage9-lifecycle
+          path: .tmp/stage9-lifecycle.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  real-transport:
+    if: github.event_name == 'push' && github.ref_type == 'branch' || inputs.real_runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.real_runtime && '[1,2,3,4,5,6,7,8,9,10]' || '[0]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: 1.26.10
+          cache-dependency-path: apps/api/go.sum
+      - name: Install locked tools on the hosted runner
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.17.0 --activate
+          corepack pnpm install --frozen-lockfile
+          for attempt in 1 2 3; do
+            if timeout 90s go -C apps/api mod download; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
+      - name: Start the owned patched database
+        run: bash scripts/start-test-postgres.sh start code
+      - name: Repeat real cancellation, status reconnection and application recovery
+        env:
+          SP_STAGE9_REAL_LIFECYCLE: 'true'
+          SP_STAGE9_REAL_LIFECYCLE_SHARD: ${{ matrix.shard }}
+        run: node scripts/check-hosted-processor-linux.mjs
+      - name: Stop the owned patched database
+        if: always()
+        run: bash scripts/start-test-postgres.sh stop code
+      - name: Verify the observer keeps a fixed per-shard dispatch limit
+        if: always() && (matrix.shard == 0 || matrix.shard == 1)
+        run: node --test scripts/hosted-processor-observer.test.mjs
+      - name: Validate lifecycle script style
+        if: always() && (matrix.shard == 0 || matrix.shard == 1)
+        run: |
+          corepack pnpm exec prettier --check scripts/stage9-real-lifecycle*.mjs scripts/hosted-processor-observer.mjs .github/workflows/stage9-lifecycle.yml
+          corepack pnpm exec eslint scripts/stage9-real-lifecycle*.mjs scripts/hosted-processor-observer.mjs
+      - name: Prepare hosted formatting correction
+        if: failure() && (matrix.shard == 0 || matrix.shard == 1)
+        run: |
+          mkdir -p .tmp
+          corepack pnpm exec prettier --write scripts/stage9-real-lifecycle*.mjs scripts/hosted-processor-observer.mjs .github/workflows/stage9-lifecycle.yml
+          git diff --binary -- scripts/stage9-real-lifecycle*.mjs scripts/hosted-processor-observer.mjs .github/workflows/stage9-lifecycle.yml > .tmp/stage9-real-lifecycle-format.patch
+      - name: Retain attempt-specific metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage9-real-lifecycle-a${{ github.run_attempt }}-s${{ matrix.shard }}
+          path: |
+            .tmp/hosted-processor.json
+            .tmp/stage9-real-lifecycle.json
+            .tmp/stage9-real-lifecycle-format.patch
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  aggregate-transport:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.real_runtime
+    needs: real-transport
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: stage9-real-lifecycle-a${{ github.run_attempt }}-s*
+          path: .tmp/stage9-lifecycle-shards
+      - name: Verify all 100 real cycles and exact-attempt ownership
+        if: always()
+        env:
+          SP_STAGE9_TRANSPORT_MATRIX_RESULT: ${{ needs.real-transport.result }}
+        run: node scripts/stage9-real-lifecycle-summary.mjs
+      - name: Retain full lifecycle summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage9-real-lifecycle-full-a${{ github.run_attempt }}
+          path: .tmp/stage9-real-lifecycle-summary.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

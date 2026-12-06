@@ -42,12 +42,26 @@ changing the decision.
 | [ADR-0017](0017-profile-call-budgets.md) | Accepted | Preserve 25-second defaults; allow explicit bounded 40-second processor profiles |
 | [ADR-0018](0018-fixed-investigation-recipes.md) | Accepted | Fixed read recipes, separate family proofs and explicit local log consent |
 | [ADR-0019](0019-request-local-citation-handles.md) | Accepted | Count compact request-local handles; restore and independently validate canonical citations |
+| [ADR-0020](0020-typed-volatile-incident-reports.md) | Accepted design | Bounded typed chronology, qualified reports, exact fresh references and shared output budget; acceptance pending |
 
 Records 0014–0016 are accepted version 2 target design from roadmap stage 0.
 Their acceptance does not ship a helper, HTTP route, migration, runtime profile
 or release. Implementation and source-bound proof remain in the active plan.
 
 ## Adding a record
+
+[ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical
+quality/pagination metadata only after the existing complete canonical scope gates.
+Its design acceptance does not establish runtime, performance or release acceptance.
+
+[ADR-0024](0024-compact-observation-reference-metadata.md) amends only embedded
+observation reference metadata on the private processor wire. Its accepted design
+does not replace exact-source hosted verification or quality acceptance.
+
+Related records: [reviewed document authority](0021-reviewed-document-authority.md),
+[recorded provenance](0022-runbook-provenance.md), and
+[selected guidance](0023-selected-document-guidance.md). Their implementation and
+independent acceptance boundaries remain in their owning evidence records.
 
 1. Copy [`0000-template.md`](0000-template.md).
 2. Allocate the next four-digit number; never reuse a number.

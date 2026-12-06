@@ -14,7 +14,6 @@ import {
 } from './exploration-ui';
 import { TimeRangeControl, useExplorationTime } from './exploration-time';
 import { useCursorPage } from './use-cursor-page';
-import './exploration.css';
 
 const severities = ['debug', 'info', 'warning', 'error', 'critical'] as const;
 
@@ -159,7 +158,9 @@ export function ProductEventsPage() {
                           })}
                         </time>
                       </div>
-                      <strong>{event.summary}</strong>
+                      <strong>
+                        <bdi dir="auto">{event.summary}</bdi>
+                      </strong>
                       <small>
                         <TechnicalText>{event.reason_code}</TechnicalText>
                       </small>

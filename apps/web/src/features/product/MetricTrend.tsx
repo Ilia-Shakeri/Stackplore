@@ -1,15 +1,32 @@
 import type { ProductMetricHistoryResult } from '@stackplore/api-client';
 import { TechnicalText } from '@stackplore/ui';
+import {
+  Activity,
+  ChevronDown,
+  ChevronUp,
+  Gauge,
+  Server,
+  type LucideIcon,
+} from '@stackplore/ui/icons';
 import { useMemo } from 'react';
 import type { useLocale } from '../../i18n';
 import { dataAllowed, availabilityLabel } from './exploration-ui';
+import { MetricTrendPlot, type TrendPoint } from './MetricTrendPlot';
+import { timestampMicros } from './product-api-common';
+import './metric-trend.css';
 
-interface TrendPoint {
-  readonly time: number;
-  readonly timestamp: string;
-  readonly value: number;
-  readonly resourceId: string;
-  readonly id: string;
+const metricIcons: Partial<
+  Record<ProductMetricHistoryResult['items'][number]['name'], LucideIcon>
+> = {
+  'cpu.usage.cores': Gauge,
+  'memory.usage.bytes': Server,
+  'network.receive.bytes_total': ChevronDown,
+  'network.send.bytes_total': ChevronUp,
+};
+
+export interface MetricTrendRange {
+  readonly from: string;
+  readonly to: string;
 }
 
 export function MetricTrend({
@@ -21,7 +38,7 @@ export function MetricTrend({
   t,
   title,
   unit,
-  minutes,
+  range,
 }: {
   readonly divisor?: number;
   readonly formatDate: ReturnType<typeof useLocale>['formatDate'];
@@ -31,101 +48,99 @@ export function MetricTrend({
   readonly t: ReturnType<typeof useLocale>['t'];
   readonly title: string;
   readonly unit: string;
-  readonly minutes: number;
+  readonly range: MetricTrendRange;
 }) {
+  const start = timestampMicros(range.from);
+  const end = timestampMicros(range.to);
   const points = useMemo(
     () =>
       (dataAllowed(history.availability) ? history.items : [])
         .filter((sample) => sample.name === metric)
         .map((sample): TrendPoint => ({
-          time: Date.parse(sample.sampled_at),
+          time: timestampMicros(sample.sampled_at),
+          interval: BigInt(sample.interval_seconds) * 1_000_000n,
           timestamp: sample.sampled_at,
           value: sample.value / divisor,
           resourceId: sample.resource_id,
           id: sample.id,
         }))
+        .filter((point) => point.time >= start && point.time < end)
         .sort(
           (left, right) =>
-            left.time - right.time ||
+            Number(left.time - right.time) ||
             left.resourceId.localeCompare(right.resourceId) ||
             left.id.localeCompare(right.id),
         ),
-    [divisor, history, metric],
+    [divisor, end, history, metric, start],
   );
-  const byResource = new Map<string, TrendPoint[]>();
-  for (const point of points) {
-    const series = byResource.get(point.resourceId) ?? [];
-    series.push(point);
-    byResource.set(point.resourceId, series);
-  }
-  const start = points.at(0)?.time ?? 0;
-  const end = points.at(-1)?.time ?? start;
-  const maximum = Math.max(1, ...points.map((point) => point.value));
-  const x = (time: number) => (end === start ? 160 : ((time - start) / (end - start)) * 320);
-  const y = (value: number) => 88 - (value / maximum) * 80;
+  const seriesCount = new Set(points.map((point) => point.resourceId)).size;
   const latest = points.at(-1);
+  const MetricIcon = metricIcons[metric] ?? Activity;
+  const formatValue = (value: number) =>
+    `${formatNumber(value, { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 })} ${unit}`;
   return (
     <section className="trend-card">
       <header>
-        <div>
-          <h2>{title}</h2>
-          <p>
-            {dataAllowed(history.availability)
-              ? t(
-                  minutes === 1440
-                    ? 'explore.range.day'
-                    : minutes === 360
-                      ? 'explore.range.sixHours'
-                      : 'explore.range.hour',
-                )
-              : availabilityLabel(history.availability, t)}
-          </p>
-          {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
-          {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+        <div className="trend-card-heading">
+          <span className="trend-card-icon">
+            <MetricIcon size={17} aria-hidden="true" />
+          </span>
+          <div>
+            <h2>{title}</h2>
+            {dataAllowed(history.availability) ? null : (
+              <p>{availabilityLabel(history.availability, t)}</p>
+            )}
+            <div className="trend-states">
+              {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
+              {history.completeness === 'partial' ? (
+                <p>{t('product.observation.partial')}</p>
+              ) : null}
+            </div>
+          </div>
         </div>
-        <strong>
-          {latest === undefined
-            ? t('product.trend.empty')
-            : byResource.size === 1
-              ? `${formatNumber(latest.value, { maximumFractionDigits: 2 })} ${unit}`
-              : t('trend.seriesCount', { count: byResource.size })}
-        </strong>
+        <div className="trend-summary" data-value={seriesCount === 1 || undefined}>
+          {latest === undefined ? (
+            <p>{t('product.trend.empty')}</p>
+          ) : seriesCount === 1 ? (
+            <>
+              <p>{t('trend.latest')}</p>
+              <strong>{formatValue(latest.value)}</strong>
+            </>
+          ) : (
+            <strong>{t('trend.seriesCount', { count: seriesCount })}</strong>
+          )}
+        </div>
       </header>
       {points.length === 0 ? null : (
-        <>
-          <p>{t('trend.perResource')}</p>
-          <svg viewBox="0 0 320 96" role="img" aria-label={title} preserveAspectRatio="none">
-            <title>{title}</title>
-            <line x1="0" x2="320" y1="88" y2="88" />
-            {[...byResource].map(([resourceId, series]) => (
-              <g key={resourceId} data-resource-id={resourceId}>
-                <title>{resourceId}</title>
-                <polyline
-                  points={series
-                    .map((point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`)
-                    .join(' ')}
-                />
-                {series.length === 1 ? (
-                  <circle
-                    cx={x(series[0]?.time ?? start)}
-                    cy={y(series[0]?.value ?? 0)}
-                    r="2"
-                    fill="currentColor"
-                  />
-                ) : null}
-              </g>
-            ))}
-          </svg>
-        </>
+        <MetricTrendPlot
+          points={points}
+          range={range}
+          start={start}
+          end={end}
+          title={title}
+          unit={unit}
+          formatDate={formatDate}
+          formatNumber={formatNumber}
+          formatValue={formatValue}
+          t={t}
+        />
       )}
-      <details>
+      <details className="trend-data">
         <summary>{t('product.trend.table')}</summary>
-        <div className="trend-table-wrap">
+        <p>{t('trend.perResource')}</p>
+        <div
+          className="trend-table-wrap ui-focus-ring"
+          tabIndex={0}
+          role="region"
+          aria-label={t('product.trend.table')}
+        >
           <table>
             <thead>
               <tr>
                 <th scope="col">{t('trend.resource')}</th>
-                <th scope="col">{t('product.trend.time')}</th>
+                <th scope="col" aria-sort="ascending">
+                  {t('product.trend.time')}
+                </th>
                 <th scope="col">{t('product.trend.value')}</th>
               </tr>
             </thead>
@@ -137,10 +152,17 @@ export function MetricTrend({
                   </td>
                   <td>
                     <time dateTime={point.timestamp}>
-                      {formatDate(point.time, { dateStyle: 'short', timeStyle: 'medium' })}
+                      {formatDate(Date.parse(point.timestamp), {
+                        dateStyle: 'short',
+                        timeStyle: 'medium',
+                      })}
                     </time>
                   </td>
-                  <td>{`${formatNumber(point.value, { maximumFractionDigits: 2 })} ${unit}`}</td>
+                  <td>
+                    <data value={point.value} title={String(point.value)}>
+                      {formatValue(point.value)}
+                    </data>
+                  </td>
                 </tr>
               ))}
             </tbody>

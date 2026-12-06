@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import type { ProductStreamStatus } from './product-stream';
 import { useProductView } from './product-context';
+import './exploration.css';
 
 export type ProductLoadState<T> =
   | { readonly kind: 'loading' }

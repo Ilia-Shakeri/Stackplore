@@ -1,5 +1,19 @@
 # Smart Assistant — bounded investigation
 
+Published alpha7.3 checkpoint additionally permits one explicitly selected guide
+with separate operator processing review and user consent. Explain uses two
+reads, incident eight; log consent and guide selection cannot coexist. The
+256-UTF-8-byte excerpt is local guidance, never observed facts or a typed report
+timeline row. Source `20daeeb` passes all eight source jobs, all eight exact-tag
+jobs, signed trial and public publication. Independent quality and stable
+acceptance remain open. [Contract and upgrade](runbook-approval.md).
+
+The **2.0.0-alpha.6.2** candidate extends the published five-read recipe with
+alert and workload history before optional logs. It retains at most eight sealed
+proofs, one final generation and the existing combined input/output bounds.
+[History contract and limits](incident-history.md). Historical alpha.5 receipts
+below keep their actual five-read scope; new source requires new hosted receipts.
+
 Published **2.0.0-alpha.5**, schema **18**, 2026-11-01, immutable source
 `3038a64d500e044802e7fa43035695f7bf6c2a35`. All eight source and exact-tag jobs,
 signed trial and public publication pass. [Exact evidence](../evidence/2.0.0-alpha.5/README.md).

@@ -2,21 +2,34 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import { runbookAdminJourney, runbookViewerJourney } from './runbook-journey';
 import { assistantJourney } from './assistant-journey';
 import { assistantLiveJourney } from './assistant-live-journey';
+import { assistantGuidanceJourney } from './assistant-guidance-journey';
+import { realApplicationSoak, realFeatureOffBaseline } from './hosted-workload';
+import {
+  auditFrontendPage,
+  captureHostedFrontend,
+  captureSignedFrontend,
+  verifyHostedTopbarBounds,
+} from './frontend-design-proof';
 
 const locale = process.env.SP_BROWSER_LOCALE === 'fa' ? 'fa' : 'en';
 const text = Object.assign(
   {},
   ...[
-    'auth/messages',
-    'users/messages',
-    'product/trend.messages',
-    'product/exploration.messages',
+    'routes/messages',
+    'features/assistant/messages',
+    'features/assistant/runbooks.messages',
+    'features/auth/messages',
+    'features/users/messages',
+    'features/product/trend.messages',
+    'features/product/workspace.messages',
+    'features/product/exploration.messages',
   ].map(
     (path) =>
-      JSON.parse(readFileSync(resolve(`src/features/${path}.${locale}.json`), 'utf8')) as Record<
+      JSON.parse(readFileSync(resolve(`src/${path}.${locale}.json`), 'utf8')) as Record<
         string,
         string
       >,
@@ -48,6 +61,20 @@ async function logout(page: Page) {
   expect((await page.request.get('/api/v1/auth/session')).status()).toBe(401);
 }
 
+async function verifyThemeControl(page: Page) {
+  const theme = page.getByRole('combobox', {
+    name: locale === 'fa' ? 'پوسته' : 'Theme',
+    exact: true,
+  });
+  await theme.selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await theme.selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await theme.selectOption('system');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
+  await theme.selectOption('light');
+}
+
 test(`normal ${locale}: setup, recent authentication, role boundaries, history and logout`, async ({
   page,
   context,
@@ -71,6 +98,8 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
   try {
     await page.goto('/overview');
     await expect(page).toHaveURL(/\/setup/u);
+    await verifyThemeControl(page);
+    await captureSignedFrontend(page, 'setup', locale);
     await page.locator('input[name="display_name"]').fill('Browser Administrator');
     await page.locator('input[name="login_name"]').fill('browser_admin');
     await privateInput(page.locator('input[name="password"]'), administratorPassword);
@@ -78,6 +107,67 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await privateInput(page.locator('input[name="bootstrap_proof"]'), proof);
     await page.getByRole('button', { name: label('auth.setup.submit'), exact: true }).click();
     await expect(page).toHaveURL(/\/overview/u);
+    await expect(page.locator('.source-card').first()).toBeVisible();
+    await expect(page.locator('.trend-card')).toHaveCount(0);
+    await page.goto('/monitoring?monitor=dashboard');
+    const dashboard = page.getByRole('region', { name: label('dashboard.title'), exact: true });
+    await expect(dashboard).toBeVisible();
+    await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
+    const visibility = dashboard.getByLabel(label('dashboard.visible'), { exact: true });
+    await expect(visibility).toHaveCount(5);
+    await expect(visibility.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
+    await expect(
+      dashboard.getByLabel(label('dashboard.wide'), { exact: true }).first(),
+    ).toHaveAccessibleDescription(label('product.trend.cpu'));
+    await visibility.first().uncheck();
+    await expect(dashboard.locator('.dashboard-panel')).toHaveCount(4);
+    await dashboard.getByRole('button', { name: label('dashboard.reset'), exact: true }).click();
+    await expect(dashboard.locator('.dashboard-panel')).toHaveCount(5);
+    await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
+    const priorViewport = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 960 });
+    const trend = dashboard.locator('.trend-card').first();
+    const sample = trend.getByRole('slider', { name: label('trend.inspect'), exact: true });
+    await sample.press('Home');
+    await expect(sample).toHaveValue('0');
+    await expect(trend.locator('.trend-crosshair')).toBeVisible();
+    await expect(trend.locator('.trend-observation time')).toHaveAttribute('datetime', /Z$/u);
+    await sample.press('Escape');
+    await expect(trend.locator('.trend-crosshair')).toHaveCount(0);
+    const resource = trend.locator('.trend-legend button[title]').first();
+    await resource.press('Enter');
+    await expect(resource).toHaveAttribute('aria-pressed', 'true');
+    await expect(trend.locator('.trend-plot-svg g[data-resource-id]')).toHaveCount(1);
+    await trend.getByRole('button', { name: label('trend.allSeries'), exact: true }).press('Enter');
+    const theme = page.getByRole('combobox', {
+      name: locale === 'fa' ? 'پوسته' : 'Theme',
+      exact: true,
+    });
+    await theme.selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(trend.locator('.trend-plot-scale')).toBeVisible();
+    if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'dark');
+    await page.evaluate(() => {
+      globalThis.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: `../../.tmp/workspace-design/dashboard-${locale}-1280-dark.png`,
+      animations: 'disabled',
+      fullPage: true,
+    });
+    await theme.selectOption('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'light');
+    await page.evaluate(() => {
+      globalThis.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: `../../.tmp/workspace-design/dashboard-${locale}-1280-light.png`,
+      animations: 'disabled',
+      fullPage: true,
+    });
+    if (priorViewport !== null) await page.setViewportSize(priorViewport);
+    await page.goto('/overview');
     expect(responses.some(({ path, status }) => path === '/api/v1/setup' && status === 201)).toBe(
       true,
     );
@@ -87,7 +177,61 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     expect(setupStatus.state === 'closed').toBe(true);
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
 
+    let workspaceAdmissions = 0;
+    const observeWorkspace = (request: Request) => {
+      if (
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/v1/assistant/runs'
+      )
+        workspaceAdmissions += 1;
+    };
+    page.on('request', observeWorkspace);
+    await page.goto('/assistant');
+    const choices = page.locator('.assistant-resource-choices button');
+    await expect(choices.first()).toBeVisible();
+    await captureSignedFrontend(page, 'assistant-workspace', locale);
+    await choices.first().click();
+    await expect(page.locator('#assistant-selected-resource')).toBeFocused();
+    await expect(page.locator('.assistant textarea')).toBeVisible();
+    await page.locator('.assistant textarea').fill('Temporary browser question');
+    await page
+      .getByRole('button', { name: label('assistant.workspace.change'), exact: true })
+      .click();
+    await expect(page.locator('.assistant textarea')).toHaveCount(0);
+    await expect(
+      page.getByRole('textbox', { name: label('assistant.workspace.search'), exact: true }),
+    ).toBeFocused();
+    await expect(choices.first()).toBeVisible();
+    await choices.first().click();
+    await expect(page.locator('.assistant textarea')).toHaveValue('');
+    expect(workspaceAdmissions).toBe(0);
+    page.off('request', observeWorkspace);
+    await page.goto('/overview');
+
+    const accountMenu = page.getByRole('button', { name: label('auth.userMenu.open') });
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await accountMenu.click();
+      await page
+        .getByRole('menuitem', { name: label('auth.password.action'), exact: true })
+        .click();
+      const passwordDialog = page.getByRole('dialog');
+      await expect(passwordDialog.locator('input[name="current_password"]')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(passwordDialog).toHaveCount(0);
+      await expect(accountMenu).toBeFocused();
+    }
+
     await page.goto('/settings/users');
+    const addUser = page.getByRole('button', { name: label('users.page.add'), exact: true });
+    await expect(addUser).toBeVisible();
+    await verifyHostedTopbarBounds(page, label('auth.userMenu.open'), 'Browser Administrator');
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await addUser.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(addUser).toBeFocused();
+    }
     await page.getByRole('button', { name: label('users.page.add'), exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.locator('input[name="display_name"]').fill('Browser Viewer');
@@ -111,6 +255,11 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await dialog.getByRole('button', { name: label('users.create.submit'), exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await expect(page.getByText('Browser Viewer', { exact: true })).toBeVisible();
+    const notice = page.locator('.ui-toast');
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toContainText(label('users.create.success'));
+    await notice.getByRole('button').click();
+    await expect(notice).toHaveCount(0);
     expect(
       responses.some(({ path, status }) => path === '/api/v1/auth/recent-grants' && status === 201),
     ).toBe(true);
@@ -118,6 +267,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
       true,
     );
 
+    await runbookAdminJourney(page, locale, administratorPassword, label, privateInput);
     await page.goto('/audit');
     await expect(page.locator('.audit-list article').first()).toBeVisible();
     expect((await page.request.get('/api/v1/audit')).status()).toBe(200);
@@ -134,6 +284,10 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
         settings.mutation_mode.docker_write_enabled === false &&
         settings.mutation_mode.kubernetes_write_enabled === false,
     ).toBe(true);
+    if (captureHostedFrontend) {
+      await page.goto('/settings/preferences');
+      await captureSignedFrontend(page, 'preferences', locale);
+    }
 
     await page.goto('/resources');
     await page.locator('main a[href^="/resources/"]').first().click();
@@ -149,11 +303,17 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
         .locator('tbody tr')
         .first(),
     ).toBeVisible();
+    if (process.env.SP_STAGE9_FEATURE_OFF === 'true') {
+      await realFeatureOffBaseline(page);
+      await logout(page);
+      return;
+    }
     if (process.env.SP_BROWSER_REAL_ASSISTANT === 'true') {
       // Four independent runs retain their existing per-run deadlines.
-      test.setTimeout(360_000);
+      test.setTimeout(480_000);
       await assistantLiveJourney(page, locale, 'administrator');
       await assistantLiveJourney(page, locale, 'administrator', 'investigate_incident');
+      await assistantGuidanceJourney(page, locale, 'administrator');
     } else await assistantJourney(page, locale, 'administrator', label('insight.healthHistory'));
     await page.locator('main a[href^="/logs?"]').click();
     const pendingDownload = page.waitForEvent('download');
@@ -174,10 +334,13 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     );
     await logout(page);
 
+    await verifyThemeControl(page);
+    await captureSignedFrontend(page, 'login', locale);
     await page.locator('input[name="login_name"]').fill('browser_viewer');
     await privateInput(page.locator('input[name="password"]'), viewerPassword);
     await page.getByRole('button', { name: label('auth.login.submit'), exact: true }).click();
     await expect(page).toHaveURL(/\/overview/u);
+    await runbookViewerJourney(page, locale, label);
     expect((await page.request.get('/api/v1/users')).status()).toBe(403);
     expect((await page.request.get('/api/v1/audit')).status()).toBe(403);
     await page.goto('/settings/users');
@@ -190,6 +353,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     if (process.env.SP_BROWSER_REAL_ASSISTANT === 'true') {
       await assistantLiveJourney(page, locale, 'viewer');
       await assistantLiveJourney(page, locale, 'viewer', 'investigate_incident');
+      await assistantGuidanceJourney(page, locale, 'viewer');
     } else await assistantJourney(page, locale, 'viewer', label('insight.healthHistory'));
     const cachePaths = await page.evaluate(async () => {
       const paths: string[] = [];
@@ -204,6 +368,10 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
       '/offline.html',
       '/offline.js',
     ]);
+    if (process.env.SP_STAGE9_SOAK === 'true' && locale === 'en') {
+      test.setTimeout(4_500_000);
+      await realApplicationSoak(page, label);
+    }
     await logout(page);
   } finally {
     await page

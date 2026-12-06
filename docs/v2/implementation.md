@@ -1,9 +1,115 @@
 # Version 2 implementation ledger
 
-> Published **2.0.0-alpha.5**, schema **18**, immutable source
-> `3038a64d500e044802e7fa43035695f7bf6c2a35`. Eight source and exact-tag jobs,
-> signed trial and publication pass. [Evidence](../evidence/2.0.0-alpha.5/README.md).
-> Stage 6 prepares separately on `v2/alpha6`; later stages remain unaccepted.
+> Published **2.0.0-alpha.8.35**, schema 22, at `340927f`. The
+> redesign preview passed its eight exact-tag jobs and completed the
+> signed package and scan workflow. Its lockfile pins the patched
+> `cross-spawn` dependency.
+> [Release evidence](../evidence/2.0.0-alpha.8.35/README.md).
+
+> **2.0.0-alpha.8.33**, schema 22, adds the desktop redesign and
+> exact-sample monitoring. All eight source verification jobs passed at
+> `66153ac`. The comparison uses hosted guest and signed-in synthetic
+> views in both languages and themes.
+> [Frontend evidence and screenshots](../evidence/2.0.0-alpha.8.33/README.md)
+
+> Published **2.0.0-alpha.8.5**, schema 22, at `6014a27`. All eight source
+> and exact-tag jobs passed, including the enabled-profile outage check in
+> Compose and Helm. The downloaded Linux archive passed the independent
+> startup check. The exact-tag capacity gate remains open.
+> [Scope and receipts](../evidence/2.0.0-alpha.8.5/README.md).
+
+> Published **2.0.0-alpha.8.4**, schema 22, at `3472da6`. All eight source
+> and exact-tag jobs, four reviewed-guide journeys, 72 development
+> observations, eight native recovery checks, the one-hour read soak and
+> 100 transport cycles passed. The downloaded Linux archive passed a
+> separate integrity and startup check.
+> Four-CPU load and independent stable acceptance remain open.
+> [Scope and receipts](../evidence/2.0.0-alpha.8.4/README.md).
+
+> Checkpoint **2.0.0-alpha.8.3**, schema 22, fixes concurrent session renewal at
+> `9533bba`. The eight source jobs and Linux amd64 release trial passed.
+> Native 1.0.3 upgrade and rollback passed for the branch-built archive.
+> The earlier one-hour read/interface soak passed at `48266ca`. The two
+> `9533bba` load attempts hit the Persian processor deadline before measurement.
+> Independent quality, actual cancel/reconnect/restart and pilot remain open.
+> [Candidate evidence](../evidence/2.0.0-alpha.8.3/README.md).
+> [Stable release acceptance](stable-release-checklist.md).
+
+> Tagged **2.0.0-alpha.8.2**, schema22, at `01b8cfc`: all eight source jobs,
+> three development passes (72/72 structural observations), 800/800 repeated
+> race-enabled service-boundary observations and signed package/security trial
+> pass. Compact private observation metadata and fresh owning browser snapshots
+> retain facts, permissions and budgets. Exact-tag/publication have their own live
+> receipts. Stage8 human quality, load, real soak and pilot gates remain open.
+> [Current evidence](../evidence/2.0.0-alpha.8.2/README.md).
+
+> Tagged checkpoint **2.0.0-alpha.8.1**, schema22, source `2732f13`: all eight
+> source jobs, 72/72 structural development observations across three hosted
+> passes, nineteen named fault regressions and signed trial pass. Exact-tag and
+> public publication have their own live receipts. Human quality remains pending.
+> [Current evidence](../evidence/2.0.0-alpha.8.1/README.md),
+> [stage9 preparation](stage9-preparation.md). Independent stage8 exit is open.
+
+> Tagged stage8 preparation **2.0.0-alpha.8**, schema22, source `ec866ca`: actual
+> review-receipt validation and non-alpha publication floor pass all eight source
+> jobs and signed trial. Exact-tag/publication have separate live receipts.
+> [Scope and roadmap](stage8-readiness.md),
+> [attempt ledger](../evidence/2.0.0-alpha.8/README.md).
+
+> Published selected-document-guidance checkpoint **2.0.0-alpha.7.3**, schema **22**, branch `v2/runbooks-prep`; source `20daeeb` passes all eight source jobs, all eight exact-tag jobs, signed trial and public publication. Independent quality, pilot and stable acceptance remain open. [Current receipts](../evidence/2.0.0-alpha.7.3/README.md).
+> Published alpha7.2 source `4c48905` passes eight source/tag jobs and signed publication. [Exact receipts](../evidence/2.0.0-alpha.7.2/README.md). Its manual reference review does not grant processing permission. New selection, separate permission and reserved document reads follow [ADR-0023](../adr/0023-selected-document-guidance.md).
+> Published **2.0.0-alpha.5** remains immutable at
+> `3038a64d500e044802e7fa43035695f7bf6c2a35`; eight source/tag jobs and signed
+> publication pass. [Evidence](../evidence/2.0.0-alpha.5/README.md).
+> Stage-6 independent semantic quality and later stages remain unaccepted.
+
+Immutable `v2.0.0-alpha.6.2` at `662fc0e14b1b8dd2f55ba4afc104ce0f8406f617`
+passes all eight source jobs, all eight exact-tag jobs and signed public packaging.
+Release `438106331` publishes 39 digest-bearing assets on 2026-11-08.
+[Exact receipts and limits](../evidence/2.0.0-alpha.6.2/README.md).
+This accepts the selected history/report/interface preview, not whole-stage
+semantic quality, a customer pilot or stable 2.0. Later metadata/runbook
+preparation remains isolated on `v2/runbooks-prep`.
+
+Private history preview: the isolated branch adds current-owner metadata reads,
+authenticated pagination and a separate bilingual desktop page. Earlier retained
+attempts expose SQL fixture, type and formatting failures. Source
+`48b3aec446303926f6f8e0ad993a257cbf6fdd11` passes all eight hosted jobs.
+Its immutable `v2.0.0-alpha.6.3` has separate exact-tag and signed-publication
+workflow receipts; source success alone does not prove public artifact acceptance.
+[Source, tag and publication index](../evidence/2.0.0-alpha.6.3/README.md).
+Code review is 9/10 within this implemented boundary. Reviewed-corpus approval/search,
+held-out human quality and pilot acceptance are not supplied by this increment.
+[Contract and attempt trail](runbooks.md).
+
+History candidate adds two independently reserved read families, sealed-proof
+coverage, typed historical report fields, qualified workload recovery and bilingual
+witness rows. Source `2405beebf748c6d965d81500d1e60342c158a0b6` passes all eight
+[hosted jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/41810337668).
+[Behavior and bounds](incident-history.md), [attempts and receipts](../evidence/2.0.0-alpha.6.2/README.md).
+No local execution. The maintainer has no independent evaluator/pilot available;
+hosted preparation continues without substituting synthetic checks for those gates.
+Stage-6 held-out quality and later security/pilot/stable gates remain unaccepted.
+
+Fresh runtime repair source `da7574edc4b9a8734705fd3181ed96c5190545ec` passes
+all eight [verification jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/42455611513)
+and the [signed package/security trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/42455612875)
+on 2026-11-08. Repaired musl/musl-utils/zlib pins retain the PostgreSQL engine,
+strict scan policy and signed provenance. Publication remains a separate gate;
+later runbook/history preparation stays isolated from this release checkpoint.
+
+The desktop preview **2.0.0-alpha.6.1** is published at
+`ac163c34bef357042b9854d38a9ee856ae6797a7`: all eight
+[exact-tag jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/41643410361)
+and [signed publication](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/41643410453)
+pass. This immutable preview does not accept the new history integration.
+
+Desktop workspace checkpoint: `166f4d73799ab4e01f41417dc17dc95d91e84e50` passes
+all eight hosted verification jobs and the exact-source signed packaging trial.
+The short Overview, separate Monitoring/Insights, explicit Smart Assistant resource
+selection and topic-based Help have 14 passing browser cases. This is a UI preview
+checkpoint; history integration and whole-version acceptance remain open.
+[Receipts and limits](../evidence/2.0.0-alpha.6.1/README.md).
 
 **Execution boundary, 2026-11-01:** local file editing and lightweight Git only.
 All services, tests, builds, installs and scans run on Actions. Desktop is
@@ -21,7 +127,7 @@ Stage-3 source checkpoint, **2026-10-28**: **2.0.0-alpha.3** is published at imm
 
 Stage-4 development **2.0.0-alpha.4** prepares default-off loopback profile parsing, closed private conversation contracts/types, explicit protected client requests, validated detached replies and pure bounded status decoding. Earlier full clean-snapshot and scan receipts bind their own source. The explicit admission increment at 8ba404a passed all seven hosted jobs. Newer source now owns enabled startup, current source/restore fences, retained operator stops and joined shutdown, plus one bounded explicit client status connection. Earlier receipts do not certify these later bytes. Application composition has its own full source receipt. Newer source adds bounded private server status, fresh metadata authority, replay/reset, clean EOF and SQL/TCP/shared-client checks. Private status at c3d4812 passed complete source checks and all seven hosted jobs with the refreshed dependency graph. Browser ownership at 6e2f177 passed complete source and all seven hosted checks. It supplies an opaque volatile session fence and bounded private calls. Newer source mounts the owning bilingual resource view, bounded volatile turns and explicit status/retry/cancel/citation controls. Scope/session/page-exit cleanup and plain-text rendering have focused checks. The view has complete local and synthetic-protocol real browser receipts; the exact real Linux processor/application job now passes at 1e21b36. Complete source, remaining profile and artifact/whole-stage acceptance stay separate. Immutable alpha.4 now accepts the chosen local checkpoint in its recorded hosted/packaging scope; whole-version acceptance remains open. [Development evidence](../evidence/2.0.0-alpha.4/README.md).
 
-Current published checkpoint, **2026-11-01**: **2.0.0-alpha.4**, schema18, immutable source `1f65ffdb337b3ea19ebfc43eb6ab597169bf8d32`. Exact-tag verification and signed publication pass in the recorded chosen-local scope; stage 5 is in development. Canonical project: `D:\Projects\Stackplore\repository`.
+Earlier published checkpoint, **2026-11-01**: **2.0.0-alpha.4**, schema18, immutable source `1f65ffdb337b3ea19ebfc43eb6ab597169bf8d32`. Exact-tag verification and signed publication passed in the recorded chosen-local scope. The later alpha.5 publication and current stage-6 preparation are described above and below. Canonical project: `D:\Projects\Stackplore\repository`.
 
 Started: **2026-10-19**. Authorized scope: implement the complete
 [roadmap](../roadmap-v2.md) ([فارسی](../roadmap-v2.fa.md)), test each stage,
@@ -61,15 +167,14 @@ not accept the correction.
 | 2 | `2.0.0-alpha.2` | Published; recorded artifact scope accepted | Global branch/quality, current engine and capacity gates remain separate |
 | 3 | `2.0.0-alpha.3` | Published; recorded artifact scope accepted | Accepted branch/quality and current engine remain separate |
 | 4 | `2.0.0-alpha.4` | Chosen local checkpoint published | Optional remote disabled; independent public consumption and whole-version gates separate |
-| 5 | `2.0.0-alpha.5` | Candidate in separate branch | New-mode hosted source, SQL/browser, scan and exact-tag acceptance |
-| 6     | `2.0.0-alpha.6`        | Not delivered                | Incident analysis                                          |
-| 7     | `2.0.0-alpha.7`        | Not delivered                | Approved corpus and safe history                           |
-| 8     | `2.0.0-alpha.8`        | Not delivered                | Held-out quality, attack and failure gates                 |
+| 5 | `2.0.0-alpha.5` | Published; recorded scope accepted | Broader quality and customer acceptance remain separate |
+| 6 | `2.0.0-alpha.6.2` / `.6.3` | Bounded previews published | Independent semantic quality remains unaccepted |
+| 7 | `2.0.0-alpha.7.1` / `.7.2` / `.7.3` | Metadata export, provenance and selected guidance published | Selected guidance passes its own complete source, exact-tag and signed publication gates; independent semantic quality and stable acceptance remain open |
+| 8 | `2.0.0-alpha.8` | Corpus review/publication floor tagged; source and signed trial pass | Own exact-tag/publication receipts; held-out quality, independent review, attack/failure results and measured limits remain open |
 | 9     | `2.0.0-beta.1`         | Not delivered                | Actual pilot, upgrade and deployment                       |
 | 10    | `2.0.0-rc.N` → `2.0.0` | Not delivered                | Independent candidate and stable acceptance                |
 
-Parallel code preparation does not bypass a predecessor's exit gate. No helper
-capability is enabled or claimed shipped by this ledger. Stage 0 now has a
+Parallel code preparation does not bypass a predecessor's exit gate. The optional helper remains disabled by default; the recorded previews do not imply whole-stage quality acceptance. Stage 0 now has a
 versioned `alpha.0` checkpoint because the maintainer requested a version at
 every stage; this supersedes the proposal's unversioned planning checkpoint.
 Existing tags remain immutable. New tags wait for their own passing gates.
@@ -464,6 +569,110 @@ their decoder must track lossless common-scope encoding and request-local handle
 while retaining original canonical citation and committed reservation checks.
 The candidate remains 8/10 pending that correction and fresh complete gates.
 
+## Stage-6 internal preparation
+
+The separate `v2/alpha6` branch prepares scalar incident observations from
+existing bounded bundles and an explicit [incident workflow design](incident-workflows.md).
+Projection preserves actual occurrence/sample time separately from observation
+time, exact references and quality, with detached scalar copies and protected
+ordinary serialization. It introduces no new public contract, model dispatch,
+provider/repository read, automatic recommendation action or persistent text.
+Focused tests run on Actions. This initial slice remains 8/10 until hosted
+checks and the rest of the design land; it does not close stage 6. Alert and
+replica history, report correlation/contract/desktop integration, comprehensive
+incident fixtures and independently reviewed held-out quality remain required.
+Stage-5 exact-source acceptance and immutable publication stay independent.
+
+The next internal slice introduces pure bounded correlation with at most 64
+typed observations. It keeps actual chronology, detects counter resets and
+conflicting samples, requires matching positive limits for pressure, and ranks
+only qualified possibilities with retained later contrary references. Stale,
+partial, old or insufficient data cannot become a complete diagnosis. Warning
+events alone cannot establish OOM or connectivity failure. Alert/replica history
+remain explicitly unread; no public report or stage-6 quality acceptance exists.
+New focused tests and all source gates must pass on Actions before integration.
+
+At `75ad179`, run `41303099170`, focused correlation and policy tests pass;
+the full source gate stops at Go formatting. The next source applies only the
+inspected Actions formatting patch and attaches report construction to the owning
+volatile service lifecycle. It clones snapshots, erases reports on invalidation,
+and uses the existing pre/post-publication proof fences. Ordinary explanations
+do not acquire reports. The report is still internal; public transport and
+desktop integration remain pending. New lifecycle tests require fresh hosted
+checks; an earlier partial source run cannot accept this slice.
+
+The next core boundary uses a native-handle-free scope binding and independently
+validates a report against its exact freshly authorized reference set. It
+recomputes deterministic ranking/support/contrary/gaps/next-read codes, rejects
+reordered or incomplete timelines and preserves the evidence window's exclusive
+end. Native provider identity is not required to validate the report transport.
+These are internal source changes pending fresh hosted checks; no report route
+or desktop workflow is shipped by them.
+
+The report transport candidate adds an explicit owning read, closed typed scalar
+timeline, qualified hypotheses, contrary references and fixed inert next-read
+codes. It independently validates exact references and recomputes claims; report
+plus answer share one canonical 64-KiB budget. Metadata-only states cannot expose
+report content. New route tests cover current owner/session, early rejection,
+revocation, private logging, detached arrays, forged claims and shared output
+overflow. OpenAPI policy tests bind fields, enums, qualifiers and caps. Generated
+client types, formatting, desktop integration and complete hosted gates remain
+pending; this source is not stage-6 acceptance.
+
+At `d2729ab`, hosted focused report/route/domain/lifecycle tests pass. The code
+gate stops at formatting; the inspected Actions patch supplies canonical Go,
+OpenAPI/policy formatting and 187 generated client-type lines. The next source
+adds strict detached report parsing, typed explicit client reads and an owning
+session wrapper. Tests reject forged scope/time/family, pressure without a
+matching positive limit, unknown causal claims, unqualified/ranked output,
+unknown references, prototype getters/coercion hooks and content in lost-memory
+states. Fresh full checks and desktop integration remain pending.
+
+The next desktop slice adds a user-triggered report view with both languages,
+typed chronology, qualified hypotheses, supporting/contrary citations, honest
+missing families and inert next reads. A separate bounded report request is
+aborted on close, owner loss, scope change and expiry. It must match the retained
+run/citation metadata and the shared answer/report byte cap. Unit tests cover
+explicit reads, late noncooperating replies, owner loss, closing, lost memory,
+cross-reference drift and combined budget overflow. The real hosted journey now
+requires current report HTTP 200, 1–64 rendered rows, fresh citation navigation
+and owned clearing for all four investigation role/language combinations.
+The hosted metadata guard rejects missing/false/coerced flags and out-of-bound
+counts. Complete source/type/lint/real-browser validation remains pending;
+stage-6 features, held-out quality and publication are not accepted by this slice.
+
+Source `e07501f` passes focused Go report/lifecycle/route tests and stops the
+source gate at frontend/tool formatting. The next revision applies the inspected
+Actions patch and checks client/web types plus focused report/ownership/view
+tests before the complete gate. Those early checks make typed failures visible
+even when formatting also needs correction. They supplement the full gate;
+they do not replace any real profile, race, provider or deployment job.
+
+At `846f0ae`, focused types/parser/ownership/bilingual view checks pass. The
+real job passes English reports for both roles and ordinary Persian admin,
+then fails exact Persian investigation identity before reading that report.
+[Failed receipt and boundary](../evidence/2.0.0-alpha.6/README.md) remain explicit.
+A clearer synthetic structured-path question and metadata-only diagnostics need
+fresh source proof; no expected identifier is placed in the question and no
+assertion, deadline, usage or model/profile pin is relaxed. Review remains 8/10.
+
+At `d1e080b`, run `41312175218`, all eight jobs pass, including full source,
+race/browser/install/provider and actual bilingual report/processor proof.
+The bounded typed report/authority/lifecycle source review is **9/10**; signed
+packaging is independently pending. [Exact source evidence](../evidence/2.0.0-alpha.6/README.md).
+The remaining stage-6 history, taxonomy, quality and publication gates stay open.
+
+The next slice prepares a narrow selected-resource alert transition query and
+PostgreSQL adapter. Query bounds are one source/provider/resource, a half-open
+window of at most 24 hours, and at most eight returned records. SQL applies
+scope/window predicates, ordinal tie ordering and LIMIT+1 inside one bounded
+read-only snapshot. Only historical transition state/time is returned; current
+severity/rule kind, actors and prose cannot masquerade as historical facts.
+Current policy loss returns no data. Domain and real PostgreSQL tests cover
+caps, chronology, adjacent resource exclusion, policy/cancel/closed-store cases.
+This port is not yet registered in the assistant plan or public report. Schema
+remains 18; separate reservation/proof/read-plan integration still needs work.
+
 ## Stage-5 acceptance followup — 2026-11-01
 
 The correction passes eight source jobs `41301657316` and signed trial
@@ -475,3 +684,134 @@ package/publication `41302764975`; the public prerelease has 39 assets.
 Stage 5 is accepted in this chosen-local scope. Stage-6–10 features, held-out
 quality, pilot and independent public artifact gates remain open. Earlier
 candidate failures and 8/10 reviews remain historical.
+
+At `a2169ca`, hosted focused history and PostgreSQL tests pass, but full verification fails on Go formatting and a Persian browser answer with an extra section. The next source applies the hosted formatting patch and clarifies the synthetic request without weakening the exact-identity assertion. The signed package trial for prior report-core source `d1e080b` passed as run `41313911509`; fresh acceptance for later changes remains required.
+
+The history boundary also rejects an additional-record indication on a short
+page. A valid indication requires both a full page and partial coverage. This
+candidate needs fresh hosted validation and does not register a new read tool.
+
+At `1e9720f`, hosted run `41404501002` passes all eight jobs, including actual bilingual report journeys and the bounded alert-history PostgreSQL tests. The history port still needs independent authority, reservation, report integration and complete stage-6 acceptance. This receipt does not accept later changes.
+
+The next candidate adds a bounded workload-history port with exact current
+resource matching, half-open time filtering, independent sample timestamps,
+limited-page metadata and policy fencing in one read-only PostgreSQL snapshot.
+Domain and actual database tests need fresh hosted execution. This is not yet a
+registered tool, authority proof, report integration or stage-6 acceptance.
+The database fixture also creates a later recovery sample, checks that a full
+limited page truthfully reports more data and retains the earlier replica count,
+then reads both actual samples. Fresh hosted proof is required.
+
+A followup fixes source quality propagation for both history adapters: a stale
+selected resource or current replica state cannot be published as fresh, and
+partial selected-resource coverage stays partial for alert history. The scoped
+PostgreSQL regressions require fresh hosted proof; report integration remains open.
+
+The next candidate adds pure, bounded projection of alert transitions and
+replica samples into scoped evidence items. Transition occurrence remains
+distinct from the fenced read time; samples retain their actual timestamps and
+unavailable sample counts are omitted. Scope, chronology and record caps are
+checked before projection; source identifiers and alert actor or reason text
+are not sent as history facts. These functions grant no authority and are not
+registered as reads. Separate reservation, live authorization, report and
+client integration remain necessary; hosted proof for this candidate is pending.
+
+The next pure report candidate accepts transition and workload observations
+only when its caller explicitly supplies readable-family coverage. It retains
+an honest empty-read distinction, exact reference validation, actual times and
+missing-data flags. A fresh complete replica shortfall may support a qualified
+possibility; a later recovery is contrary evidence, and equal-time conflicts
+produce a gap. Demo origin is independently checked. This pure contract grants
+no read authority and is not wired to a public report or user interface. The
+caller must derive coverage from separately reserved, freshly checked proofs;
+contract, client and route updates and hosted validation remain necessary.
+
+The next transport regression checks that an internally valid report carrying
+history coverage cannot make the existing public route claim unread families
+were read. Publication still needs separate reserved and freshly authorized
+history proofs. This test awaits hosted verification; public integration and
+stage-6 acceptance remain open.
+
+The pure report boundary now independently limits each history family to eight
+observations, even when the total remains below the global report cap. Exact-cap
+and over-cap cases need hosted verification. This does not register a read or
+complete public history integration.
+
+## Development schema 19 — pending hosted acceptance
+
+The next candidate adds forward-only migration 19, widening only the closed SQL
+step-kind constraint for `alert_history` and `workload_history`. Migration 18 is
+unchanged. Normal startup of this development source automatically applies 19,
+including when the helper is disabled. Older schema-18 binaries reject this
+ledger; rollback requires the verified pre-upgrade backup and matching older
+storage build. No workstation database was started or migrated.
+
+The public alpha.5 release remains schema 18. This preparation does not register
+new read tools, grant authority or expose history through the public report.
+Hosted real-PostgreSQL checks must prove upgrade from 18, unchanged protected
+rows and prior migration history, restart, old-manifest rejection, and the new
+closed constraint. Public history integration and stable 2.0 remain open.
+
+The next schema-19 candidate adds closed runtime step kinds for alert and
+workload history and a real PostgreSQL reservation/settlement regression. Each
+kind must consume one durable tool call and retain its separate completed step;
+no inference call is consumed. This does not add either kind to the evidence
+reader or fixed plan, so public history access remains unavailable. Fresh
+hosted validation is required before claiming acceptance.
+
+The next candidate registers local-only alert/workload history families in the
+bounded evidence reader, with a separately configured narrow repository port.
+Current live inventory and actor/source/resource fences run before and after
+reads; returned typed history is independently validated before projection.
+Remote, multi-resource, consented-log and over-cap history requests are denied;
+missing ports produce explicit unsupported coverage. The fixed user plan and
+application composition are not yet extended, so public history integration
+remains incomplete. Fresh hosted tests are required.
+
+The next composition slice passes the narrow database history port into each
+approved source, without widening the fixed user plan. Positive evidence tests
+collect one actual typed fixture per history family, retain selected-resource
+and occurrence/sample time, reauthorize the sealed proof, resolve its citation
+only after completion, and deny both proof and citation after revocation.
+The citation locator accepts the two closed history kinds only through the
+existing owning proof and current authority fences. Public route/client/UI
+integration and full stage-6 acceptance remain pending; fresh hosted proof is
+required for these source changes.
+
+The next internal inference contract accepts only the two closed history
+outcome names in addition to existing families, at most eight total outcomes.
+Each history read keeps its eight-record cap and participates in the same
+aggregate record and byte accounting. This does not change the fixed public
+plan, HTTP/client contract or default user flow. Focused hosted tests must prove
+exact family bounds, unknown-kind denial and aggregate accounting before use.
+
+The next desktop candidate adds per-browser overview panel visibility, order,
+full-width layout and reset. Only five fixed panel IDs and boolean layout flags
+are retained; source identities and observation values are absent. Saved layouts
+are bounded and validated, and storage failures keep current-session edits with
+an explicit notice. Later candidate 54781b9 isolates the browser layout by signed-in
+user identifier, with a separate guest key and no persistence without an owner.
+These are browser-local preferences; cross-device dashboards remain unimplemented.
+Hosted run 41615128733 passed all 43 focused interface tests, including layout
+and chart tests, but failed its full gate on formatting. The hosted formatting
+patch has been applied; a fresh full receipt is required.
+
+The next interface correction resets the selected theme when another tab clears
+browser storage. Added regressions cover that reset, notification dismissal
+followed immediately by replacement, and three real-browser command-palette
+Escape/reopen cycles with keyboard focus and cleared queries. All execution is
+hosted. Login, user administration, light/dark/system themes and local display
+preferences already exist; this slice improves them rather than adding duplicate
+screens. Stage-6 history integration and stable 2.0 acceptance remain open.
+
+Hosted run 41619249559 passed all eight source jobs at 496e9fb; signed trial
+41619462251 passed packaging and strict scans at the same revision. This accepts
+only that source/packaging scope, not the unfinished roadmap. The next password
+dialog correction at 6b54000 encountered an HTTP/2 INTERNAL_ERROR downloading the
+locked k8s.io/api module from the official Go proxy in run 41622203263, before
+code tests started. Verification and packaging now retry that exact checksum-
+checked module download at most three times, with 5 and 10 second waits. Final
+failure still fails the job; no dependency versions, checksums or tests change.
+
+
+Selected metadata export preparation: [behavior, privacy and hosted checks](history-export.md). The [alpha7 evidence index](../evidence/2.0.0-alpha.7/README.md) retains source success and the exact-tag processor timeout; neither is silently reused as stable acceptance.

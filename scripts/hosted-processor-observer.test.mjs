@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assertHostedObserverEnvironment,
+  hostedObservationLimit,
   startHostedProcessorObserver,
+  summarizeAnswerShape,
 } from './hosted-processor-observer.mjs';
 
 test('metadata observer refuses workstation, untrusted runner and noncanonical source before I/O', async () => {
@@ -22,4 +24,61 @@ test('metadata observer refuses workstation, untrusted runner and noncanonical s
       /observer_runner_required/u,
     );
   }
+});
+
+test('observer budgets the three real dispatches per lifecycle cycle', () => {
+  const lifecycle = {
+    GITHUB_WORKFLOW: 'stage9-lifecycle',
+    SP_STAGE9_REAL_LIFECYCLE: 'true',
+  };
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '0' }), 9);
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '10' }), 30);
+  assert.equal(hostedObservationLimit({ ...lifecycle, SP_STAGE9_REAL_LIFECYCLE_SHARD: '11' }), 8);
+  assert.equal(
+    hostedObservationLimit({
+      ...lifecycle,
+      GITHUB_WORKFLOW: 'verify',
+      SP_STAGE9_REAL_LIFECYCLE_SHARD: '1',
+    }),
+    8,
+  );
+});
+
+test('answer diagnostic retains only known kinds and counts', () => {
+  assert.deepEqual(
+    summarizeAnswerShape([
+      { kind: 'facts', citations: ['e1', 'g1', 'e1', 'private-id'], text: 'private-text' },
+      { kind: 'private-kind', citations: null },
+    ]),
+    [
+      { kind: 'facts', observation: 2, guidance: 1, other: 1, duplicates: 1, citation_array: true },
+      {
+        kind: 'invalid',
+        observation: 0,
+        guidance: 0,
+        other: 0,
+        duplicates: 0,
+        citation_array: false,
+      },
+    ],
+  );
+  assert.deepEqual(summarizeAnswerShape(Array(13).fill(null)), []);
+});
+
+test('private completion signal is limited to the Stage 9 hosted workload', async () => {
+  const environment = {
+    GITHUB_ACTIONS: 'true',
+    RUNNER_ENVIRONMENT: 'github-hosted',
+    GITHUB_SHA: 'a'.repeat(40),
+    GITHUB_WORKFLOW: 'stage9-workload',
+    SP_STAGE9_WORKLOAD: 'true',
+  };
+  await assert.rejects(
+    startHostedProcessorObserver({ ...environment, SP_STAGE9_WORKLOAD: undefined }, '/absolute'),
+    /observer_signal_scope/u,
+  );
+  await assert.rejects(
+    startHostedProcessorObserver(environment, 'relative'),
+    /observer_signal_scope/u,
+  );
 });

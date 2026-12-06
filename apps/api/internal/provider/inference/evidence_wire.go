@@ -3,17 +3,19 @@ package inference
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 
 	port "github.com/Ilia-Shakeri/stackplore/apps/api/internal/inference"
 )
 
 type countedEvidence struct {
-	ID   string          `json:"id"`
-	Text json.RawMessage `json:"text"`
+	ID    string          `json:"id"`
+	Text  json.RawMessage `json:"text"`
+	Usage string          `json:"usage,omitempty"`
 }
 
-// Factor only complete matching envelopes. Every value is retained, including
-// each item's quality, record, original citation ID and pagination metadata.
+// Factor only complete matching envelopes. Observation citation metadata uses
+// its already-bound private handle; facts, quality and pagination stay intact.
 // This is inert data formatting; it grants no authority or new read capability.
 func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence, json.RawMessage, error) {
 	if len(items) != len(aliases) {
@@ -28,9 +30,38 @@ func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence,
 			group = false
 			break
 		}
+		if !item.Guidance && !compactRecordCitation(document, item.ID, aliases[index]) {
+			group = false
+			break
+		}
 		documents[index] = document
 		if index == 0 {
 			scope = candidate
+		}
+	}
+	if group {
+		var header map[string]json.RawMessage
+		if json.Unmarshal(scope, &header) != nil {
+			return nil, nil, port.ErrInvalid
+		}
+		// Share only byte-identical metadata. Every differing value stays per item.
+		for _, key := range []string{"quality", "more_available", "item_index", "item_count"} {
+			common := documents[0][key]
+			matching := len(common) > 0
+			for _, document := range documents {
+				matching = matching && bytes.Equal(common, document[key])
+			}
+			if matching {
+				header[key] = common
+				for _, document := range documents {
+					delete(document, key)
+				}
+			}
+		}
+		var err error
+		scope, err = json.Marshal(header)
+		if err != nil {
+			return nil, nil, port.ErrInvalid
 		}
 	}
 	result := make([]countedEvidence, len(items))
@@ -49,11 +80,43 @@ func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence,
 			return nil, nil, port.ErrInvalid
 		}
 		result[index] = countedEvidence{ID: aliases[index], Text: contents}
+		if item.Guidance {
+			result[index].Usage = "reviewed_guidance"
+		}
 	}
 	if !group {
 		scope = nil
 	}
 	return result, scope, nil
+}
+
+// Change only the literal owning metadata field, never strings inside facts.
+// Unfamiliar or ambiguous records retain the entire original opaque envelope.
+func compactRecordCitation(document map[string]json.RawMessage, canonical, alias string) bool {
+	var records []map[string]json.RawMessage
+	if json.Unmarshal(document["records"], &records) != nil || len(records) != 1 || records[0] == nil || alias == "" {
+		return false
+	}
+	for key := range records[0] {
+		if key != "citation_id" && strings.EqualFold(key, "citation_id") {
+			return false
+		}
+	}
+	var id string
+	if json.Unmarshal(records[0]["citation_id"], &id) != nil || id != canonical {
+		return false
+	}
+	encoded, err := json.Marshal(alias)
+	if err != nil {
+		return false
+	}
+	records[0]["citation_id"] = encoded
+	contents, err := json.Marshal(records)
+	if err != nil {
+		return false
+	}
+	document["records"] = contents
+	return true
 }
 
 func splitEnvelope(item port.Evidence) (map[string]json.RawMessage, json.RawMessage, bool) {

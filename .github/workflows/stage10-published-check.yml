@@ -1,0 +1,115 @@
+name: stage10-published-check
+
+on:
+  push:
+    branches: ['v2/**']
+    paths:
+      - '.github/workflows/stage10-published-check.yml'
+      - 'scripts/stage10-published-check.mjs'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Exact published version tag
+        required: true
+        type: string
+      expected_commit:
+        description: Independently reviewed full commit for the tag
+        required: true
+        type: string
+      native_smoke:
+        description: Run the verified Linux archive and PostgreSQL image on the hosted runner
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  linux-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.18.0
+      - name: Verify checksum and signed provenance of the published Linux archive
+        id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE10_RELEASE_TAG: ${{ github.event_name == 'push' && 'v2.0.0-alpha.8.2' || inputs.release_tag }}
+          STAGE10_EXPECTED_COMMIT: ${{ github.event_name == 'push' && '01b8cfc70ff4b181866c2c391ae8fa931834d452' || inputs.expected_commit }}
+          STAGE10_NATIVE: ${{ github.event_name == 'push' || inputs.native_smoke }}
+        run: node scripts/stage10-published-check.mjs
+      - name: Retain sanitized published archive receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage10-published-linux-amd64-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stage10-published-linux-amd64.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check out the verified release source
+        id: published_source
+        if: github.event_name == 'push' || inputs.native_smoke
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Ilia-Shakeri/Stackplore
+          ref: ${{ steps.published.outputs.expected_commit }}
+          path: stage10-published-source
+          persist-credentials: false
+      - name: Load the signed PostgreSQL image from the selected release
+        id: database_load
+        if: github.event_name == 'push' || inputs.native_smoke
+        working-directory: stage10-published-source
+        env:
+          STAGE10_EXPECTED_COMMIT: ${{ steps.published.outputs.expected_commit }}
+          STAGE10_DATABASE_FILE: ${{ steps.published.outputs.database_file }}
+          STAGE10_DATABASE_IMAGE: ${{ steps.published.outputs.database_image }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$STAGE10_EXPECTED_COMMIT"
+          docker image load --quiet --input "$RUNNER_TEMP/stackplore-release/$STAGE10_DATABASE_FILE"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$STAGE10_DATABASE_IMAGE")" = linux/amd64
+      - name: Start the release's owned PostgreSQL fixture
+        id: database_start
+        if: github.event_name == 'push' || inputs.native_smoke
+        working-directory: stage10-published-source
+        env:
+          STACKPLORE_TEST_POSTGRES_IMAGE: ${{ steps.published.outputs.database_image }}
+        run: bash scripts/start-test-postgres.sh start release
+      - name: Run the downloaded binary with its exact release smoke script
+        id: native_smoke
+        if: github.event_name == 'push' || inputs.native_smoke
+        working-directory: stage10-published-source
+        env:
+          STAGE10_EXPECTED_COMMIT: ${{ steps.published.outputs.expected_commit }}
+        run: GITHUB_SHA="$STAGE10_EXPECTED_COMMIT" node scripts/release-smoke.mjs
+      - name: Stop the owned PostgreSQL fixture and confirm removal
+        id: database_stop
+        if: always() && (steps.database_start.outcome == 'success' || steps.database_start.outcome == 'failure' || steps.database_start.outcome == 'cancelled')
+        working-directory: stage10-published-source
+        run: |
+          bash scripts/start-test-postgres.sh stop release
+          remaining="$(docker container ls --all --quiet --filter "label=stackplore.test-owner=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-release")"
+          test -z "$remaining"
+      - name: Record the native smoke attempt and its stage outcomes
+        if: always() && (github.event_name == 'push' || inputs.native_smoke)
+        env:
+          ARCHIVE_OUTCOME: ${{ steps.published.outcome }}
+          CHECKOUT_OUTCOME: ${{ steps.published_source.outcome }}
+          LOAD_OUTCOME: ${{ steps.database_load.outcome }}
+          START_OUTCOME: ${{ steps.database_start.outcome }}
+          SMOKE_OUTCOME: ${{ steps.native_smoke.outcome }}
+          STOP_OUTCOME: ${{ steps.database_stop.outcome }}
+        run: node scripts/stage10-published-check.mjs native-receipt
+      - name: Retain sanitized native smoke attempt receipt
+        if: always() && (github.event_name == 'push' || inputs.native_smoke)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage10-published-native-smoke-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stage10-published-native-smoke.json
+          if-no-files-found: error
+          retention-days: 30

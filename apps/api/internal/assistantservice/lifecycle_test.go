@@ -175,6 +175,39 @@ func TestHeartbeatRenewsThenStopsOnLostAuthorityOrLease(t *testing.T) {
 	}
 }
 
+func TestFusedHeartbeatDenialCancelsWithoutFallback(t *testing.T) {
+	t.Parallel()
+	calls := 0
+	input := inputFixture(t, 1)
+	service, repository, _, _ := fixtureService(t, func(options *Options, _ *modelFixture) {
+		options.RenewAuthorizedLease = func(_ context.Context, actor assistant.Actor, run assistant.Run, scope contextbuilder.Scope, lease assistant.Lease, duration time.Duration) (assistant.Run, error) {
+			calls++
+			if actor != input.Admission.Actor || string(scope.RunID) != run.ID || scope.Source != input.Scope.Source || lease.RunID != run.ID || lease.Fence != run.Fence || duration != assistant.MaximumLeaseDuration {
+				t.Fatal("fused heartbeat lost bound authority or lease")
+			}
+			return assistant.Run{}, assistant.ErrDenied
+		}
+	})
+	fallback := &renewalRepository{fakeRepository: repository, renewed: make(chan struct{})}
+	service.repository = fallback
+	if _, err := service.Submit(context.Background(), input); err != nil {
+		t.Fatal(err)
+	}
+	run, found, err := repository.ClaimAssistant(context.Background(), assistant.Claim{Worker: "worker", ProcessID: service.processID, At: service.time(), Lease: assistant.MaximumLeaseDuration})
+	if err != nil || !found {
+		t.Fatal("fixture failed to claim admitted run")
+	}
+	work, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	service.mu.Lock()
+	entry := service.entries[run.ID]
+	entry.run, entry.active, entry.cancel = run, true, cancel
+	service.mu.Unlock()
+	if service.renewOnce(work, entry) || calls != 1 || fallback.calls.Load() != 0 || work.Err() == nil {
+		t.Fatal("fused denial did not cancel active work or used fallback")
+	}
+}
+
 func TestMemoryExpiryCancelsActiveWorkAndCannotBeReadBack(t *testing.T) {
 	t.Parallel()
 	started := make(chan struct{})

@@ -57,13 +57,16 @@ jobs:
       - name: Verify native processor launcher without starting a process or network
         shell: pwsh
         run: pwsh -NoProfile -File scripts/local-processor.test.ps1
+      - name: Verify versioned browser evidence policy with synthetic archives
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-browser-evidence.test.ps1
 
   code:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.5
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -80,11 +83,52 @@ jobs:
       - name: Install locked packages
         run: |
           corepack pnpm install --frozen-lockfile
-          go -C apps/api mod download
+          for attempt in 1 2 3; do
+            if go -C apps/api mod download; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
+      - name: Verify existing-tag publication safety before the full gate
+        run: node --test scripts/release.test.mjs
+      - name: Verify stage8 corpus and publication boundaries
+        run: node --test scripts/check-v2-corpus.test.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs
+      - name: Check new stage8 source formatting before heavy tests
+        run: corepack pnpm exec prettier --check scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs .github/workflows/stage8-quality.yml .github/workflows/stage9-lifecycle.yml
+      - name: Verify stage8 script boundaries before heavy tests
+        run: corepack pnpm exec eslint scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs
+      - name: Check installed processor verification source
+        run: |
+          corepack pnpm exec prettier --check scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml
+          corepack pnpm exec eslint scripts/check-installed-processor-unavailable.mjs
       - name: Build patched database and start owned PostgreSQL fixture
         run: bash scripts/start-test-postgres.sh start code
+      - name: Verify out-of-order authenticated activity updates on PostgreSQL
+        run: go -C apps/api test ./internal/postgres -run '^TestAuthRepositoryActivityTouchKeepsNewerConcurrentSession$' -count=1 -v
       - name: Verify bounded investigation contracts on hosted runner
-        run: go -C apps/api test ./internal/assistantplan ./internal/assistantservice ./internal/assistantevidence ./internal/assistantconversation ./internal/httpapi ./internal/inference ./internal/provider/inference
+        run: go -C apps/api test ./internal/domain ./internal/runbook ./internal/runbookservice ./internal/assistanthistory ./internal/incidentreport ./internal/contextbuilder ./internal/assistantplan ./internal/assistantservice ./internal/assistantevidence ./internal/assistantconversation ./internal/httpapi ./internal/inference ./internal/provider/inference
+      - name: Verify caught-up status and revocation on owned PostgreSQL
+        run: go -C apps/api test ./internal/postgres -run '^TestAssistantConversationHTTPAdmissionRetainsOneSQLReservation$' -count=1 -v
+      - name: Verify stage8 faults and real database plans
+        run: node scripts/check-stage8-hardening.mjs
+      - name: Retain stage8 fault metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage8-hardening
+          path: |
+            .tmp/stage8-hardening.json
+            apps/api/internal/inference/testdata/fuzz/FuzzStage8ClosedAnswerBoundary/*
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verify selected incident history on owned PostgreSQL
+        run: go -C apps/api test ./internal/postgres -run '^(TestIncident(Alert|Workload)History|TestIncidentHistoryMigration|TestReleaseUpgradeFromShippedPrefixes|TestAssistantMetadataHistory|TestRunbook)'
+      - name: Verify incident report transport and ownership on hosted runner
+        run: |
+          corepack pnpm --filter @stackplore/api-client typecheck
+          corepack pnpm --filter @stackplore/web typecheck
+          corepack pnpm --filter @stackplore/api-client exec vitest run src/assistant-report-response.test.ts src/assistant-history-response.test.ts src/assistant-history.test.ts src/runbook-client.test.ts src/assistant-guidance.test.ts
+          corepack pnpm --filter @stackplore/web exec vitest run src/app/App.test.tsx src/features/product/overview-refresh.test.tsx src/routes/HelpPage.test.tsx src/features/assistant/AssistantWorkspacePage.test.tsx src/features/assistant/AssistantHistoryPage.test.tsx src/features/assistant/history-export.test.ts src/features/assistant/RunbooksPage.test.tsx src/app/shell/CommandPalette.test.tsx src/test/ui-primitives.test.tsx src/test/branding-theme.test.ts src/test/ui-state.test.tsx src/i18n/locale-provider.test.tsx src/features/users/user-admin-flow.test.tsx src/features/auth/auth-flow.test.tsx src/features/product/DashboardLayout.test.tsx src/features/product/MetricTrend.test.tsx src/features/assistant/conversation-report.test.ts src/features/assistant/AssistantResourcePanel.test.tsx src/features/assistant/ReviewedDocumentPicker.test.tsx
       - name: Run full gate
         run: corepack pnpm verify
       - name: Prepare formatting correction after a failed gate
@@ -92,9 +136,16 @@ jobs:
         run: |
           mkdir -p .tmp
           corepack pnpm --filter @stackplore/api-client derive
-          corepack pnpm exec prettier --write scripts/hosted-processor-observer.mjs scripts/hosted-processor-observer.test.mjs scripts/assistant-contract-policy.mjs packages/api-client/src/assistant-*.ts packages/api-client/src/contract.ts apps/web/src/features/assistant apps/web/tests/browser/normal-auth.spec.ts scripts/release.mjs scripts/release.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs apps/web/tests/browser/assistant-live-journey.ts scripts/hosted-assistant-profile.mjs scripts/hosted-assistant-profile.test.mjs scripts/browser-gate.mjs
+          corepack pnpm exec prettier --write scripts/stage9-*.mjs apps/web/tests/browser/hosted-workload.ts .github/workflows/stage9-workload.yml scripts/seed-evaluation.mjs scripts/seed-evaluation.test.mjs scripts/combine-seed-evaluations.mjs scripts/combine-seed-evaluations.test.mjs scripts/check-stage8-hardening.mjs scripts/check-stage8-hardening.test.mjs scripts/check-stage9-lifecycle.mjs scripts/check-stage9-lifecycle.test.mjs scripts/stage9-workload.test.mjs .github/workflows/stage8-quality.yml .github/workflows/stage9-lifecycle.yml docs/v2/stage9-preparation.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md scripts/check-v2-corpus.mjs scripts/check-v2-corpus.test.mjs scripts/corpus-test-fixture.mjs docs/v2/stage8-readiness.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/v2/evaluation.md docs/v2/threat-model.md docs/operations/release.md docs/operations/release.fa.md scripts/runtime-image-policy.mjs scripts/runtime-images.test.mjs apps/web/src/app/router.tsx apps/web/src/app/App.test.tsx apps/web/src/app/shell/navigation.ts apps/web/src/routes/RoutePages.tsx apps/web/src/routes/HelpPage.tsx apps/web/src/routes/HelpPage.test.tsx apps/web/src/i18n/catalog.ts apps/web/src/features/product/WorkspaceNavigation.tsx apps/web/src/features/product/workspace.messages.en.json apps/web/src/features/product/workspace.messages.fa.json apps/web/src/features/product/product-view-search.ts apps/web/src/features/product/overview-refresh.test.tsx apps/web/src/features/product/product-source.test.tsx apps/web/src/features/auth/PasswordChangeDialog.tsx apps/web/src/features/auth/UserMenu.tsx apps/web/src/features/auth/auth-flow.test.tsx apps/web/src/features/users/UserActionDialog.tsx apps/web/src/features/users/user-admin-flow.test.tsx apps/web/src/i18n/locale-provider.tsx apps/web/src/i18n/locale-provider.test.tsx packages/ui/src/theme/theme-provider.tsx apps/web/src/test/ui-state.test.tsx apps/web/tests/browser/release.spec.ts packages/ui/src/components/dialog.tsx packages/ui/src/styles/overlays.css packages/ui/src/styles/tokens.css apps/web/src/app/shell/CommandPalette.tsx apps/web/src/app/shell/CommandPalette.test.tsx packages/ui/src/styles/controls.css apps/web/src/features/product/DashboardLayout.tsx apps/web/src/features/product/DashboardLayout.test.tsx apps/web/src/features/product/ProductPages.tsx apps/web/src/features/product/trend.messages.en.json apps/web/src/features/product/trend.messages.fa.json apps/web/src/features/product/MetricTrend.tsx apps/web/src/features/product/MetricTrendPlot.tsx apps/web/src/features/product/MetricTrend.test.tsx apps/web/src/styles/app.css packages/ui/src/styles/themes.css docs/v2/implementation.md docs/v2/runbooks.md docs/v2/runbook-approval.md docs/adr/0023-selected-document-guidance.md docs/adr/0024-compact-observation-reference-metadata.md docs/adr/0019-request-local-citation-handles.md docs/adr/README.md docs/evidence/2.0.0-alpha.7.1/README.md docs/evidence/2.0.0-alpha.7.2/README.md docs/evidence/2.0.0-alpha.8.3/README.md docs/evidence/2.0.0-alpha.8.1/README.md docs/implementation-plan.md docs/README.md CHANGELOG.md SPEC.md contracts/openapi.yaml contracts/fixtures/assistant-ready.json scripts/runbook-contract-policy.mjs scripts/hosted-processor-observer.mjs scripts/hosted-processor-observer.test.mjs scripts/check-openapi-policy.mjs apps/web/src/features/auth/auth-api.ts scripts/assistant-contract-policy.mjs scripts/runbook-contract-policy.mjs packages/api-client/src/runbook-client.ts packages/api-client/src/runbook-reference.ts packages/api-client/src/runbook-client.test.ts packages/api-client/src/assistant-*.ts packages/api-client/src/contract.ts packages/api-client/src/index.ts apps/web/src/features/assistant apps/web/tests/browser/runbook-journey.ts apps/web/tests/browser/normal-auth.spec.ts scripts/release.mjs scripts/release.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs apps/web/tests/browser/assistant-journey.ts apps/web/tests/browser/assistant-live-journey.ts apps/web/tests/browser/assistant-live-state.ts apps/web/tests/browser/assistant-guidance-journey.ts scripts/hosted-assistant-profile.mjs scripts/hosted-assistant-profile.test.mjs scripts/browser-gate.mjs
+          corepack pnpm exec prettier --write apps/web/src/app/shell apps/web/src/app/App.tsx apps/web/src/app/App.test.tsx apps/web/src/features/auth apps/web/src/features/product apps/web/src/features/assistant/assistant.css apps/web/src/features/settings/settings.css apps/web/src/styles packages/ui/src/icons.ts packages/ui/src/styles apps/web/tests/browser/frontend-design-proof.ts apps/web/tests/browser/normal-auth.spec.ts apps/web/tests/browser/release.spec.ts
           node scripts/gofmt.mjs --write
-          git diff --binary -- apps/api/internal/postgres/assistant_wire_integration_test.go scripts/hosted-processor-observer.mjs scripts/hosted-processor-observer.test.mjs scripts/assistant-contract-policy.mjs packages/api-client/src apps/web/src/features/assistant apps/web/tests/browser/normal-auth.spec.ts apps/api/internal/assistantconversation apps/api/internal/httpapi/assistant_contract.go apps/api/internal/httpapi/assistant_handlers.go apps/api/internal/httpapi/assistant_investigation_test.go apps/api/internal/assistantplan apps/api/internal/assistantservice apps/api/internal/assistantevidence apps/api/internal/contextbuilder apps/api/internal/inference apps/api/internal/provider/inference scripts/release.mjs scripts/release.test.mjs scripts/check-hosted-processor-linux.mjs scripts/check-hosted-processor-linux.test.mjs apps/web/tests/browser/assistant-live-journey.ts scripts/hosted-assistant-profile.mjs scripts/hosted-assistant-profile.test.mjs scripts/browser-gate.mjs apps/api/internal/provider/inference/local_integration_test.go apps/api/internal/provider/inference/local_evidence_integration_test.go apps/api/internal/inference/types.go apps/api/internal/inference/gateway.go apps/api/internal/inference/gateway_test.go apps/api/internal/provider/inference/local.go apps/api/internal/provider/inference/local_test.go apps/api/internal/config/assistant_profile.go apps/api/internal/config/assistant_profile_test.go apps/api/internal/provider/inference/profile.go > .tmp/source-format.patch
+          git diff --binary > .tmp/source-format.patch
+
+      - name: Include release and installed verifiers in the formatting correction
+        if: failure() && hashFiles('.tmp/source-format.patch') != ''
+        run: |
+          corepack pnpm exec prettier --write scripts/stage10-published-check.mjs scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml
+          git diff --binary -- scripts/stage10-published-check.mjs scripts/check-installed-processor-unavailable.mjs .github/workflows/ci.yml >> .tmp/source-format.patch
       - name: Retain source formatting correction
         if: failure() && hashFiles('.tmp/source-format.patch') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -112,6 +163,37 @@ jobs:
         run: corepack pnpm --filter @stackplore/web exec playwright install --with-deps chromium
       - name: Verify production browser and offline shell in disposable PostgreSQL
         run: node scripts/browser-gate.mjs
+      - name: Validate canonical browser archive structure on hosted runner
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.ZipFile
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $proofZip = Join-Path $env:RUNNER_TEMP 'stackplore-browser-proof.zip'
+          $files = @('.tmp/browser-results.json', '.tmp/browser-results-normal-en.json', '.tmp/browser-results-normal-fa.json', "docs/evidence/$version/browser-measurements.json")
+          $files += @(Get-ChildItem -LiteralPath "docs/evidence/$version/screenshots" -Filter '*.png' -File | ForEach-Object { [IO.Path]::GetRelativePath((Get-Location).Path, $_.FullName).Replace('\', '/') })
+          $archive = [IO.Compression.ZipFile]::Open($proofZip, [IO.Compression.ZipArchiveMode]::Create)
+          try {
+            foreach ($entry in $files) {
+              $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path (Get-Location).Path $entry), $entry)
+            }
+          } finally { $archive.Dispose() }
+          $validation = pwsh -NoProfile -File scripts/verify-browser-evidence.ps1 -Version $version -ValidateArchive $proofZip
+          if ($LASTEXITCODE -ne 0) { throw 'Hosted browser archive validation failed.' }
+          $proofDirectory = Join-Path (Get-Location).Path '.tmp/workspace-design'
+          $null = [IO.Directory]::CreateDirectory($proofDirectory)
+          [IO.File]::WriteAllText((Join-Path $proofDirectory 'archive-structure.json'), (($validation -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+      - name: Retain workspace interface diagnostics separately from canonical browser proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: workspace-interface-evidence
+          path: |
+            .tmp/workspace-design/*.png
+            .tmp/workspace-design/*.json
+          if-no-files-found: ignore
+          retention-days: 14
+          include-hidden-files: true
       - name: Retain sanitized browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -181,9 +263,12 @@ jobs:
 
   compose-install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
       - name: Prepare disposable first-run configuration
         run: |
           password="$(openssl rand -hex 24)"
@@ -232,6 +317,53 @@ jobs:
           test "$migration_count" = "$migration_count_after"
           curl --fail --silent --show-error -b "$cookie_jar" http://localhost:18080/api/v1/auth/session >/dev/null
           test -n "$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18080/settings/application)"
+      - name: Build the verified disposable processor image
+        env:
+          SP_STAGE9_INSTALL_IMAGE: 'true'
+        run: node scripts/check-hosted-processor-linux.mjs
+      - name: Verify Compose with the processor off, unavailable, and active
+        run: |
+          overlay="$RUNNER_TEMP/stackplore-compose-processor.json"
+          trap 'rm -f "$overlay"' EXIT
+          node scripts/check-installed-processor-unavailable.mjs compose off
+          profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
+          jq '{services: {api: {environment: .}}}' <<< "$profile" > "$overlay"
+          port="$(jq -er '.STACKPLORE_ASSISTANT_ORIGIN | split(":") | last | tonumber' <<< "$profile")"
+          printf -v listen_port '%04X' "$port"
+          unset STACKPLORE_SETUP_BOOTSTRAP_PROOF STACKPLORE_SETUP_BOOTSTRAP_EXPIRES_AT
+          docker compose -f compose.yaml -f "$overlay" up -d --no-deps --force-recreate --wait --wait-timeout 120 api
+          docker compose -f compose.yaml -f "$overlay" exec -T api awk -v port="$listen_port" '
+            $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
+          ' /proc/net/tcp /proc/net/tcp6
+          node scripts/check-installed-processor-unavailable.mjs compose unavailable
+          image="docker.io/library/stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
+          jq --arg image "$image" '
+            .services.processor = {image: $image, pull_policy: "never", network_mode: "service:api",
+              read_only: true, security_opt: ["no-new-privileges:true"], cap_drop: ["ALL"],
+              cpus: 4, mem_limit: "8g"}
+          ' "$overlay" > "$overlay.active"
+          mv "$overlay.active" "$overlay"
+          docker compose -f compose.yaml -f "$overlay" up -d --no-recreate processor
+          container="$(docker compose -f compose.yaml -f "$overlay" ps -q processor)"
+          test "$(docker inspect --format '{{.Image}}' "$container")" = "$image_id"
+          test -z "$(docker port "$container")"
+          for attempt in $(seq 1 60); do
+            if docker compose -f compose.yaml -f "$overlay" exec -T api wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null; then break; fi
+            sleep 2
+          done
+          docker compose -f compose.yaml -f "$overlay" exec -T api wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null
+          SP_STAGE9_INSTALL_IMAGE_ID="$image_id" node scripts/check-installed-processor-unavailable.mjs compose active
+      - name: Retain Compose installation metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installed-processor-compose-attempt-${{ github.run_attempt }}
+          path: |
+            .tmp/installed-processor-image.json
+            .tmp/installed-processor-compose.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Show bounded service diagnostics on failure
         if: failure()
         run: |
@@ -240,20 +372,27 @@ jobs:
           docker compose logs --no-color --tail 20 postgres
       - name: Stop disposable Compose stack and remove its volumes
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: |
+          rm -f "$RUNNER_TEMP/stackplore-smoke-cookies"
+          docker compose down --volumes --remove-orphans
 
   helm-install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
       - uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
         with:
           version: v3.17.3
       - name: Install verified kind binary
         run: |
           mkdir -p "$RUNNER_TEMP/stackplore-tools"
-          curl --fail --silent --show-error --location --retry 2 --max-time 60 https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 --output "$RUNNER_TEMP/stackplore-tools/kind"
+          if ! curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 45 --connect-timeout 10 --max-time 30 --proto '=https' --proto-redir '=https' https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 --output "$RUNNER_TEMP/stackplore-tools/kind"; then
+            curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 90 --connect-timeout 10 --max-time 60 --proto '=https' --proto-redir '=https' --header 'Accept: application/octet-stream' https://api.github.com/repos/kubernetes-sigs/kind/releases/assets/531396433 --output "$RUNNER_TEMP/stackplore-tools/kind"
+          fi
           printf '%s  %s\n' aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d "$RUNNER_TEMP/stackplore-tools/kind" | sha256sum --check --strict -
           curl --fail --silent --show-error --location --retry 2 --max-time 120 https://dl.k8s.io/release/v1.37.1/bin/linux/amd64/kubectl --output "$RUNNER_TEMP/stackplore-tools/kubectl"
           printf '%s  %s\n' 65691ff77eb6fa44c908b77a1082c9f092c3b9733b5cefabec0d1104890e21a8 "$RUNNER_TEMP/stackplore-tools/kubectl" | sha256sum --check --strict -
@@ -265,8 +404,8 @@ jobs:
           cluster_name="stackplore-install-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "STACKPLORE_INSTALL_KIND_NAME=$cluster_name" >> "$GITHUB_ENV"
           kind create cluster --name "$cluster_name" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 180s
-          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.5 .
-          kind load docker-image stackplore-postgres:2.0.0-alpha.5 --name "$cluster_name"
+          docker build --file deploy/Dockerfile.postgres --tag stackplore-postgres:2.0.0-alpha.8.35 .
+          kind load docker-image stackplore-postgres:2.0.0-alpha.8.35 --name "$cluster_name"
           docker build --file deploy/Dockerfile.api --tag stackplore-api:verify .
           kind load docker-image stackplore-api:verify --name "$cluster_name"
       - name: Validate long chart names against the Kubernetes API
@@ -315,7 +454,7 @@ jobs:
                   fsGroup: 70
                 containers:
                   - name: postgres
-                    image: stackplore-postgres:2.0.0-alpha.5
+                    image: stackplore-postgres:2.0.0-alpha.8.35
                     imagePullPolicy: Never
                     args: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/tls/tls.crt", "-c", "ssl_key_file=/tls/tls.key"]
                     env:
@@ -379,32 +518,124 @@ jobs:
             --set api.databaseTLS.caCertificateKey=ca.crt \
             --set api.setup.enabled=true \
             --set api.publicOrigin=https://stackplore.test \
+            --set-string 'api.trustedProxyPrefixes=127.0.0.1/32\,::1/128' \
             --set ingress.enabled=true \
             --set ingress.host=stackplore.test \
             --wait --timeout 8m
           kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
           kubectl -n stackplore get ingress verify-stackplore -o json | jq -e '.spec.rules[0].host == "stackplore.test" and .spec.tls[0].hosts[0] == "stackplore.test" and .spec.tls[0].secretName == "stackplore-tls" and .spec.rules[0].http.paths[0].backend.service.name == "verify-stackplore-api" and .spec.rules[0].http.paths[0].backend.service.port.name == "http"' >/dev/null
-          kubectl -n stackplore port-forward service/verify-stackplore-api 18081:80 > "$RUNNER_TEMP/stackplore-port-forward.log" 2>&1 &
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18081:80 > "$RUNNER_TEMP/stackplore-port-forward.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/stackplore-port-forward.pid"
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:18081/readyz >/dev/null; then break; fi
             sleep 2
           done
           curl --fail --silent --show-error http://127.0.0.1:18081/readyz
-          page="$(curl --fail --silent --show-error -H 'Accept: text/html' http://127.0.0.1:18081/settings/application)"
+          page="$(curl --fail --silent --show-error \
+            -H 'Accept: text/html' \
+            -H 'Host: stackplore.test' \
+            -H 'X-Forwarded-Host: stackplore.test' \
+            -H 'X-Forwarded-Proto: https' \
+            -H 'X-Forwarded-For: 192.0.2.25' \
+            http://127.0.0.1:18081/settings/application)"
           printf '%s' "$page" | grep -q 'Stackplore'
           kubectl -n stackplore get pods -o json | jq -e '[.items[] | select(.metadata.labels["app.kubernetes.io/component"] == "api") | .spec.containers[0].volumeMounts[] | select(.mountPath == "/var/run/stackplore/database-ca" and .readOnly == true)] | length == 1' >/dev/null
+          mkdir -m 0700 "$RUNNER_TEMP/stackplore-helm-processor"
+          proof="$(kubectl -n stackplore get secret stackplore-runtime -o jsonpath='{.data.setup-bootstrap-proof}' | base64 --decode)"
+          STACKPLORE_INSTALL_BOOTSTRAP_PROOF="$proof" node scripts/check-installed-processor-unavailable.mjs helm off
+      - name: Build the verified disposable processor image
+        env:
+          SP_STAGE9_INSTALL_IMAGE: 'true'
+        run: node scripts/check-hosted-processor-linux.mjs
+      - name: Verify Helm with the processor off, unavailable, and active
+        run: |
+          trap 'if test -n "${forward_pid:-}"; then kill "$forward_pid" 2>/dev/null || true; fi' EXIT
+          profile="$(node scripts/check-installed-processor-unavailable.mjs profile)"
+          port="$(jq -er '.STACKPLORE_ASSISTANT_ORIGIN | split(":") | last | tonumber' <<< "$profile")"
+          printf -v listen_port '%04X' "$port"
+          assignments="$(jq -er 'to_entries[] | "\(.key)=\(.value)"' <<< "$profile")"
+          mapfile -t profile_env <<< "$assignments"
+          kubectl -n stackplore set env deployment/verify-stackplore-api --containers=api "${profile_env[@]}"
+          kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
+          kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- awk -v port="$listen_port" '
+            $4 == "0A" && $2 ~ (":" port "$") { exit 1 }
+          ' /proc/net/tcp /proc/net/tcp6
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18082:80 > "$RUNNER_TEMP/stackplore-processor-port-forward.log" 2>&1 &
+          forward_pid="$!"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18082/readyz >/dev/null; then break; fi
+            kill -0 "$forward_pid"
+            sleep 2
+          done
+          node scripts/check-installed-processor-unavailable.mjs helm unavailable
+          kill "$forward_pid"
+          wait "$forward_pid" || true
+          unset forward_pid
+          image="docker.io/library/stackplore-stage9-processor:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image_id="$(jq -er '.image_id' .tmp/installed-processor-image.json)"
+          kind load docker-image "$image" --name "$STACKPLORE_INSTALL_KIND_NAME"
+          node="${STACKPLORE_INSTALL_KIND_NAME}-control-plane"
+          verify_node_image() {
+            timeout 5s docker exec "$node" crictl inspecti "$image" 2>/dev/null | jq -e --arg image "$image" --arg id "$image_id" '
+              .status.id == $id and (.status.repoTags | index($image) != null)
+            ' >/dev/null
+          }
+          for attempt in $(seq 1 12); do
+            if verify_node_image; then break; fi
+            sleep 2
+          done
+          if ! verify_node_image; then
+            docker exec "$node" ctr --namespace k8s.io images list --quiet | grep -F '/stackplore-stage9-processor:' || true
+            echo "Pinned processor image did not register in the owned node" >&2
+            exit 1
+          fi
+          jq -n --arg image "$image" '
+            {spec: {template: {spec: {automountServiceAccountToken: false, containers: [{
+              name: "processor", image: $image, imagePullPolicy: "Never",
+              resources: {requests: {cpu: "1", memory: "2Gi"}, limits: {cpu: "4", memory: "8Gi"}},
+              securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532,
+                allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+                capabilities: {drop: ["ALL"]}}
+            }]}}}}
+          ' > "$RUNNER_TEMP/stackplore-helm-processor/active.json"
+          kubectl -n stackplore patch deployment verify-stackplore-api --type strategic --patch-file "$RUNNER_TEMP/stackplore-helm-processor/active.json"
+          kubectl -n stackplore rollout status deployment/verify-stackplore-api --timeout=180s
+          for attempt in $(seq 1 60); do
+            if kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null; then break; fi
+            sleep 2
+          done
+          kubectl -n stackplore exec deployment/verify-stackplore-api -c api -- wget -T 2 -qO- "http://127.0.0.1:$port/health" | jq -e '.status == "ok"' >/dev/null
+          kubectl -n stackplore port-forward --address 127.0.0.1 service/verify-stackplore-api 18082:80 > "$RUNNER_TEMP/stackplore-processor-port-forward.log" 2>&1 &
+          forward_pid="$!"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18082/readyz >/dev/null; then break; fi
+            kill -0 "$forward_pid"
+            sleep 2
+          done
+          SP_STAGE9_INSTALL_IMAGE_ID="$image_id" node scripts/check-installed-processor-unavailable.mjs helm active
+      - name: Retain Helm installation metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installed-processor-helm-attempt-${{ github.run_attempt }}
+          path: |
+            .tmp/installed-processor-image.json
+            .tmp/installed-processor-helm.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Show bounded cluster diagnostics on failure
         if: failure() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |
           kubectl -n stackplore get pods
           kubectl -n stackplore get events --field-selector type=Warning
           kubectl -n stackplore logs deployment/postgres --tail=30 || true
-          kubectl -n stackplore logs deployment/verify-stackplore-api --tail=30 || true
+          kubectl -n stackplore logs deployment/verify-stackplore-api -c api --tail=30 || true
+          kubectl -n stackplore get deployment verify-stackplore-api -o json | jq -c '.status.conditions' || true
       - name: Delete only the owned disposable cluster
         if: always() && env.STACKPLORE_INSTALL_KIND_NAME != ''
         run: |
           if test -f "$RUNNER_TEMP/stackplore-port-forward.pid"; then kill "$(cat "$RUNNER_TEMP/stackplore-port-forward.pid")" || true; fi
+          rm -f "$RUNNER_TEMP/stackplore-helm-processor/session"
           kind delete cluster --name "$STACKPLORE_INSTALL_KIND_NAME"
 
   docker-provider:
@@ -438,7 +669,9 @@ jobs:
       - name: Install verified kind binary
         run: |
           mkdir -p "$RUNNER_TEMP/stackplore-tools"
-          curl --fail --silent --show-error --location --retry 2 --max-time 60 https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 --output "$RUNNER_TEMP/stackplore-tools/kind"
+          if ! curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 45 --connect-timeout 10 --max-time 30 --proto '=https' --proto-redir '=https' https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 --output "$RUNNER_TEMP/stackplore-tools/kind"; then
+            curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 90 --connect-timeout 10 --max-time 60 --proto '=https' --proto-redir '=https' --header 'Accept: application/octet-stream' https://api.github.com/repos/kubernetes-sigs/kind/releases/assets/531396433 --output "$RUNNER_TEMP/stackplore-tools/kind"
+          fi
           printf '%s  %s\n' aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d "$RUNNER_TEMP/stackplore-tools/kind" | sha256sum --check --strict -
           chmod 0755 "$RUNNER_TEMP/stackplore-tools/kind"
           echo "$RUNNER_TEMP/stackplore-tools" >> "$GITHUB_PATH"

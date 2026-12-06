@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/assistant"
+	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/assistanthistory"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/assistantservice"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/contextbuilder"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
@@ -56,6 +57,7 @@ type Service struct {
 	mu         sync.Mutex
 	key        [32]byte
 	closed     bool
+	history    *assistanthistory.Service
 }
 
 func (*Service) Format(state fmt.State, _ rune) {
@@ -71,6 +73,13 @@ func New(options Options) (*Service, error) {
 	}
 	service := &Service{runtime: options.Runtime, repository: options.Repository, resolver: options.Resolver, binding: options.Binding, now: options.Now}
 	copy(service.key[:], options.Key)
+	if repository, ok := options.Repository.(assistant.HistoryRepository); ok {
+		history, err := assistanthistory.New(repository, options.Key, options.Now)
+		if err != nil {
+			return nil, err
+		}
+		service.history = history
+	}
 	return service, nil
 }
 
@@ -83,6 +92,16 @@ func (service *Service) Close() {
 	defer service.mu.Unlock()
 	service.closed = true
 	clear(service.key[:])
+	if service.history != nil {
+		service.history.Close()
+	}
+}
+
+func (service *Service) History(ctx context.Context, actor assistant.Actor, state assistant.State, limit int, cursor string) (assistanthistory.Page, error) {
+	if !service.open() || service.history == nil {
+		return assistanthistory.Page{}, assistant.ErrUnavailable
+	}
+	return service.history.List(ctx, actor, state, limit, cursor)
 }
 func (service *Service) open() bool {
 	if service == nil {
@@ -183,7 +202,7 @@ func (service *Service) Submit(ctx context.Context, actor assistant.Actor, reque
 		return assistant.Run{}, assistant.ErrUnavailable
 	}
 	a := assistant.Admission{ID: id, ConversationID: conversation, Actor: actor, IdempotencyDigest: derive("conversation-idempotency-v1"), Goal: request.EffectiveGoal(), SourceID: string(request.SourceID), SourceVersion: scope.ConfigurationVersion, ResourceID: string(request.ResourceID), From: selected.Start, Until: selected.End, RestoreGeneration: scope.RestoreGeneration, PolicyVersion: service.binding.PolicyVersion, ProfileID: service.binding.ProfileID, ProfileVersion: service.binding.ProfileVersion, ReservedUnits: service.binding.ReservedUnits, RequireExisting: requireExisting}
-	return service.runtime.Submit(work, assistantservice.Input{Admission: a, Scope: scope, Locale: request.Locale, Question: request.Question, LogConsent: request.LogConsent, RequireExistingConversation: request.ConversationID != ""})
+	return service.runtime.Submit(work, assistantservice.Input{Admission: a, Scope: scope, Locale: request.Locale, Question: request.Question, LogConsent: request.LogConsent, Document: request.Document, RequireExistingConversation: request.ConversationID != ""})
 }
 
 func ownedError(err error) error {

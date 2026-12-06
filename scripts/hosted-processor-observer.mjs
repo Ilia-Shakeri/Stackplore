@@ -1,8 +1,11 @@
 import { Buffer } from 'node:buffer';
+import { renameSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { isAbsolute } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 const maximumBytes = 1024 * 1024;
+const sectionKinds = new Set(['facts', 'hypotheses', 'gaps', 'next_checks']);
 const methods = new Map([
   ['/v1/models', 'GET'],
   ['/props', 'GET'],
@@ -21,9 +24,49 @@ export function assertHostedObserverEnvironment(environment) {
   }
 }
 
-// Observe counts only; every response byte still comes from the real pinned engine.
-export async function startHostedProcessorObserver(environment) {
+export function summarizeAnswerShape(sections) {
+  if (!Array.isArray(sections) || sections.length > 12) return [];
+  return sections.map((section) => {
+    const citations = Array.isArray(section?.citations) ? section.citations.slice(0, 64) : [];
+    const observation = citations.filter(
+      (value) => typeof value === 'string' && /^e[1-9][0-9]{0,2}$/u.test(value),
+    ).length;
+    const guidance = citations.filter(
+      (value) => typeof value === 'string' && /^g[1-9][0-9]{0,2}$/u.test(value),
+    ).length;
+    return {
+      kind: sectionKinds.has(section?.kind) ? section.kind : 'invalid',
+      observation,
+      guidance,
+      other: citations.length - observation - guidance,
+      duplicates: citations.length - new Set(citations).size,
+      citation_array: Array.isArray(section?.citations),
+    };
+  });
+}
+
+export function hostedObservationLimit(environment) {
+  const shard = environment.SP_STAGE9_REAL_LIFECYCLE_SHARD;
+  if (
+    environment.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
+    environment.SP_STAGE9_REAL_LIFECYCLE !== 'true' ||
+    !/^(?:[0-9]|10)$/u.test(shard ?? '')
+  )
+    return 8;
+  return 3 * (shard === '0' ? 3 : 10);
+}
+
+// Observe bounded metadata while forwarding the real engine's response unchanged.
+export async function startHostedProcessorObserver(environment, completionSignal) {
   assertHostedObserverEnvironment(environment);
+  if (
+    completionSignal !== undefined &&
+    (environment.GITHUB_WORKFLOW !== 'stage9-workload' ||
+      environment.SP_STAGE9_WORKLOAD !== 'true' ||
+      !isAbsolute(completionSignal))
+  )
+    throw new Error('hosted_processor.observer_signal_scope');
+  const maximumCalls = hostedObservationLimit(environment);
   const calls = [];
   const server = createServer(async (incoming, outgoing) => {
     if (!methods.has(incoming.url) || methods.get(incoming.url) !== incoming.method) {
@@ -44,13 +87,15 @@ export async function startHostedProcessorObserver(environment) {
       const started = performance.now();
       let observation;
       if (incoming.url === '/completion') {
-        if (calls.length >= 8) {
+        if (calls.length >= maximumCalls) {
           body.fill(0);
           outgoing.writeHead(429).end();
           return;
         }
         const input = JSON.parse(body.toString('utf8'));
         observation = {
+          ordinal: calls.length + 1,
+          started_epoch_ms: Date.now(),
           input_tokens: Array.isArray(input.prompt) ? input.prompt.length : 0,
           output_limit: Number.isInteger(input.n_predict) ? input.n_predict : 0,
           elapsed_ms: 0,
@@ -61,6 +106,7 @@ export async function startHostedProcessorObserver(environment) {
           input_match: false,
           sections: 0,
           citation_count: 0,
+          section_shape: [],
         };
         calls.push(observation);
       }
@@ -91,6 +137,7 @@ export async function startHostedProcessorObserver(environment) {
           });
           response.on('end', () => {
             if (observation) {
+              observation.finished_epoch_ms = Date.now();
               observation.elapsed_ms = Math.round(performance.now() - started);
               observation.fault = response.statusCode === 200 ? 'none' : 'http_error';
               const contents = Buffer.concat(captured);
@@ -104,17 +151,12 @@ export async function startHostedProcessorObserver(environment) {
                   result.truncated === false && ['eos', 'word'].includes(result.stop_type);
                 const answer =
                   typeof result.content === 'string' ? JSON.parse(result.content) : null;
-                if (Array.isArray(answer?.sections) && answer.sections.length <= 12) {
-                  observation.sections = answer.sections.length;
-                  observation.citation_count = answer.sections.reduce(
-                    (sum, section) =>
-                      sum +
-                      (Array.isArray(section.citations)
-                        ? Math.min(section.citations.length, 64)
-                        : 0),
-                    0,
-                  );
-                }
+                observation.section_shape = summarizeAnswerShape(answer?.sections);
+                observation.sections = observation.section_shape.length;
+                observation.citation_count = observation.section_shape.reduce(
+                  (sum, section) => sum + section.observation + section.guidance + section.other,
+                  0,
+                );
               } catch {
                 observation.fault = 'shape_unavailable';
               }
@@ -133,6 +175,27 @@ export async function startHostedProcessorObserver(environment) {
           });
         },
       );
+      if (observation) {
+        upstream.once('finish', () => {
+          observation.dispatched_epoch_ms = Date.now();
+          if (completionSignal === undefined) return;
+          try {
+            const pending = `${completionSignal}.new`;
+            writeFileSync(
+              pending,
+              JSON.stringify({
+                ordinal: observation.ordinal,
+                dispatched_epoch_ms: observation.dispatched_epoch_ms,
+              }),
+              { mode: 0o600, flag: 'wx' },
+            );
+            renameSync(pending, completionSignal);
+          } catch {
+            observation.fault = 'signal_unavailable';
+            upstream.destroy();
+          }
+        });
+      }
       upstream.on('timeout', () => upstream.destroy());
       upstream.on('error', () => {
         body.fill(0);
@@ -145,6 +208,7 @@ export async function startHostedProcessorObserver(environment) {
       });
       outgoing.on('close', () => {
         if (!outgoing.writableFinished && observation) {
+          observation.finished_epoch_ms = Date.now();
           observation.elapsed_ms = Math.round(performance.now() - started);
           observation.fault = 'client_closed';
         }

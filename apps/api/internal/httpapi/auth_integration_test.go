@@ -42,7 +42,11 @@ func TestAuthenticationHTTPPostgreSQLFlowKeepsRawProofsOutOfData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, _, logs := makeHandler(t, func(options *Options) { options.Authentication = service })
+	handler, _, logs := makeHandler(t, func(options *Options) {
+		options.Authentication = service
+		// Exercise the production request budget with real hashing and PostgreSQL.
+		options.RequestTimeout = 15 * time.Second
+	})
 	password := "flow-password-value-27"
 	viewerPassword := "viewer-password-value-28"
 

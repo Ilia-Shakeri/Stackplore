@@ -135,7 +135,7 @@ func reconcileAssistantProduct(ctx context.Context, repository assistantProductR
 	return true, nil
 }
 
-func buildAssistantProduct(ctx context.Context, settings config.Config, database databaseRuntime, raw, cached []httpapi.ProductProvider, logger *slog.Logger) (*assistantProductRuntime, error) {
+func buildAssistantProduct(ctx context.Context, settings config.Config, database databaseRuntime, raw, cached []httpapi.ProductProvider, logger *slog.Logger, requireRecentRecovery func() error) (*assistantProductRuntime, error) {
 	if settings.Assistant.Validate() != nil {
 		return nil, errAssistantStart
 	}
@@ -171,6 +171,7 @@ func buildAssistantProduct(ctx context.Context, settings config.Config, database
 		selected[source.ID] = assistantSelectedSource{configuration: configuration, read: read}
 	}
 	sources := make([]assistantevidence.Source, 0, len(raw))
+	history, _ := database.(assistantevidence.HistoryPorts)
 	seen := make(map[domain.SourceID]bool, len(raw))
 	for _, provider := range raw {
 		if provider == nil {
@@ -191,9 +192,10 @@ func buildAssistantProduct(ctx context.Context, settings config.Config, database
 		}
 		seen[source.ID] = true
 		reference := domain.ProviderRef{Provider: source.Provider, SourceID: source.ID}
-		sources = append(sources, assistantevidence.Source{Reference: reference, ConfigurationVersion: approved.configuration.Version, Read: approved.read, Live: assistantevidence.CaptureAuthority{Source: reference, Provider: capture, Now: time.Now}})
+		sources = append(sources, assistantevidence.Source{Reference: reference, ConfigurationVersion: approved.configuration.Version, Read: approved.read, History: history, Live: assistantevidence.CaptureAuthority{Source: reference, Provider: capture, Now: time.Now}})
 	}
-	reader, err := assistantevidence.New(assistantevidence.Options{Gate: assistantevidence.RepositoryGate{Repository: repository}, Sources: sources, Now: time.Now})
+	documents, _ := database.(assistantevidence.ReviewedDocumentPorts)
+	reader, err := assistantevidence.New(assistantevidence.Options{Gate: assistantevidence.RepositoryGate{Repository: repository}, Sources: sources, Now: time.Now, Documents: documents})
 	if err != nil {
 		return nil, errAssistantStart
 	}
@@ -226,7 +228,8 @@ func buildAssistantProduct(ctx context.Context, settings config.Config, database
 	}
 	processID := "helper_" + hex.EncodeToString(random[:])
 	lifetime, stop := context.WithCancel(ctx)
-	core, err := assistantservice.New(assistantservice.Options{Repository: repository, Gateway: gateway, Authorizer: reader, Collector: reader, Lifetime: lifetime, Now: time.Now, ProcessID: processID, FingerprintKey: fingerprintKey, Workers: 2, PollInterval: time.Second, Heartbeat: time.Second, OutputLimit: limits.OutputTokens})
+	// This composition has just constructed the pinned local-only backend.
+	core, err := assistantservice.New(assistantservice.Options{Repository: repository, Gateway: gateway, Authorizer: reader, Collector: reader, Lifetime: lifetime, Now: time.Now, ProcessID: processID, FingerprintKey: fingerprintKey, Workers: 2, PollInterval: time.Second, Heartbeat: time.Second, RenewAuthorizedLease: reader.LeaseRenewal(), RequireRecentRecovery: requireRecentRecovery, OutputLimit: limits.OutputTokens, AllowReviewedDocumentProse: documents != nil})
 	if err != nil {
 		stop()
 		return nil, errAssistantStart

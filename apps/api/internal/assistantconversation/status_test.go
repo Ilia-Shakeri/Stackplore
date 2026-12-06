@@ -25,6 +25,15 @@ func (repository *statusRepositoryStub) AssistantEvents(ctx context.Context, _ a
 	return repository.events(ctx)
 }
 
+type unchangedStatusStub struct {
+	*statusRepositoryStub
+	read func(context.Context, assistant.Actor, string, int64, time.Time) (assistant.Run, bool, error)
+}
+
+func (repository unchangedStatusStub) ReadUnchangedAssistantStatus(ctx context.Context, actor assistant.Actor, id string, after int64, at time.Time) (assistant.Run, bool, error) {
+	return repository.read(ctx, actor, id, after, at)
+}
+
 func statusFixture(t *testing.T) (Options, assistant.Actor, assistant.Run, *statusRepositoryStub) {
 	t.Helper()
 	options, request, actor, _ := conversationFixture(t)
@@ -52,6 +61,50 @@ func TestStatusSnapshotDoesNotReadEventsOrVolatileContent(t *testing.T) {
 	wire, err := json.Marshal(page)
 	if err != nil || string(wire) != "{}" || strings.Contains(formatted, run.ID) || strings.Contains(formatted, actor.UserID) {
 		t.Fatal("internal status page serialized private metadata")
+	}
+}
+
+func TestStatusUsesFreshUnchangedCursorAndFallsBackForReplay(t *testing.T) {
+	options, actor, run, repository := statusFixture(t)
+	lookups := 0
+	repository.lookupFunc = func(context.Context, assistant.Actor, string, time.Time) (assistant.Run, error) {
+		lookups++
+		return run, nil
+	}
+	denied := false
+	options.Repository = unchangedStatusStub{
+		statusRepositoryStub: repository,
+		read: func(ctx context.Context, current assistant.Actor, id string, after int64, at time.Time) (assistant.Run, bool, error) {
+			deadline, bounded := ctx.Deadline()
+			if current != actor || id != run.ID || !at.Equal(options.Now()) || !bounded || time.Until(deadline) > 3*time.Second {
+				t.Fatal("unchanged status lost its actor, run, clock or bound")
+			}
+			if denied {
+				return assistant.Run{}, false, assistant.ErrDenied
+			}
+			if after == run.Version {
+				return run, true, nil
+			}
+			return assistant.Run{}, false, nil
+		},
+	}
+	service, err := New(options)
+	if err != nil {
+		t.Fatal("construct status service")
+	}
+	defer service.Close()
+	page, err := service.Status(context.Background(), actor, run.ID, run.Version)
+	if err != nil || page.Run != run || len(page.Events) != 0 || page.Reset != "" || lookups != 0 || repository.calls != 0 {
+		t.Fatal("caught-up cursor triggered replay or returned a status frame")
+	}
+	page, err = service.Status(context.Background(), actor, run.ID, 1)
+	if err != nil || len(page.Events) != 2 || page.Reset != "" || lookups != 2 || repository.calls != 1 {
+		t.Fatal("cursor with pending events did not use bounded replay")
+	}
+	denied = true
+	page, err = service.Status(context.Background(), actor, run.ID, run.Version)
+	if err != assistant.ErrDenied || page.Run.ID != "" || lookups != 2 || repository.calls != 1 {
+		t.Fatal("denied cursor used fallback or returned protected metadata")
 	}
 }
 

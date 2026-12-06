@@ -20,6 +20,11 @@ reported in that source's status; it need not fail global readiness.
   operator. A successful backup command without a restore check is not recovery
   proof.
 
+In the app, open **Monitoring** for the incident's source and selected time
+range. Use the cursor to compare observations at an exact time, then the
+table for raw timestamps and values. Coverage gaps remain visible in the
+chart. [Illustrated monitoring guide](../user-guide.md#monitor-and-customize)
+
 ## Incident response
 
 1. Record UTC time, release, commit, deployment type, safe error code and request

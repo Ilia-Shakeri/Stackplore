@@ -61,27 +61,35 @@ func (store *Store) CancelAssistant(ctx context.Context, actor assistant.Actor, 
 	return result, err
 }
 
+func assistantReadOwned(ctx context.Context, tx pgx.Tx, actor assistant.Actor, id string, at time.Time) (assistantRecord, error) {
+	control, err := assistantLock(ctx, tx)
+	if err != nil {
+		return assistantRecord{}, err
+	}
+	if err = assistantActor(ctx, tx, actor, at); err != nil {
+		return assistantRecord{}, err
+	}
+	run, err := assistantRead(ctx, tx, id)
+	if err != nil {
+		return assistantRecord{}, err
+	}
+	if run.OwnerID != actor.UserID {
+		return assistantRecord{}, assistant.ErrDenied
+	}
+	if err = assistantAuthority(ctx, tx, control, run, at); err != nil {
+		return assistantRecord{}, err
+	}
+	return run, nil
+}
+
 func (store *Store) GetAssistant(ctx context.Context, actor assistant.Actor, id string, at time.Time) (assistant.Run, error) {
 	if !actor.Valid() || !assistant.Identifier(id) || !assistant.Timestamp(at) {
 		return assistant.Run{}, assistant.ErrInvalid
 	}
 	var result assistant.Run
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		control, err := assistantLock(ctx, tx)
+		r, err := assistantReadOwned(ctx, tx, actor, id, at)
 		if err != nil {
-			return err
-		}
-		if err = assistantActor(ctx, tx, actor, at); err != nil {
-			return err
-		}
-		r, err := assistantRead(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if r.OwnerID != actor.UserID {
-			return assistant.ErrDenied
-		}
-		if err = assistantAuthority(ctx, tx, control, r, at); err != nil {
 			return err
 		}
 		result = r.Run
@@ -90,27 +98,56 @@ func (store *Store) GetAssistant(ctx context.Context, actor assistant.Actor, id 
 	return result, err
 }
 
+// ReadUnchangedAssistantStatus verifies a caught-up cursor while holding the
+// same authority and run locks as replay. A false result calls for full replay.
+func (store *Store) ReadUnchangedAssistantStatus(ctx context.Context, actor assistant.Actor, id string, after int64, at time.Time) (assistant.Run, bool, error) {
+	if !actor.Valid() || !assistant.Identifier(id) || after < 1 || !assistant.Timestamp(at) {
+		return assistant.Run{}, false, assistant.ErrInvalid
+	}
+	var result assistant.Run
+	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		run, err := assistantReadOwned(ctx, tx, actor, id, at)
+		if err != nil || run.Version != after {
+			return err
+		}
+		var retained, newer bool
+		if err := tx.QueryRow(ctx, `WITH replay_cutoff AS MATERIALIZED (
+    SELECT (extract(epoch FROM clock_timestamp())*1000000)::BIGINT - $3::BIGINT AS cutoff_us
+)
+SELECT EXISTS(SELECT 1 FROM assistant_status_events WHERE run_id=$1 AND occurred_at_us>=cutoff_us),
+       EXISTS(SELECT 1 FROM assistant_status_events WHERE run_id=$1 AND occurred_at_us>=cutoff_us AND sequence>$2)
+FROM replay_cutoff`, id, after, assistant.ReplayRetention.Microseconds()).Scan(&retained, &newer); err != nil {
+			return err
+		}
+		if !retained || newer {
+			return nil
+		}
+		// The locks protect durable changes. Recheck expiry after reading the cursor.
+		if err := assistantActor(ctx, tx, actor, at); err != nil {
+			return err
+		}
+		if run.Actor != actor {
+			if err := assistantActor(ctx, tx, run.Actor, at); err != nil {
+				return err
+			}
+		}
+		result = run.Run
+		return nil
+	})
+	if err != nil {
+		return assistant.Run{}, false, err
+	}
+	return result, result.Version > 0, nil
+}
+
 func (store *Store) AssistantEvents(ctx context.Context, actor assistant.Actor, id string, after int64, limit int, at time.Time) ([]assistant.Event, error) {
 	if !actor.Valid() || !assistant.Identifier(id) || after < 0 || limit < 1 || limit > 100 || !assistant.Timestamp(at) {
 		return nil, assistant.ErrInvalid
 	}
 	result := make([]assistant.Event, 0, limit)
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		control, err := assistantLock(ctx, tx)
+		r, err := assistantReadOwned(ctx, tx, actor, id, at)
 		if err != nil {
-			return err
-		}
-		if err = assistantActor(ctx, tx, actor, at); err != nil {
-			return err
-		}
-		r, err := assistantRead(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if r.OwnerID != actor.UserID {
-			return assistant.ErrDenied
-		}
-		if err = assistantAuthority(ctx, tx, control, r, at); err != nil {
 			return err
 		}
 		at, err = assistantNow(ctx, tx)
@@ -149,6 +186,15 @@ func (store *Store) RecoverAssistant(ctx context.Context, at time.Time, limit in
 	}
 	changed := 0
 	err := store.assistantTransaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		// A future admission will be visible on the next maintenance pass.
+		// Existing work still uses the locked recovery and settlement path.
+		var active bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assistant_runs WHERE state IN ('queued','running')) FROM assistant_control WHERE singleton_id=1`).Scan(&active); err != nil {
+			return err
+		}
+		if !active {
+			return nil
+		}
 		control, err := assistantLock(ctx, tx)
 		if err != nil {
 			return err

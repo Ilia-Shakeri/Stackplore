@@ -1,17 +1,11 @@
 import { sliceCodePoints } from '@stackplore/api-client';
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  Field,
-  Input,
-} from '@stackplore/ui';
+import { Button, CardContent, CardDescription, CardHeader, Field, Input } from '@stackplore/ui';
+import { ShieldCheck } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { AuthBootPage } from './AuthBootPage';
+import { AuthPanel } from './AuthPanel';
 import { classifyAuthFailure } from './auth-api';
 import { useAuth } from './auth-context';
 import { clearPasswordFields, isValidPasswordText, readFormText } from './auth-form';
@@ -110,102 +104,101 @@ export function SetupPage() {
   };
 
   return (
-    <div className="auth-page">
-      <Card className="auth-card" tone="raised">
-        <CardHeader>
-          <p className="route-page__eyebrow">{t('auth.setup.eyebrow')}</p>
-          <h1 className="ui-card__title">{t('route.setup.title')}</h1>
-          <CardDescription>{t('auth.setup.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form className="auth-form" aria-busy={submitting || undefined} onSubmit={handleSubmit}>
-            {errorKey === null ? null : (
-              <div ref={errorRef} className="auth-form__error" role="alert" tabIndex={-1}>
-                {t(errorKey)}
-              </div>
-            )}
+    <AuthPanel>
+      <CardHeader>
+        <p className="route-page__eyebrow">{t('auth.setup.eyebrow')}</p>
+        <h1 className="ui-card__title">{t('route.setup.title')}</h1>
+        <CardDescription>{t('auth.setup.description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className="auth-form" aria-busy={submitting || undefined} onSubmit={handleSubmit}>
+          {errorKey === null ? null : (
+            <div ref={errorRef} className="auth-form__error" role="alert" tabIndex={-1}>
+              {t(errorKey)}
+            </div>
+          )}
+          <Field
+            label={t('auth.field.displayName')}
+            error={fieldErrors.has('display_name') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoComplete="name"
+              maxLength={512}
+              name="display_name"
+              onInput={(event) => {
+                event.currentTarget.value = sliceCodePoints(event.currentTarget.value, 256);
+              }}
+            />
+          </Field>
+          <Field
+            label={t('auth.field.loginName')}
+            description={t('auth.setup.loginHelp')}
+            error={fieldErrors.has('login_name') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoCapitalize="none"
+              autoComplete="username"
+              dir="ltr"
+              maxLength={64}
+              minLength={3}
+              name="login_name"
+              pattern="[A-Za-z0-9](?:[A-Za-z0-9._-]{1,62}[A-Za-z0-9])"
+              spellCheck={false}
+            />
+          </Field>
+          <Field
+            label={t('auth.field.password')}
+            description={t('auth.field.passwordHelp')}
+            error={fieldErrors.has('password') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoComplete="new-password"
+              dir="ltr"
+              maxLength={128}
+              name="password"
+              type="password"
+            />
+          </Field>
+          <Field
+            label={t('auth.field.passwordConfirmation')}
+            error={fieldErrors.has('password_confirmation') ? t('auth.field.invalid') : undefined}
+            required
+          >
+            <Input
+              autoComplete="new-password"
+              dir="ltr"
+              maxLength={128}
+              name="password_confirmation"
+              type="password"
+            />
+          </Field>
+          {snapshot.bootstrapProofRequired ? (
             <Field
-              label={t('auth.field.displayName')}
-              error={fieldErrors.has('display_name') ? t('auth.field.invalid') : undefined}
+              label={t('auth.field.bootstrapProof')}
+              description={t('auth.setup.bootstrapHelp')}
+              error={fieldErrors.has('bootstrap_proof') ? t('auth.field.invalid') : undefined}
               required
             >
               <Input
-                autoComplete="name"
-                maxLength={512}
-                name="display_name"
-                onInput={(event) => {
-                  event.currentTarget.value = sliceCodePoints(event.currentTarget.value, 256);
-                }}
-              />
-            </Field>
-            <Field
-              label={t('auth.field.loginName')}
-              description={t('auth.setup.loginHelp')}
-              error={fieldErrors.has('login_name') ? t('auth.field.invalid') : undefined}
-              required
-            >
-              <Input
-                autoCapitalize="none"
-                autoComplete="username"
+                autoComplete="off"
                 dir="ltr"
-                maxLength={64}
-                minLength={3}
-                name="login_name"
-                pattern="[A-Za-z0-9](?:[A-Za-z0-9._-]{1,62}[A-Za-z0-9])"
-                spellCheck={false}
-              />
-            </Field>
-            <Field
-              label={t('auth.field.password')}
-              description={t('auth.field.passwordHelp')}
-              error={fieldErrors.has('password') ? t('auth.field.invalid') : undefined}
-              required
-            >
-              <Input
-                autoComplete="new-password"
-                dir="ltr"
-                maxLength={128}
-                name="password"
+                maxLength={43}
+                minLength={43}
+                name="bootstrap_proof"
+                pattern="[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]"
                 type="password"
               />
             </Field>
-            <Field
-              label={t('auth.field.passwordConfirmation')}
-              error={fieldErrors.has('password_confirmation') ? t('auth.field.invalid') : undefined}
-              required
-            >
-              <Input
-                autoComplete="new-password"
-                dir="ltr"
-                maxLength={128}
-                name="password_confirmation"
-                type="password"
-              />
-            </Field>
-            {snapshot.bootstrapProofRequired ? (
-              <Field
-                label={t('auth.field.bootstrapProof')}
-                description={t('auth.setup.bootstrapHelp')}
-                error={fieldErrors.has('bootstrap_proof') ? t('auth.field.invalid') : undefined}
-                required
-              >
-                <Input
-                  autoComplete="off"
-                  dir="ltr"
-                  maxLength={43}
-                  minLength={43}
-                  name="bootstrap_proof"
-                  pattern="[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]"
-                  type="password"
-                />
-              </Field>
-            ) : null}
-            <Button className="auth-form__submit" loading={submitting} type="submit">
-              {t('auth.setup.submit')}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          ) : null}
+          <Button className="auth-form__submit" loading={submitting} type="submit">
+            {submitting ? null : <ShieldCheck aria-hidden="true" />}
+            {t('auth.setup.submit')}
+          </Button>
+        </form>
+      </CardContent>
+    </AuthPanel>
   );
 }

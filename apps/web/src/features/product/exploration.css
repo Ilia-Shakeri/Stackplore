@@ -21,10 +21,10 @@
 .log-controls select,
 .log-target input,
 .log-target select {
-  background: var(--surface-raised, Canvas);
+  background: var(--sp-glass-panel-raised, Canvas);
   color: inherit;
-  border: 1px solid var(--border-subtle, GrayText);
-  border-radius: 0.5rem;
+  border: 1px solid var(--sp-border-strong, GrayText);
+  border-radius: var(--sp-radius-md);
   padding: 0.6rem;
   min-width: 0;
   width: 100%;
@@ -42,7 +42,11 @@
   width: auto;
 }
 .exploration-pagination {
-  margin-block: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-space-3);
+  margin-block: var(--sp-space-4);
 }
 .exploration-columns {
   margin-block: 0.75rem;

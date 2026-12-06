@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --offline-background: #f4f8fd;
+  --offline-background: #edf3f9;
   --offline-text: #071c35;
   --offline-surface: #ffffff;
   --offline-primary: #075ad4;
@@ -52,7 +52,7 @@ button:focus-visible {
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --offline-background: #06111f;
+  --offline-background: #080f20;
   --offline-text: #eef8ff;
   --offline-surface: #0b1a2d;
   --offline-primary: #43bcff;
@@ -61,7 +61,7 @@ button:focus-visible {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --offline-background: #06111f;
+    --offline-background: #080f20;
     --offline-text: #eef8ff;
     --offline-surface: #0b1a2d;
     --offline-primary: #43bcff;

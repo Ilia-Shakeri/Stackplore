@@ -7,6 +7,9 @@ import {
   type AssistantRunResponse,
   type AssistantResourceCitation,
   type AssistantWindowMinutes,
+  type AssistantIncidentReportReadyResponse,
+  type RunbookReference,
+  parseRunbookReference,
 } from '@stackplore/api-client';
 
 import { type AssistantApi, type AssistantOwner } from './assistant-api';
@@ -82,6 +85,19 @@ const sameRun = (a: AssistantRun, b: AssistantRun) =>
       b.usage_uncertain === a.usage_uncertain &&
       b.usage_conservative === a.usage_conservative));
 
+const sameDocument = (
+  a: AssistantResourceCitation['document_reference'],
+  b: AssistantResourceCitation['document_reference'],
+) =>
+  a === null || b === null
+    ? a === b
+    : a.corpus_id === b.corpus_id &&
+      a.version === b.version &&
+      a.digest === b.digest &&
+      a.document_id === b.document_id &&
+      a.locale === b.locale &&
+      a.generation === b.generation;
+
 // One mounted resource scope. Text and retry material have no persistence path.
 export class AssistantConversation {
   readonly #api: AssistantApi;
@@ -95,6 +111,7 @@ export class AssistantConversation {
   #unsubscribe: (() => void) | undefined;
   #work: AbortController | undefined;
   #citationWork: AbortController | undefined;
+  #reportWork: AbortController | undefined;
   #disposed = false;
   #conversation: string | undefined;
   #request: { readonly input: AssistantRunRequest; readonly key: string } | undefined;
@@ -159,6 +176,8 @@ export class AssistantConversation {
   }
   #begin() {
     this.#work?.abort();
+    this.#reportWork?.abort();
+    this.#reportWork = undefined;
     this.#citationWork?.abort();
     this.#citationWork = undefined;
     this.#epoch += 1;
@@ -169,6 +188,8 @@ export class AssistantConversation {
     this.#epoch += 1;
     this.#work?.abort();
     this.#work = undefined;
+    this.#reportWork?.abort();
+    this.#reportWork = undefined;
     this.#citationWork?.abort();
     this.#citationWork = undefined;
     clearTimeout(this.#timer);
@@ -209,7 +230,7 @@ export class AssistantConversation {
     });
   };
 
-  submit = async () => {
+  submit = async (document?: RunbookReference) => {
     if (
       !this.#valid() ||
       ['admitting', 'pending', 'admission_unknown', 'cancelling'].includes(this.#snapshot.state)
@@ -225,6 +246,12 @@ export class AssistantConversation {
       return;
     }
     try {
+      const selected = document === undefined ? undefined : parseRunbookReference(document);
+      if (
+        selected !== undefined &&
+        (this.#scope.logConsent === true || selected.locale !== this.#scope.locale)
+      )
+        throw new Error('Invalid selected guide');
       this.#request = {
         key: createAssistantIdempotencyKey(),
         input: Object.freeze({
@@ -233,6 +260,14 @@ export class AssistantConversation {
           window_minutes: this.#scope.windowMinutes,
           locale: this.#scope.locale,
           question,
+          ...(selected === undefined
+            ? {}
+            : {
+                reviewed_document: Object.freeze({
+                  consent: true as const,
+                  reference: Object.freeze(selected),
+                }),
+              }),
           ...(this.#scope.goal === 'investigate_incident'
             ? { goal: this.#scope.goal, log_consent: this.#scope.logConsent === true }
             : {}),
@@ -383,7 +418,8 @@ export class AssistantConversation {
         citation.source_id !== response.run.scope.source_id ||
         citation.resource_id !== response.run.scope.resource_id ||
         citation.range.from !== response.run.scope.range.from ||
-        citation.range.to !== response.run.scope.range.to
+        citation.range.to !== response.run.scope.range.to ||
+        !sameDocument(citation.document_reference, reference.document_reference)
       )
         return null;
       return citation;
@@ -393,6 +429,65 @@ export class AssistantConversation {
     } finally {
       controller.abort();
       if (this.#citationWork === controller) this.#citationWork = undefined;
+    }
+  };
+
+  resolveReport = async (
+    runId: string,
+    signal?: AbortSignal,
+  ): Promise<AssistantIncidentReportReadyResponse | null> => {
+    if (!this.#valid() || this.#owner === null || signal?.aborted === true) return null;
+    const response = this.#snapshot.turns.find((turn) => turn.response?.run.id === runId)?.response;
+    if (response?.content_state !== 'ready' || response.run.goal !== 'investigate_incident')
+      return null;
+    this.#reportWork?.abort();
+    const controller = new AbortController();
+    const abort = () => {
+      controller.abort();
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+    this.#reportWork = controller;
+    const epoch = this.#epoch;
+    try {
+      const reply = await this.#api.report(this.#owner, runId, controller.signal);
+      if (
+        !this.#valid(epoch) ||
+        controller.signal.aborted ||
+        this.#snapshot.turns.find((turn) => turn.response?.run.id === runId)?.response !== response
+      )
+        return null;
+      if (reply.content_state !== 'ready' || !sameRun(response.run, reply.run)) {
+        this.erase('unavailable');
+        return null;
+      }
+      if (
+        reply.citations.length !== response.citations.length ||
+        reply.citations.some((ref) => {
+          const original = response.citations.find((item) => item.id === ref.id);
+          return (
+            original === undefined ||
+            original.kind !== ref.kind ||
+            original.observed_at !== ref.observed_at ||
+            original.source_id !== ref.source_id ||
+            original.resource_id !== ref.resource_id ||
+            original.range.from !== ref.range.from ||
+            original.range.to !== ref.range.to ||
+            !sameDocument(original.document_reference, ref.document_reference)
+          );
+        }) ||
+        new TextEncoder().encode(JSON.stringify(reply.report)).byteLength +
+          new TextEncoder().encode(JSON.stringify(response.answer)).byteLength >
+          65536
+      )
+        return null;
+      return reply;
+    } catch (error) {
+      if (this.#valid(epoch) && denied(error)) this.erase('unavailable');
+      return null;
+    } finally {
+      signal?.removeEventListener('abort', abort);
+      controller.abort();
+      if (this.#reportWork === controller) this.#reportWork = undefined;
     }
   };
 

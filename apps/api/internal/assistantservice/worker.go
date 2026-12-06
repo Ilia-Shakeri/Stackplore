@@ -69,8 +69,12 @@ func (service *Service) Run(ctx context.Context) error {
 
 func (service *Service) runOne(ctx context.Context, workerID string) (bool, error) {
 	work, cancel := service.ioContext(ctx)
-	_, err := service.repository.RecoverAssistant(work, service.time(), MaximumMemoryRuns)
-	if err != nil {
+	if service.recoveryCheck != nil {
+		if err := service.recoveryCheck(); err != nil {
+			cancel()
+			return false, ownedError(err)
+		}
+	} else if _, err := service.repository.RecoverAssistant(work, service.time(), MaximumMemoryRuns); err != nil {
 		cancel()
 		return false, ownedError(err)
 	}
@@ -176,11 +180,12 @@ func (service *Service) renewOnce(ctx context.Context, entry *memoryRun) bool {
 	}
 	work, cancel := service.ioContext(ctx)
 	defer cancel()
-	if err := service.authorizer.Authorize(work, actor, run, scope); err != nil {
-		service.invalidateEntry(entry)
-		return false
+	var updated assistant.Run
+	if service.renewAuthorizedLease != nil {
+		updated, err = service.renewAuthorizedLease(work, actor, run, scope, service.lease(run), assistant.MaximumLeaseDuration)
+	} else if err = service.authorizer.Authorize(work, actor, run, scope); err == nil {
+		updated, err = service.repository.RenewAssistantLease(work, service.lease(run), assistant.MaximumLeaseDuration)
 	}
-	updated, err := service.repository.RenewAssistantLease(work, service.lease(run), assistant.MaximumLeaseDuration)
 	if err != nil {
 		service.invalidateEntry(entry)
 		return false

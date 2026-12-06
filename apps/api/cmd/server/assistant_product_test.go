@@ -113,7 +113,7 @@ func assistantProductFixturePorts(t *testing.T) (*assistantProductDatabaseFixtur
 }
 
 func TestAssistantProductDefaultOffDoesNotTouchAnyPorts(t *testing.T) {
-	if runtime, err := buildAssistantProduct(nil, defaultSettings(t), nil, nil, nil, nil); runtime != nil || err != nil {
+	if runtime, err := buildAssistantProduct(nil, defaultSettings(t), nil, nil, nil, nil, nil); runtime != nil || err != nil {
 		t.Fatal("disabled composition touched runtime ports")
 	}
 	(*assistantProductRuntime)(nil).Close()
@@ -126,7 +126,7 @@ func TestAssistantProductReconcilesOnceWithoutProcessorRequests(t *testing.T) {
 	settings := assistantEnabledSettings(t, server.URL)
 	database, providers := assistantProductFixturePorts(t)
 	for range 2 {
-		runtime, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t))
+		runtime, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t), nil)
 		if err != nil || runtime == nil {
 			t.Fatal("enabled composition failed before idle worker")
 		}
@@ -150,7 +150,7 @@ func TestAssistantProductCloseWaitsForCancelledRepositoryWork(t *testing.T) {
 	database.block = true
 	var release sync.Once
 	defer release.Do(func() { close(database.release) })
-	runtime, err := buildAssistantProduct(context.Background(), assistantEnabledSettings(t, "http://127.0.0.1:59641"), database, providers, providers, discardLogger(t))
+	runtime, err := buildAssistantProduct(context.Background(), assistantEnabledSettings(t, "http://127.0.0.1:59641"), database, providers, providers, discardLogger(t), nil)
 	if err != nil {
 		t.Fatal("construct joined runtime fixture")
 	}
@@ -197,14 +197,14 @@ func TestAssistantProductRefusesUnsafeCompositionAndControlDowngrades(t *testing
 		current := settings
 		database, providers = assistantProductFixturePorts(t)
 		mutate(&current, database)
-		if runtime, err := buildAssistantProduct(context.Background(), current, database, providers, providers, discardLogger(t)); runtime != nil || !errors.Is(err, errAssistantStart) {
+		if runtime, err := buildAssistantProduct(context.Background(), current, database, providers, providers, discardLogger(t), nil); runtime != nil || !errors.Is(err, errAssistantStart) {
 			if runtime != nil {
 				runtime.Close()
 			}
 			t.Fatal("unsafe runtime composition accepted")
 		}
 	}
-	if runtime, err := buildAssistantProduct(context.Background(), settings, &fakeDatabase{}, providers, providers, discardLogger(t)); runtime != nil || err != errAssistantStart {
+	if runtime, err := buildAssistantProduct(context.Background(), settings, &fakeDatabase{}, providers, providers, discardLogger(t), nil); runtime != nil || err != errAssistantStart {
 		t.Fatal("missing complete product repository accepted")
 	}
 }
@@ -228,7 +228,7 @@ func TestAssistantProductBindingChangesWithPinsAndLimits(t *testing.T) {
 func TestAssistantProductRetainedOperatorStopSurvivesRestart(t *testing.T) {
 	database, providers := assistantProductFixturePorts(t)
 	settings := assistantEnabledSettings(t, "http://127.0.0.1:59641")
-	runtime, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t))
+	runtime, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t), nil)
 	if err != nil || runtime == nil {
 		t.Fatal("construct initial enabled fixture")
 	}
@@ -236,7 +236,7 @@ func TestAssistantProductRetainedOperatorStopSurvivesRestart(t *testing.T) {
 	database.mu.Lock()
 	database.settings.Enabled = false
 	database.mu.Unlock()
-	if resumed, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t)); resumed != nil || err != nil {
+	if resumed, err := buildAssistantProduct(context.Background(), settings, database, providers, providers, discardLogger(t), nil); resumed != nil || err != nil {
 		if resumed != nil {
 			resumed.Close()
 		}

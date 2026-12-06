@@ -41,6 +41,8 @@ var (
 type Evidence struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
+	// Guidance is trusted validator metadata, not a processor-selected permission.
+	Guidance bool `json:"-"`
 }
 
 // Request contains volatile input supplied only after the shared privacy policy.
@@ -90,6 +92,7 @@ func (Request) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 type CountedInput struct {
 	Tokens       []int32
 	ReferenceIDs []string
+	GuidanceIDs  []string
 	Bytes        int
 	Revision     string
 }
@@ -286,34 +289,79 @@ func boundedID(value string, maximum int) bool {
 
 // AnswerSchema returns a fresh closed schema; callers cannot change the next one.
 func AnswerSchema() json.RawMessage {
-	return json.RawMessage(`{"type":"object","additionalProperties":false,"required":["sections"],"properties":{"sections":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["kind","text","citations"],"properties":{"kind":{"type":"string","enum":["facts","hypotheses","gaps","next_checks"]},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":{"type":"array","maxItems":64,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":128}}}}}}}`)
+	return answerSchemaForSections(answerSectionSchema(allAnswerSectionKinds,
+		`{"type":"array","maxItems":64,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":128}}`))
 }
+
+const allAnswerSectionKinds = `["facts","hypotheses","gaps","next_checks"]`
 
 // AnswerSchemaForReferences limits generation to the authorized request IDs.
 // Validation after generation remains mandatory, including citation semantics.
 func AnswerSchemaForReferences(ids []string) (json.RawMessage, error) {
+	if _, err := answerReferenceSet(ids); err != nil {
+		return nil, err
+	}
+	return answerSchemaForSections(answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))), nil
+}
+
+// AnswerSchemaForGuidedReferences reserves guidance citations for hypotheses
+// and next checks. The authorized request references still bound both branches.
+func AnswerSchemaForGuidedReferences(ids, guidanceIDs []string) (json.RawMessage, error) {
+	if len(guidanceIDs) == 0 {
+		return AnswerSchemaForReferences(ids)
+	}
+	if len(guidanceIDs) > len(ids) {
+		return nil, ErrInvalid
+	}
+	observations, err := answerReferenceSet(ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range guidanceIDs {
+		if _, ok := observations[id]; !ok {
+			return nil, ErrInvalid
+		}
+		delete(observations, id)
+	}
+	observationIDs := make([]string, 0, len(observations))
+	for _, id := range ids {
+		if _, ok := observations[id]; ok {
+			observationIDs = append(observationIDs, id)
+		}
+	}
+	observed := answerSectionSchema(`["facts","gaps"]`, answerCitationSchema(observationIDs))
+	advisory := answerSectionSchema(`["hypotheses","next_checks"]`, answerCitationSchema(ids))
+	return answerSchemaForSections(`{"anyOf":[` + observed + "," + advisory + `]}`), nil
+}
+
+func answerReferenceSet(ids []string) (map[string]struct{}, error) {
 	if len(ids) > MaximumEvidence {
 		return nil, ErrInvalid
 	}
-	seen := make(map[string]bool, len(ids))
+	references := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
-		if !boundedID(id, MaximumReferenceLength) || seen[id] {
+		if _, exists := references[id]; exists || !boundedID(id, MaximumReferenceLength) {
 			return nil, ErrInvalid
 		}
-		seen[id] = true
+		references[id] = struct{}{}
 	}
-	citations := `{"type":"array","maxItems":0,"items":{"type":"string"}}`
-	if len(ids) > 0 {
-		encoded, err := json.Marshal(ids)
-		if err != nil {
-			return nil, ErrInvalid
-		}
-		citations = `{"type":"array","maxItems":` + fmt.Sprint(len(ids)) + `,"uniqueItems":true,"items":{"type":"string","enum":` + string(encoded) + `}}`
+	return references, nil
+}
+
+func answerCitationSchema(ids []string) string {
+	if len(ids) == 0 {
+		return `{"type":"array","maxItems":0,"items":{"type":"string"}}`
 	}
-	original := `{"type":"array","maxItems":64,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":128}}`
-	base := string(AnswerSchema())
-	if strings.Count(base, original) != 1 {
-		return nil, ErrInvalid
-	}
-	return json.RawMessage(strings.Replace(base, original, citations, 1)), nil
+	// A slice of bounded strings always marshals to JSON.
+	encoded, _ := json.Marshal(ids)
+	return `{"type":"array","maxItems":` + fmt.Sprint(len(ids)) + `,"uniqueItems":true,"items":{"type":"string","enum":` + string(encoded) + `}}`
+}
+
+func answerSectionSchema(kinds, citations string) string {
+	return `{"type":"object","additionalProperties":false,"required":["kind","text","citations"],"properties":{"kind":{"type":"string","enum":` + kinds +
+		`},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
+}
+
+func answerSchemaForSections(section string) json.RawMessage {
+	return json.RawMessage(`{"type":"object","additionalProperties":false,"required":["sections"],"properties":{"sections":{"type":"array","minItems":1,"maxItems":12,"items":` + section + `}}}`)
 }

@@ -10,6 +10,28 @@ const same = (actual, expected) =>
 const readResponses = ['200', '400', '401', '403', '404', '413', '429', '500', '503'];
 export const assistantRoutePolicies = new Map([
   [
+    '/assistant/history',
+    {
+      get: {
+        operationId: 'listAssistantHistory',
+        requestBody: false,
+        responses: readResponses,
+        security: ['BrowserSession'],
+      },
+    },
+  ],
+  [
+    '/assistant/runs/{run_id}/report',
+    {
+      get: {
+        operationId: 'getAssistantIncidentReport',
+        requestBody: false,
+        responses: readResponses,
+        security: ['BrowserSession'],
+      },
+    },
+  ],
+  [
     '/assistant/runs',
     {
       post: {
@@ -93,6 +115,15 @@ export const assistantSchemaNames = [
   'AssistantReadCoverage',
   'AssistantReadyResponse',
   'AssistantRunResponse',
+  'AssistantHistoryCursor',
+  'AssistantHistoryEntry',
+  'AssistantHistoryResponse',
+  'AssistantIncidentMetric',
+  'AssistantIncidentObservation',
+  'AssistantIncidentHypothesis',
+  'AssistantIncidentReport',
+  'AssistantIncidentReportReadyResponse',
+  'AssistantIncidentReportResponse',
   'AssistantStatusEvent',
   'AssistantResetEvent',
 ];
@@ -143,6 +174,52 @@ export const inspectAssistantPolicy = (document) => {
   const bounded = (value, minimum, maximum) =>
     value?.type === 'integer' && value.minimum === minimum && value.maximum === maximum;
 
+  closed('AssistantHistoryEntry', [
+    'id',
+    'source_id',
+    'resource_id',
+    'goal',
+    'state',
+    'created_at',
+    'updated_at',
+    'range',
+    'tool_calls',
+    'inference_calls',
+    'usage_uncertain',
+  ]);
+  closed('AssistantHistoryResponse', ['entries', 'next_cursor']);
+  for (const [field, target] of [
+    ['id', 'AssistantRunId'],
+    ['source_id', 'SourceId'],
+    ['state', 'AssistantRunState'],
+    ['created_at', 'Timestamp'],
+    ['updated_at', 'Timestamp'],
+    ['range', 'AssistantTimeRange'],
+  ])
+    ref('AssistantHistoryEntry', field, target);
+  const historyEntry = schemas.AssistantHistoryEntry?.properties;
+  const historyPage = schemas.AssistantHistoryResponse?.properties;
+  check(
+    schemas.AssistantHistoryCursor?.type === 'string' &&
+      schemas.AssistantHistoryCursor.minLength === 45 &&
+      schemas.AssistantHistoryCursor.maxLength === 768 &&
+      schemas.AssistantHistoryCursor.pattern === '^[A-Za-z0-9_-]{1,724}\\.[A-Za-z0-9_-]{43}$' &&
+      same(historyEntry?.goal?.enum, ['explain_resource', 'investigate_incident']) &&
+      historyEntry?.resource_id?.oneOf?.length === 2 &&
+      historyEntry.resource_id.oneOf[0].$ref === schemaRef('ResourceId') &&
+      historyEntry.resource_id.oneOf[1].type === 'null' &&
+      bounded(historyEntry?.tool_calls, 0, 12) &&
+      bounded(historyEntry?.inference_calls, 0, 3) &&
+      historyEntry?.usage_uncertain?.type === 'boolean' &&
+      historyPage?.entries?.type === 'array' &&
+      historyPage.entries.maxItems === 10 &&
+      historyPage.entries.items?.$ref === schemaRef('AssistantHistoryEntry') &&
+      historyPage?.next_cursor?.oneOf?.length === 2 &&
+      historyPage.next_cursor.oneOf[0].$ref === schemaRef('AssistantHistoryCursor') &&
+      historyPage.next_cursor.oneOf[1].type === 'null',
+    'history.closed_bounds',
+  );
+
   closed(
     'AssistantRunRequest',
     [
@@ -154,6 +231,7 @@ export const inspectAssistantPolicy = (document) => {
       'conversation_id',
       'goal',
       'log_consent',
+      'reviewed_document',
     ],
     ['source_id', 'resource_id', 'window_minutes', 'locale', 'question'],
   );
@@ -175,6 +253,16 @@ export const inspectAssistantPolicy = (document) => {
     'request.log_consent',
   );
   const question = schemas.AssistantRunRequest?.properties?.question;
+  const selectedGuide = schemas.AssistantRunRequest?.properties?.reviewed_document;
+  check(
+    selectedGuide?.type === 'object' &&
+      selectedGuide.additionalProperties === false &&
+      same(selectedGuide.required, ['consent', 'reference']) &&
+      same(Object.keys(selectedGuide.properties ?? {}), ['consent', 'reference']) &&
+      selectedGuide.properties.consent?.const === true &&
+      selectedGuide.properties.reference?.$ref === schemaRef('RunbookReference'),
+    'request.reviewed_document',
+  );
   check(
     question?.type === 'string' &&
       question.minLength === 1 &&
@@ -320,6 +408,7 @@ export const inspectAssistantPolicy = (document) => {
     'resource_id',
     'observed_at',
     'range',
+    'document_reference',
   ]);
   check(
     same(schemas.AssistantResourceCitation?.properties?.kind?.enum, [
@@ -329,6 +418,9 @@ export const inspectAssistantPolicy = (document) => {
       'event',
       'relationship',
       'log',
+      'alert',
+      'workload',
+      'document',
     ]),
     'citation.resource',
   );
@@ -347,6 +439,9 @@ export const inspectAssistantPolicy = (document) => {
       'events',
       'topology',
       'logs',
+      'alert_history',
+      'workload_history',
+      'reviewed_document',
     ]),
     'coverage.tools',
   );
@@ -371,8 +466,8 @@ export const inspectAssistantPolicy = (document) => {
   const coverage = schemas.AssistantReadyResponse?.properties?.coverage;
   check(
     coverage?.type === 'array' &&
-      coverage.minItems === 5 &&
-      coverage.maxItems === 6 &&
+      coverage.minItems === 2 &&
+      coverage.maxItems === 8 &&
       coverage.items?.$ref === schemaRef('AssistantReadCoverage'),
     'coverage.bounded',
   );
@@ -431,6 +526,206 @@ export const inspectAssistantPolicy = (document) => {
       schemas.AssistantAnswerText.description?.includes('4096 UTF-8 bytes'),
     'answer.inert_byte_bound',
   );
+  closed('AssistantIncidentMetric', ['name', 'unit', 'value', 'interval_seconds']);
+  check(
+    same(schemas.AssistantIncidentMetric?.properties?.name?.enum, [
+      'cpu.usage.cores',
+      'memory.usage.bytes',
+      'restart.count',
+      'network.receive.bytes_total',
+      'network.send.bytes_total',
+      'cpu.request.cores',
+      'cpu.limit.cores',
+      'memory.request.bytes',
+      'memory.limit.bytes',
+    ]) &&
+      same(schemas.AssistantIncidentMetric?.properties?.unit?.enum, ['cores', 'bytes', 'count']) &&
+      schemas.AssistantIncidentMetric?.properties?.value?.type === 'number' &&
+      schemas.AssistantIncidentMetric.properties.value.minimum === 0 &&
+      schemas.AssistantIncidentMetric.properties.value.maximum === 9007199254740991 &&
+      bounded(schemas.AssistantIncidentMetric?.properties?.interval_seconds, 0, 86400),
+    'report.metric',
+  );
+  const observationFields = [
+    'citation_id',
+    'kind',
+    'at',
+    'time_basis',
+    'availability',
+    'completeness',
+    'synthetic',
+    'health',
+    'metric',
+    'severity',
+    'redacted',
+    'truncated',
+  ];
+  closed(
+    'AssistantIncidentObservation',
+    [...observationFields, 'alert', 'workload'],
+    observationFields,
+  );
+  ref('AssistantIncidentObservation', 'citation_id', 'AssistantCitationId');
+  ref('AssistantIncidentObservation', 'at', 'Timestamp');
+  ref('AssistantIncidentObservation', 'completeness', 'Completeness');
+  const observation = schemas.AssistantIncidentObservation?.properties;
+  const alert = observation?.alert;
+  const workload = observation?.workload;
+  check(
+    alert?.type === 'object' &&
+      alert.additionalProperties === false &&
+      same(alert.required, ['from', 'to']) &&
+      same(Object.keys(alert.properties ?? {}), ['from', 'to']) &&
+      alert.properties.from.oneOf?.length === 2 &&
+      alert.properties.from.oneOf[0].type === 'string' &&
+      same(alert.properties.from.oneOf[0].enum, [
+        'pending',
+        'firing',
+        'acknowledged',
+        'resolved',
+      ]) &&
+      alert.properties.from.oneOf[1].type === 'null' &&
+      alert.properties.to.type === 'string' &&
+      same(alert.properties.to.enum, ['pending', 'firing', 'acknowledged', 'resolved']) &&
+      workload?.type === 'object' &&
+      workload.additionalProperties === false &&
+      same(workload.required, ['desired', 'ready']) &&
+      same(Object.keys(workload.properties ?? {}), ['desired', 'ready']) &&
+      ['desired', 'ready'].every(
+        (key) =>
+          workload.properties[key]?.oneOf?.length === 2 &&
+          bounded(workload.properties[key].oneOf[0], 0, 9007199254740991) &&
+          workload.properties[key].oneOf[1].type === 'null',
+      ),
+    'report.history',
+  );
+  check(
+    same(observation?.kind?.enum, [
+      'resource',
+      'health',
+      'metric',
+      'event',
+      'relationship',
+      'log',
+      'alert',
+      'workload',
+    ]) &&
+      same(observation?.time_basis?.enum, ['observed', 'sampled', 'occurred']) &&
+      same(observation?.availability?.enum, ['available', 'stale', 'unavailable', 'unsupported']) &&
+      same(observation?.health?.enum, ['', 'healthy', 'degraded', 'unhealthy', 'unknown']) &&
+      same(observation?.severity?.enum, [
+        '',
+        'trace',
+        'debug',
+        'info',
+        'warning',
+        'error',
+        'critical',
+        'unknown',
+      ]) &&
+      ['synthetic', 'redacted', 'truncated'].every(
+        (key) => observation?.[key]?.type === 'boolean',
+      ) &&
+      observation?.metric?.oneOf?.length === 2 &&
+      observation.metric.oneOf[0].$ref === schemaRef('AssistantIncidentMetric') &&
+      observation.metric.oneOf[1].type === 'null',
+    'report.observation',
+  );
+  closed('AssistantIncidentHypothesis', ['code', 'rank', 'qualified', 'supporting', 'contrary']);
+  const hypothesis = schemas.AssistantIncidentHypothesis?.properties;
+  check(
+    same(hypothesis?.code?.enum, [
+      'memory_pressure_possible',
+      'cpu_pressure_possible',
+      'restart_related_possible',
+      'health_problem_possible',
+      'workload_shortfall_possible',
+    ]) &&
+      bounded(hypothesis?.rank, 1, 5) &&
+      hypothesis?.qualified?.type === 'boolean' &&
+      hypothesis.qualified.const === true &&
+      ['supporting', 'contrary'].every(
+        (key) =>
+          hypothesis?.[key]?.type === 'array' &&
+          hypothesis[key].maxItems === 2 &&
+          hypothesis[key].uniqueItems === true &&
+          hypothesis[key].items?.$ref === schemaRef('AssistantCitationId'),
+      ) &&
+      hypothesis.supporting.minItems === 1 &&
+      (hypothesis.contrary.minItems ?? 0) === 0,
+    'report.hypothesis',
+  );
+  closed('AssistantIncidentReport', ['timeline', 'hypotheses', 'gaps', 'next_reads']);
+  const report = schemas.AssistantIncidentReport?.properties;
+  check(
+    report?.timeline?.type === 'array' &&
+      report.timeline.minItems === 1 &&
+      report.timeline.maxItems === 64 &&
+      report.timeline.items?.$ref === schemaRef('AssistantIncidentObservation') &&
+      report?.hypotheses?.type === 'array' &&
+      report.hypotheses.maxItems === 5 &&
+      report.hypotheses.items?.$ref === schemaRef('AssistantIncidentHypothesis') &&
+      report?.gaps?.type === 'array' &&
+      report.gaps.minItems === 1 &&
+      report.gaps.maxItems === 12 &&
+      report.gaps.uniqueItems === true &&
+      same(report.gaps.items?.enum, [
+        'alerts_not_read',
+        'workload_history_not_read',
+        'cause_unproven',
+        'limited_evidence',
+        'matching_limits_missing',
+        'metrics_missing',
+        'events_missing',
+        'conflicting_samples',
+        'restart_counter_reset',
+        'conflicting_health',
+        'out_of_window_observation',
+      ]) &&
+      report?.next_reads?.type === 'array' &&
+      report.next_reads.minItems === 5 &&
+      report.next_reads.maxItems === 5 &&
+      report.next_reads.uniqueItems === true &&
+      same(report.next_reads.items?.enum, [
+        'review_health',
+        'review_metrics',
+        'review_events',
+        'review_alert_history',
+        'review_workload_history',
+      ]),
+    'report.bounds',
+  );
+  closed('AssistantIncidentReportReadyResponse', [
+    'run',
+    'content_state',
+    'report',
+    'citations',
+    'coverage',
+  ]);
+  ref('AssistantIncidentReportReadyResponse', 'run', 'AssistantCompletedRun');
+  ref('AssistantIncidentReportReadyResponse', 'report', 'AssistantIncidentReport');
+  const reportReady = schemas.AssistantIncidentReportReadyResponse?.properties;
+  check(
+    reportReady?.content_state?.const === 'ready' &&
+      reportReady?.citations?.type === 'array' &&
+      reportReady.citations.minItems === 1 &&
+      reportReady.citations.maxItems === 64 &&
+      reportReady.citations.items?.$ref === schemaRef('AssistantResourceCitation') &&
+      reportReady?.coverage?.type === 'array' &&
+      reportReady.coverage.minItems === 7 &&
+      reportReady.coverage.maxItems === 8 &&
+      reportReady.coverage.items?.$ref === schemaRef('AssistantReadCoverage') &&
+      same(
+        schemas.AssistantIncidentReportResponse?.oneOf?.map((item) => item.$ref),
+        [
+          'AssistantPendingResponse',
+          'AssistantLostResponse',
+          'AssistantUnavailableResponse',
+          'AssistantIncidentReportReadyResponse',
+        ].map(schemaRef),
+      ),
+    'report.response',
+  );
   closed('AssistantStatusEvent', ['run_id', 'sequence', 'version', 'state', 'at']);
   ref('AssistantStatusEvent', 'run_id', 'AssistantRunId');
   ref('AssistantStatusEvent', 'state', 'AssistantRunState');
@@ -481,17 +776,43 @@ export const inspectAssistantPolicy = (document) => {
       const operation = document.paths?.[path]?.[method];
       const expected = [
         'RequestId',
-        ...(path === '/assistant/runs' ? ['AssistantIdempotencyKey'] : ['AssistantRunId']),
+        ...(path === '/assistant/history'
+          ? []
+          : path === '/assistant/runs'
+            ? ['AssistantIdempotencyKey']
+            : ['AssistantRunId']),
       ];
       if (path.endsWith('/{citation_id}')) expected.push('AssistantCitationId');
       if (path.endsWith('/events')) expected.push('AssistantLastEventId');
       check(
         same(
-          operation?.parameters?.map((item) => item.$ref),
+          operation?.parameters
+            ?.filter((item) => path !== '/assistant/history' || item.$ref !== undefined)
+            .map((item) => item.$ref),
           expected.map(parameterRef),
         ),
         `${policy.operationId}.parameters`,
       );
+      if (path === '/assistant/history') {
+        const query = operation?.parameters?.filter((item) => item.in === 'query') ?? [];
+        check(
+          operation?.parameters?.length === 4 &&
+            same(
+              query.map((item) => item.name),
+              ['state', 'limit', 'cursor'],
+            ) &&
+            query.every(
+              (item) =>
+                item.required !== true &&
+                (item.name === 'state'
+                  ? item.schema?.$ref === schemaRef('AssistantRunState')
+                  : item.name === 'cursor'
+                    ? item.schema?.$ref === schemaRef('AssistantHistoryCursor')
+                    : bounded(item.schema, 1, 10) && item.schema.default === 10),
+            ),
+          'history.parameters',
+        );
+      }
       check(
         Array.isArray(operation?.security) &&
           operation.security.length === 1 &&
@@ -516,11 +837,16 @@ export const inspectAssistantPolicy = (document) => {
       if (path.endsWith('/events')) {
         check(response?.$ref === '#/components/responses/AssistantStatusStream', 'stream.response');
       } else {
-        const target = path.endsWith('/{citation_id}')
-          ? 'AssistantResourceCitation'
-          : method === 'get'
-            ? 'AssistantRunResponse'
-            : 'AssistantRunReceipt';
+        const target =
+          path === '/assistant/history'
+            ? 'AssistantHistoryResponse'
+            : path.endsWith('/{citation_id}')
+              ? 'AssistantResourceCitation'
+              : path.endsWith('/report')
+                ? 'AssistantIncidentReportResponse'
+                : method === 'get'
+                  ? 'AssistantRunResponse'
+                  : 'AssistantRunReceipt';
         check(
           response?.headers?.['Cache-Control']?.schema?.const === 'no-store' &&
             response.headers?.['Set-Cookie']?.$ref === '#/components/headers/BrowserStateUpdate' &&
@@ -568,6 +894,34 @@ export const runAssistantPolicySelfTests = (document) => {
   };
   reject('AssistantRunRequest.closed', (value) => {
     value.components.schemas.AssistantRunRequest.additionalProperties = true;
+  });
+  reject('AssistantHistoryEntry.closed', (value) => {
+    value.components.schemas.AssistantHistoryEntry.properties.question = { type: 'string' };
+  });
+  reject('history.closed_bounds', (value) => {
+    value.components.schemas.AssistantHistoryResponse.properties.entries.maxItems = 11;
+  });
+  reject('history.parameters', (value) => {
+    value.paths['/assistant/history'].get.parameters.push({
+      name: 'owner',
+      in: 'query',
+      schema: { type: 'string' },
+    });
+  });
+  reject('report.hypothesis', (value) => {
+    value.components.schemas.AssistantIncidentHypothesis.properties.qualified.const = false;
+  });
+  reject('report.hypothesis', (value) => {
+    value.components.schemas.AssistantIncidentHypothesis.properties.code.enum.push('cause_proven');
+  });
+  reject('AssistantIncidentObservation.closed', (value) => {
+    value.components.schemas.AssistantIncidentObservation.properties.message = { type: 'string' };
+  });
+  reject('report.bounds', (value) => {
+    value.components.schemas.AssistantIncidentReport.properties.timeline.maxItems = 65;
+  });
+  reject('getAssistantIncidentReport.no_body', (value) => {
+    value.paths['/assistant/runs/{run_id}/report'].get.requestBody = { required: true };
   });
   reject('AssistantRunRequest.closed', (value) => {
     value.components.schemas.AssistantRunRequest.properties.profile = {

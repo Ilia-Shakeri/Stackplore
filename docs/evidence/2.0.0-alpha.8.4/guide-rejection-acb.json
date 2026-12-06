@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source_revision": "acb7f2ef438798c307e0a4bc233928419d10d934",
+  "run_id": 46444774511,
+  "job_id": 141939390282,
+  "status": "failed",
+  "error_code": "hosted_processor.browser_failed",
+  "locale": "en",
+  "role": "viewer",
+  "phase": "completion",
+  "runner": {
+    "platform": "linux",
+    "architecture": "x64",
+    "logical_cpus": 4,
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "host_memory_bytes": 16464257024
+  },
+  "engine_response": {
+    "ordinal": 6,
+    "started_epoch_ms": 1796050929811,
+    "input_tokens": 693,
+    "output_limit": 512,
+    "elapsed_ms": 12117,
+    "http_status": 200,
+    "fault": "none",
+    "output_tokens": 71,
+    "complete": true,
+    "input_match": true,
+    "sections": 2,
+    "citation_count": 2,
+    "section_shape": [
+      {
+        "kind": "facts",
+        "observation": 0,
+        "guidance": 1,
+        "other": 0,
+        "duplicates": 0,
+        "citation_array": true
+      },
+      {
+        "kind": "gaps",
+        "observation": 0,
+        "guidance": 1,
+        "other": 0,
+        "duplicates": 0,
+        "citation_array": true
+      }
+    ],
+    "dispatched_epoch_ms": 1796050929811,
+    "finished_epoch_ms": 1796050941928
+  },
+  "processor_stopped": true,
+  "postgres_stopped": true
+}

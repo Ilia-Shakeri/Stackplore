@@ -1,9 +1,52 @@
 .assistant {
-  border: 1px solid var(--sp-border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--sp-glass-border);
+  border-radius: var(--sp-radius-xl);
+  background: var(--sp-glass-panel);
+  box-shadow: var(--sp-glass-shadow);
   padding: 1.25rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.assistant__guide {
+  border: 1px solid var(--sp-border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-block: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant__document-text {
+  max-block-size: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.assistant__guide form,
+.assistant__guide article {
+  display: grid;
+  gap: 0.75rem;
+}
+.assistant-history-list {
+  display: grid;
+  gap: 1rem;
+  padding-inline-start: 1.5rem;
+}
+.assistant-history-row {
+  padding-block: 0.5rem 1rem;
+  border-block-end: 1px solid var(--sp-border);
+  overflow-wrap: anywhere;
+}
+.assistant-history-row h3 {
+  margin-block: 0 0.5rem;
+}
+.assistant-history-row dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+}
+.assistant-history-row dd {
+  margin: 0;
+  min-width: 0;
 }
 .assistant__header,
 .assistant__actions {
@@ -102,6 +145,33 @@
 .assistant__actions > button {
   max-width: 100%;
   white-space: normal;
+}
+.assistant__report {
+  margin-block: 1rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--sp-border);
+  min-inline-size: 0;
+}
+.assistant__report-table {
+  max-inline-size: 100%;
+  overflow: auto;
+}
+.assistant__report table {
+  width: 100%;
+  min-inline-size: 48rem;
+  border-collapse: collapse;
+}
+.assistant__report th,
+.assistant__report td {
+  padding: 0.75rem;
+  border-block-end: 1px solid var(--sp-border);
+  text-align: start;
+  vertical-align: top;
+}
+.assistant__report caption {
+  padding-block: 0.75rem;
+  text-align: start;
+  color: var(--sp-text-muted);
 }
 @media (max-width: 40rem) {
   .assistant {

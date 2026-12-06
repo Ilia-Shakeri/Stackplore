@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "version": "2.0.0-alpha.8.5",
+  "tag": "v2.0.0-alpha.8.5",
+  "source_revision": "6014a273c7fb6cbb57f31b8951e08607bd04da2d",
+  "source_verification_run_id": 46489952525,
+  "exact_tag_verification_run_id": 46494788110,
+  "exact_tag_jobs_passed": 8,
+  "release_run_id": 46494788511,
+  "release_id": 463864575,
+  "published_at": "2026-11-30T19:51:37Z",
+  "prerelease": true,
+  "uploaded_assets": 39,
+  "sha256_metadata_entries": 39,
+  "independent_linux_verification_run_id": 46500119362,
+  "linux_recovery_archive_digest_matches_published": true
+}

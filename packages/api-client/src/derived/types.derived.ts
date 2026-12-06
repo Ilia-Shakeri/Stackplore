@@ -2,6 +2,149 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}/api/v1` | (string & {});
 };
 
+export type RunbookId = string;
+
+export type RunbookDigest = string;
+
+export type RunbookDocument = {
+  id: RunbookId;
+  locale: AssistantLocale;
+  /**
+   * At most 256 UTF-8 bytes of visible prose.
+   */
+  title: string;
+  /**
+   * At most 16384 UTF-8 bytes; inert plain text. LF and tab are allowed.
+   */
+  body: string;
+};
+
+export type RunbookProvenance = {
+  kind: 'operator_authored' | 'licensed_copy' | 'public_domain';
+  /**
+   * At most 512 UTF-8 bytes of inert source attribution; never fetched.
+   */
+  source: string;
+  /**
+   * At most 128 UTF-8 bytes recording the operator's usage basis; not legal certification.
+   */
+  license: string;
+  /**
+   * Operator explicitly reviewed rights for the installation's current document use.
+   */
+  use_reviewed: true;
+  /**
+   * Explicit operator review for excerpts sent to the installation's configured local processor. Migrated approvals remain reference-only until reapproved.
+   */
+  assistance_reviewed: boolean;
+};
+
+export type RunbookContent = {
+  document: RunbookDocument;
+  /**
+   * Null denotes a legacy revision without recorded provenance; never inferred permission.
+   */
+  provenance: RunbookProvenance | null;
+};
+
+export type RunbookCorpus = {
+  id: RunbookId;
+  version: number;
+  /**
+   * Empty only in an exact revocation target stub.
+   */
+  audience: 'administrators' | 'all_users' | '';
+  /**
+   * Nonempty for approval; empty for revocation. Combined persisted text is at most 512 KiB.
+   */
+  documents: Array<RunbookDocument>;
+  /**
+   * Required recorded review for approval; null only for revocation.
+   */
+  provenance: RunbookProvenance | null;
+};
+
+/**
+ * Approval requires version expected_version plus one and valid nonempty prose. Revocation uses current version, digest, empty audience and documents. The deployment body cap can be stricter than material limits.
+ */
+export type RunbookMaterial = {
+  action: 'approve' | 'revoke';
+  expected_version: number;
+  generation: number;
+  /**
+   * Empty for approval; server hashes exact submitted prose. Revocation requires the current digest.
+   */
+  digest: string;
+  corpus: RunbookCorpus;
+};
+
+export type RunbookPreview = {
+  digest: RunbookDigest;
+  confirmation_token: Proof;
+  expires_at: Timestamp;
+};
+
+export type RunbookCommit = {
+  material: RunbookMaterial;
+  confirmation_token: Proof;
+  confirmed: true;
+};
+
+export type RunbookRevision = {
+  id: RunbookId;
+  version: number;
+  digest: RunbookDigest;
+  audience: 'administrators' | 'all_users';
+  approved: boolean;
+  generation: number;
+  documents: number;
+  bytes: number;
+  /**
+   * Null denotes a legacy revision with no recorded source review.
+   */
+  provenance: RunbookProvenance | null;
+};
+
+export type RunbookCatalog = {
+  generation: number;
+  version: number;
+  revisions: Array<RunbookRevision>;
+  maximum_request_bytes: number;
+};
+
+export type RunbookReference = {
+  corpus_id: RunbookId;
+  version: number;
+  digest: RunbookDigest;
+  document_id: RunbookId;
+  locale: AssistantLocale;
+  generation: number;
+};
+
+export type RunbookSearch = {
+  /**
+   * At most 256 UTF-8 bytes. Never persisted by this feature.
+   */
+  query: string;
+  locale: AssistantLocale;
+  limit: number;
+  cursor: string;
+};
+
+export type RunbookHit = {
+  reference: RunbookReference;
+  title: string;
+  /**
+   * First at most 512 UTF-8 bytes; can contain leading whitespace.
+   */
+  snippet: string;
+};
+
+export type RunbookResults = {
+  hits: Array<RunbookHit>;
+  next_cursor: string;
+};
+
 /**
  * Server-issued opaque private run identity; it grants no authority by itself.
  */
@@ -51,6 +194,13 @@ export type AssistantRunRequest = {
   conversation_id?: AssistantConversationId;
   goal?: 'explain_resource' | 'investigate_incident';
   log_consent?: boolean;
+  /**
+   * Explicit selection of one currently approved same-language guide. Requires operator-reviewed local assistance use. Cannot be combined with logs. Sends a bounded excerpt, never a caller-supplied document body.
+   */
+  reviewed_document?: {
+    consent: true;
+    reference: RunbookReference;
+  };
 };
 
 /**
@@ -148,22 +298,44 @@ export type AssistantAnswer = {
 };
 
 /**
- * Exact observation family mapped to the authorized selected-resource view; no href, path or raw observation text. Ordinary explanations return only resource citations.
+ * Exact read family mapped to a fixed authorized witness view; no href, path or raw prose. Document witnesses require a fresh document read and cannot support facts sections.
  */
 export type AssistantResourceCitation = {
   id: AssistantCitationId;
-  kind: 'resource' | 'health' | 'metric' | 'event' | 'relationship' | 'log';
+  kind:
+    | 'resource'
+    | 'health'
+    | 'metric'
+    | 'event'
+    | 'relationship'
+    | 'log'
+    | 'alert'
+    | 'workload'
+    | 'document';
   source_id: SourceId;
   resource_id: ResourceId;
   observed_at: Timestamp;
   range: AssistantTimeRange;
+  /**
+   * Present only for selected document guidance. It is not a live observation or independent read authority.
+   */
+  document_reference: RunbookReference | null;
 };
 
 /**
  * Typed coverage without raw text or invented citation IDs. Unsupported/unavailable families have zero records and complete status; partial applies only to available/stale data.
  */
 export type AssistantReadCoverage = {
-  tool: 'inventory' | 'health' | 'metrics' | 'events' | 'topology' | 'logs';
+  tool:
+    | 'inventory'
+    | 'health'
+    | 'metrics'
+    | 'events'
+    | 'topology'
+    | 'alert_history'
+    | 'workload_history'
+    | 'logs'
+    | 'reviewed_document';
   availability: 'available' | 'stale' | 'unavailable' | 'unsupported';
   completeness: 'complete' | 'partial';
   records: number;
@@ -171,7 +343,7 @@ export type AssistantReadCoverage = {
 };
 
 /**
- * Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage and retains one resource citation. All references share the admitted selected-resource scope and exact range.
+ * Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs; an explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts sections or enter the incident observation timeline.
  */
 export type AssistantReadyResponse = {
   run: AssistantCompletedRun;
@@ -186,6 +358,166 @@ export type AssistantRunResponse =
   | AssistantLostResponse
   | AssistantUnavailableResponse
   | AssistantReadyResponse;
+
+/**
+ * Opaque authenticated owner/session/filter/restore-bound cursor. Not an access grant.
+ */
+export type AssistantHistoryCursor = string;
+
+/**
+ * Safe owner-private retained metadata. No old question, reply, report, session or evidence body is reconstructed.
+ */
+export type AssistantHistoryEntry = {
+  id: AssistantRunId;
+  source_id: SourceId;
+  resource_id: ResourceId | null;
+  goal: 'explain_resource' | 'investigate_incident';
+  state: AssistantRunState;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+  range: AssistantTimeRange;
+  tool_calls: number;
+  inference_calls: number;
+  usage_uncertain: boolean;
+};
+
+/**
+ * Descending creation-time/ID keyset page. Only full pages may carry a next cursor.
+ */
+export type AssistantHistoryResponse = {
+  entries: Array<AssistantHistoryEntry>;
+  next_cursor: AssistantHistoryCursor | null;
+};
+
+export type AssistantIncidentMetric = {
+  name:
+    | 'cpu.usage.cores'
+    | 'memory.usage.bytes'
+    | 'restart.count'
+    | 'network.receive.bytes_total'
+    | 'network.send.bytes_total'
+    | 'cpu.request.cores'
+    | 'cpu.limit.cores'
+    | 'memory.request.bytes'
+    | 'memory.limit.bytes';
+  unit: 'cores' | 'bytes' | 'count';
+  value: number;
+  interval_seconds: number;
+};
+
+/**
+ * Exact typed chronology. Alert/workload objects occur only for their own family. Unavailable workload samples carry null counts; other families require readable status. Actual sample/occurrence times stay inside the half-open window and distinct from read time. No prose or native provider identity.
+ */
+export type AssistantIncidentObservation = {
+  citation_id: AssistantCitationId;
+  kind: 'resource' | 'health' | 'metric' | 'event' | 'relationship' | 'log' | 'alert' | 'workload';
+  at: Timestamp;
+  time_basis: 'observed' | 'sampled' | 'occurred';
+  availability: 'available' | 'stale' | 'unavailable' | 'unsupported';
+  completeness: Completeness;
+  synthetic: boolean;
+  health: '' | 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  metric: AssistantIncidentMetric | null;
+  severity: '' | 'trace' | 'debug' | 'info' | 'warning' | 'error' | 'critical' | 'unknown';
+  redacted: boolean;
+  truncated: boolean;
+  alert?: {
+    from: 'pending' | 'firing' | 'acknowledged' | 'resolved' | null;
+    to: 'pending' | 'firing' | 'acknowledged' | 'resolved';
+  };
+  workload?: {
+    desired: number | null;
+    ready: number | null;
+  };
+};
+
+/**
+ * Deterministic presentation rank, never a probability or proven cause. Supporting and later contrary references resolve to this report's actual observations.
+ */
+export type AssistantIncidentHypothesis = {
+  code:
+    | 'memory_pressure_possible'
+    | 'cpu_pressure_possible'
+    | 'restart_related_possible'
+    | 'health_problem_possible'
+    | 'workload_shortfall_possible';
+  rank: number;
+  qualified: true;
+  supporting: Array<AssistantCitationId>;
+  contrary: Array<AssistantCitationId>;
+};
+
+/**
+ * Volatile selected-resource report. Current unread alert/replica families remain explicit gaps. Suggested reads are inert codes, not routes, commands or tool arguments.
+ */
+export type AssistantIncidentReport = {
+  timeline: Array<AssistantIncidentObservation>;
+  hypotheses: Array<AssistantIncidentHypothesis>;
+  gaps: Array<
+    | 'alerts_not_read'
+    | 'workload_history_not_read'
+    | 'cause_unproven'
+    | 'limited_evidence'
+    | 'matching_limits_missing'
+    | 'metrics_missing'
+    | 'events_missing'
+    | 'conflicting_samples'
+    | 'restart_counter_reset'
+    | 'conflicting_health'
+    | 'out_of_window_observation'
+  >;
+  next_reads: [
+    (
+      | 'review_health'
+      | 'review_metrics'
+      | 'review_events'
+      | 'review_alert_history'
+      | 'review_workload_history'
+    ),
+    (
+      | 'review_health'
+      | 'review_metrics'
+      | 'review_events'
+      | 'review_alert_history'
+      | 'review_workload_history'
+    ),
+    (
+      | 'review_health'
+      | 'review_metrics'
+      | 'review_events'
+      | 'review_alert_history'
+      | 'review_workload_history'
+    ),
+    (
+      | 'review_health'
+      | 'review_metrics'
+      | 'review_events'
+      | 'review_alert_history'
+      | 'review_workload_history'
+    ),
+    (
+      | 'review_health'
+      | 'review_metrics'
+      | 'review_events'
+      | 'review_alert_history'
+      | 'review_workload_history'
+    ),
+  ];
+};
+
+export type AssistantIncidentReportReadyResponse = {
+  run: AssistantCompletedRun;
+  content_state: 'ready';
+  report: AssistantIncidentReport;
+  citations: Array<AssistantResourceCitation>;
+  coverage: Array<AssistantReadCoverage>;
+};
+
+export type AssistantIncidentReportResponse =
+  | AssistantPendingResponse
+  | AssistantLostResponse
+  | AssistantUnavailableResponse
+  | AssistantIncidentReportReadyResponse;
 
 /**
  * Owner-and-run-scoped status only; no question, answer, citation or evidence fields.
@@ -374,7 +706,8 @@ export type RecentAuthPurpose =
   | 'operation.execute'
   | 'settings.update'
   | 'configuration.export'
-  | 'data.cleanup';
+  | 'data.cleanup'
+  | 'runbook.manage';
 
 /**
  * Current-password proof request for one exact high-risk purpose.
@@ -2565,6 +2898,318 @@ export type OperationId = string;
  * Opaque per-action key, bound by a keyed digest. Never place it in a URL or browser persistence.
  */
 export type OperationIdempotencyKey = string;
+
+export type ListRunbookCatalogData = {
+  body?: never;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: never;
+  url: '/assistant/runbooks';
+};
+
+export type ListRunbookCatalogErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type ListRunbookCatalogError = ListRunbookCatalogErrors[keyof ListRunbookCatalogErrors];
+
+export type ListRunbookCatalogResponses = {
+  /**
+   * Current authorized document result; never cached.
+   */
+  200: RunbookCatalog;
+};
+
+export type ListRunbookCatalogResponse =
+  ListRunbookCatalogResponses[keyof ListRunbookCatalogResponses];
+
+export type PreviewRunbookChangeData = {
+  body: RunbookMaterial;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: never;
+  url: '/assistant/runbooks/preview';
+};
+
+export type PreviewRunbookChangeErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The request conflicts with the current stable state.
+   */
+  409: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * The request body media type is not supported.
+   */
+  415: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type PreviewRunbookChangeError =
+  PreviewRunbookChangeErrors[keyof PreviewRunbookChangeErrors];
+
+export type PreviewRunbookChangeResponses = {
+  /**
+   * Current authorized document result; never cached.
+   */
+  200: RunbookPreview;
+};
+
+export type PreviewRunbookChangeResponse =
+  PreviewRunbookChangeResponses[keyof PreviewRunbookChangeResponses];
+
+export type CommitRunbookChangeData = {
+  body: RunbookCommit;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: never;
+  url: '/assistant/runbooks/commit';
+};
+
+export type CommitRunbookChangeErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The request conflicts with the current stable state.
+   */
+  409: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * The request body media type is not supported.
+   */
+  415: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type CommitRunbookChangeError = CommitRunbookChangeErrors[keyof CommitRunbookChangeErrors];
+
+export type CommitRunbookChangeResponses = {
+  /**
+   * Current authorized document result; never cached.
+   */
+  200: RunbookRevision;
+};
+
+export type CommitRunbookChangeResponse =
+  CommitRunbookChangeResponses[keyof CommitRunbookChangeResponses];
+
+export type SearchRunbooksData = {
+  body: RunbookSearch;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: never;
+  url: '/assistant/runbooks/search';
+};
+
+export type SearchRunbooksErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The request conflicts with the current stable state.
+   */
+  409: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * The request body media type is not supported.
+   */
+  415: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type SearchRunbooksError = SearchRunbooksErrors[keyof SearchRunbooksErrors];
+
+export type SearchRunbooksResponses = {
+  /**
+   * Current authorized document result; never cached.
+   */
+  200: RunbookResults;
+};
+
+export type SearchRunbooksResponse = SearchRunbooksResponses[keyof SearchRunbooksResponses];
+
+export type ReadRunbookDocumentData = {
+  body: RunbookReference;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: never;
+  url: '/assistant/runbooks/document';
+};
+
+export type ReadRunbookDocumentErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The request conflicts with the current stable state.
+   */
+  409: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * The request body media type is not supported.
+   */
+  415: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type ReadRunbookDocumentError = ReadRunbookDocumentErrors[keyof ReadRunbookDocumentErrors];
+
+export type ReadRunbookDocumentResponses = {
+  /**
+   * Current authorized document result; never cached.
+   */
+  200: RunbookContent;
+};
+
+export type ReadRunbookDocumentResponse =
+  ReadRunbookDocumentResponses[keyof ReadRunbookDocumentResponses];
 
 export type GetSetupStatusData = {
   body?: never;
@@ -6335,6 +6980,71 @@ export type GetOperationResponses = {
 
 export type GetOperationResponse = GetOperationResponses[keyof GetOperationResponses];
 
+export type ListAssistantHistoryData = {
+  body?: never;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path?: never;
+  query?: {
+    state?: AssistantRunState;
+    limit?: number;
+    cursor?: AssistantHistoryCursor;
+  };
+  url: '/assistant/history';
+};
+
+export type ListAssistantHistoryErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The requested safe identifier does not exist.
+   */
+  404: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type ListAssistantHistoryError =
+  ListAssistantHistoryErrors[keyof ListAssistantHistoryErrors];
+
+export type ListAssistantHistoryResponses = {
+  /**
+   * One detached metadata page; null cursor ends pagination.
+   */
+  200: AssistantHistoryResponse;
+};
+
+export type ListAssistantHistoryResponse =
+  ListAssistantHistoryResponses[keyof ListAssistantHistoryResponses];
+
 export type CreateAssistantRunData = {
   body: AssistantRunRequest;
   headers: {
@@ -6470,6 +7180,72 @@ export type GetAssistantRunResponses = {
 };
 
 export type GetAssistantRunResponse = GetAssistantRunResponses[keyof GetAssistantRunResponses];
+
+export type GetAssistantIncidentReportData = {
+  body?: never;
+  headers?: {
+    /**
+     * Optional safe caller correlation identifier. Invalid values are replaced.
+     */
+    'X-Request-ID'?: RequestId;
+  };
+  path: {
+    /**
+     * One owner-private server-issued run reference.
+     */
+    run_id: AssistantRunId;
+  };
+  query?: never;
+  url: '/assistant/runs/{run_id}/report';
+};
+
+export type GetAssistantIncidentReportErrors = {
+  /**
+   * The request is malformed or fails strict validation.
+   */
+  400: Problem;
+  /**
+   * A valid local session is required.
+   */
+  401: Problem;
+  /**
+   * The current principal cannot perform the request.
+   */
+  403: Problem;
+  /**
+   * The requested safe identifier does not exist.
+   */
+  404: Problem;
+  /**
+   * The bounded request body limit was exceeded.
+   */
+  413: Problem;
+  /**
+   * A bounded request rate was exceeded.
+   */
+  429: Problem;
+  /**
+   * The request failed without exposing internal detail.
+   */
+  500: Problem;
+  /**
+   * The service cannot complete the request now.
+   */
+  503: Problem;
+};
+
+export type GetAssistantIncidentReportError =
+  GetAssistantIncidentReportErrors[keyof GetAssistantIncidentReportErrors];
+
+export type GetAssistantIncidentReportResponses = {
+  /**
+   * Private metadata or a complete freshly authorized incident report.
+   */
+  200: AssistantIncidentReportResponse;
+};
+
+export type GetAssistantIncidentReportResponse =
+  GetAssistantIncidentReportResponses[keyof GetAssistantIncidentReportResponses];
 
 export type CancelAssistantRunData = {
   body?: never;

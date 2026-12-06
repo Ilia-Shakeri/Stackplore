@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      native_recovery:
+        description: Rehearse native upgrade and rollback with disposable PostgreSQL
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,7 +28,7 @@ jobs:
       attestations: write
     env:
       CI: 'true'
-      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.5
+      STACKPLORE_TEST_POSTGRES_IMAGE: stackplore-postgres:2.0.0-alpha.8.35
       TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db:2
       TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db:1
     steps:
@@ -58,11 +63,15 @@ jobs:
           corepack enable
           corepack prepare pnpm@11.17.0 --activate
           corepack pnpm install --frozen-lockfile
-          go -C apps/api mod download
+          for attempt in 1 2 3; do
+            if go -C apps/api mod download; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
           bash scripts/release-tools.sh
       - name: Verify pinned database engine and scan database packages; build release payloads
         run: bash scripts/release-build.sh
-      - name: Retain database diagnostics after a failed package gate
+      - name: Retain package scan diagnostics after a failed package gate
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -71,12 +80,26 @@ jobs:
             ${{ runner.temp }}/stackplore-release/database-image.json
             ${{ runner.temp }}/stackplore-release/database-image-scan.json
             ${{ runner.temp }}/stackplore-release/database.spdx.json
+            ${{ runner.temp }}/stackplore-release/image-scan.json
+            ${{ runner.temp }}/stackplore-release/stackplore_*.scan.json
           if-no-files-found: ignore
           retention-days: 7
       - name: Start owned PostgreSQL fixture from the scanned runtime image
         run: bash scripts/start-test-postgres.sh start release
       - name: Execute extracted Linux amd64 archive against disposable PostgreSQL
         run: node scripts/release-smoke.mjs
+      - name: Rehearse native upgrade and rollback from published 1.0.3
+        id: native_recovery
+        if: github.event_name == 'workflow_dispatch' && inputs.native_recovery
+        run: node scripts/stage9-native-recovery.mjs
+      - name: Retain sanitized native rehearsal receipt
+        if: always() && (steps.native_recovery.outcome == 'success' || steps.native_recovery.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage9-native-recovery-${{ github.sha }}
+          path: ${{ runner.temp }}/native-recovery.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Stop owned PostgreSQL release fixture
         if: always()
         run: bash scripts/start-test-postgres.sh stop release

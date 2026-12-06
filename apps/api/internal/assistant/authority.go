@@ -13,3 +13,8 @@ type EvidenceAuthority interface {
 	AuthorizeAssistantAdmission(context.Context, Actor, Run, time.Time) error
 	AuthorizeAssistantEvidence(context.Context, Actor, Run, time.Time) error
 }
+
+// LeaseAuthority checks a live claim's current authority and renews it atomically.
+type LeaseAuthority interface {
+	RenewAssistantLeaseWithAuthority(context.Context, Actor, Run, Lease, time.Duration) (Run, error)
+}

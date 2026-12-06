@@ -5,12 +5,28 @@ import { createServer, request } from 'node:http';
 import { isAbsolute, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import process from 'node:process';
+import { createInterface } from 'node:readline';
 import { hostedAssistantProfile } from './hosted-assistant-profile.mjs';
 import { startHostedProcessorObserver } from './hosted-processor-observer.mjs';
+import { readOwnedResources, validateResourceSamples } from './stage9-resources.mjs';
+import { assertCPUSet } from './stage9-cpu.mjs';
+import { createServerTiming } from './stage9-workload.mjs';
+
+if (
+  process.env.SP_STAGE9_WORKLOAD !== undefined &&
+  (process.env.SP_STAGE9_WORKLOAD !== 'true' ||
+    process.env.GITHUB_ACTIONS !== 'true' ||
+    process.env.RUNNER_ENVIRONMENT !== 'github-hosted' ||
+    process.env.GITHUB_WORKFLOW !== 'stage9-workload')
+)
+  throw new Error('Hosted workload runner required');
 
 const root = resolve(import.meta.dirname, '..');
 const assistantProfile = hostedAssistantProfile(process.env);
-const realAssistant = assistantProfile.STACKPLORE_ASSISTANT_ENABLED === 'true';
+const profileEnabled = assistantProfile.STACKPLORE_ASSISTANT_ENABLED === 'true';
+const featureComparison =
+  process.env.SP_STAGE9_WORKLOAD === 'true' && process.env.SP_STAGE9_SOAK !== 'true';
+if (featureComparison && !profileEnabled) throw new Error('Hosted comparison profile required');
 const admin = new globalThis.URL(process.env.SP_BROWSER_ADMIN_URL ?? '');
 if (admin.protocol !== 'postgresql:' || !['127.0.0.1', 'localhost'].includes(admin.hostname))
   throw new Error('Browser gate requires an explicit disposable loopback PostgreSQL administrator');
@@ -83,6 +99,31 @@ async function recordHostedDatabase(databaseName, mode) {
     { mode: 0o600 },
   );
 }
+
+function workloadDatabase(databaseName) {
+  const query = `SELECT json_build_object(
+    'waiting_connections', (SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND state='active' AND wait_event IS NOT NULL),
+    'queued_runs', (SELECT count(*) FROM assistant_runs WHERE state='queued'),
+    'active_runs', (SELECT count(*) FROM assistant_runs WHERE state NOT IN ('completed','failed','cancelled','expired','interrupted','uncertain')),
+    'uncertain_runs', (SELECT count(*) FROM assistant_runs WHERE usage_unknown),
+    'total_runs', (SELECT count(*) FROM assistant_runs)
+  )`;
+  const result = spawnSync(
+    'psql',
+    ['--no-psqlrc', '--set', 'ON_ERROR_STOP=on', '--tuples-only', '--no-align', '-c', query],
+    {
+      env: { ...pgEnvironment, PGDATABASE: databaseName, PGOPTIONS: '-c statement_timeout=3000' },
+      encoding: 'utf8',
+      timeout: 5000,
+      maxBuffer: 4096,
+    },
+  );
+  if (result.status !== 0) throw new Error('workload_database_unavailable');
+  const value = JSON.parse(result.stdout);
+  if (Object.values(value).some((count) => !Number.isSafeInteger(count) || count < 0 || count > 64))
+    throw new Error('workload_database_invalid');
+  return value;
+}
 const binary = resolve(work, process.platform === 'win32' ? 'server.exe' : 'server');
 const build = spawnSync(
   'go',
@@ -105,10 +146,13 @@ if (
 )
   throw new Error('Browser gate mode is invalid');
 let exitCode = 0;
-for (const mode of requestedModes) {
+const modes = featureComparison ? ['normal-en-off', ...requestedModes] : requestedModes;
+for (const mode of modes) {
   const guest = mode === 'guest';
+  const featureOff = mode === 'normal-en-off';
+  const realAssistant = profileEnabled && !featureOff;
   const locale = mode === 'normal-fa' ? 'fa' : 'en';
-  const ownedDatabase = `stackplore_browser_${runID}_${mode.replace('-', '_')}`;
+  const ownedDatabase = `stackplore_browser_${runID}_${mode.replaceAll('-', '_')}`;
   const database = new globalThis.URL(admin);
   database.pathname = `/${ownedDatabase}`;
   const port = guest ? 58097 : 58099;
@@ -116,14 +160,25 @@ for (const mode of requestedModes) {
   const origin = `http://127.0.0.1:${port}`;
   const workerOverride = resolve(work, 'public-worker-update.js');
   const proof = guest ? '' : randomBytes(32).toString('base64url');
+  const completionSignal =
+    featureComparison && mode === 'normal-en' ? resolve(work, 'completion-signal.json') : undefined;
   let server;
   let proxy;
   let observer;
   let startupReason = 'unknown';
   let created = false;
   let failure;
+  let sampleResources;
+  let resourceTimer;
+  let resourcePending = Promise.resolve();
+  let resourceError = false;
+  const resourceSamples = [];
+  const serverTiming =
+    featureComparison && locale === 'en'
+      ? createServerTiming(featureOff ? ['off'] : ['idle', 'busy'])
+      : undefined;
   try {
-    if (realAssistant) observer = await startHostedProcessorObserver(process.env);
+    if (realAssistant) observer = await startHostedProcessorObserver(process.env, completionSignal);
     sql(`CREATE DATABASE ${ownedDatabase}`);
     created = true;
     if (guest) {
@@ -184,7 +239,7 @@ for (const mode of requestedModes) {
         STACKPLORE_PUBLIC_ORIGIN: origin,
         STACKPLORE_DATABASE_URL: database.toString(),
         STACKPLORE_DATA_DIRECTORY: resolve(work, `${mode}-runtime`),
-        ...assistantProfile,
+        ...(featureOff ? { STACKPLORE_ASSISTANT_ENABLED: 'false' } : assistantProfile),
         ...(observer === undefined ? {} : { STACKPLORE_ASSISTANT_ORIGIN: observer.origin }),
         ...(guest
           ? {
@@ -212,6 +267,11 @@ for (const mode of requestedModes) {
         }
       }
     });
+    if (serverTiming !== undefined)
+      createInterface({ input: server.stderr, crlfDelay: Infinity }).on(
+        'line',
+        serverTiming.record,
+      );
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
       if (server.exitCode !== null)
@@ -229,7 +289,55 @@ for (const mode of requestedModes) {
       await new Promise((done) => globalThis.setTimeout(done, 200));
     }
     if (!ready) throw new Error('Disposable browser server not ready');
-    const test = spawn(process.execPath, [cli, 'test', '--config', 'playwright.config.ts'], {
+    if (process.env.SP_STAGE9_WORKLOAD === 'true' && locale === 'en') {
+      assertCPUSet(
+        await readFile(`/proc/${server.pid}/status`, 'utf8'),
+        process.env.SP_STAGE9_APPLICATION_CPUSET,
+      );
+    }
+    if (process.env.SP_STAGE9_WORKLOAD === 'true' && mode === 'normal-en') {
+      const processorPID = Number(process.env.SP_STAGE9_PROCESSOR_PID);
+      const started = Date.now();
+      sampleResources = async () => {
+        try {
+          if (resourceSamples.length >= 180) throw new Error('resource_samples');
+          const [application, processor] = await Promise.all([
+            readOwnedResources(server.pid),
+            readOwnedResources(processorPID),
+          ]);
+          const database = workloadDatabase(ownedDatabase);
+          resourceSamples.push({
+            elapsed_ms: Date.now() - started,
+            application,
+            processor,
+            database,
+          });
+        } catch {
+          resourceError = true;
+        }
+      };
+      await sampleResources();
+      if (!featureComparison) {
+        const sample = sampleResources;
+        resourceTimer = globalThis.setInterval(() => {
+          resourcePending = resourcePending.then(sample);
+        }, 30_000);
+        resourceTimer.unref();
+      }
+    }
+    const browserCPUSet = process.env.SP_STAGE9_BROWSER_CPUSET;
+    const testArgs = [cli, 'test', '--config', 'playwright.config.ts'];
+    if (browserCPUSet !== undefined) {
+      if (
+        process.env.SP_STAGE9_WORKLOAD !== 'true' ||
+        !/^(0|[1-9][0-9]{0,3})$/u.test(browserCPUSet) ||
+        process.env.SP_STAGE9_APPLICATION_CPUSET?.split(',').includes(browserCPUSet)
+      )
+        throw new Error('Hosted browser CPU budget is invalid');
+      testArgs.unshift('-c', browserCPUSet, process.execPath);
+    }
+    const testCommand = browserCPUSet === undefined ? process.execPath : 'taskset';
+    const test = spawn(testCommand, testArgs, {
       cwd: resolve(root, 'apps/web'),
       env: {
         ...privateEnvironment,
@@ -240,6 +348,11 @@ for (const mode of requestedModes) {
         SP_BROWSER_RESULTS: `../../.tmp/browser-results${guest ? '' : `-${mode}`}.json`,
         SP_BROWSER_OUTPUT: resolve(work, 'test-results', mode),
         ...(realAssistant ? { SP_BROWSER_REAL_ASSISTANT: 'true' } : {}),
+        ...(process.env.SP_STAGE9_WORKLOAD === 'true' ? { SP_STAGE9_WORKLOAD: 'true' } : {}),
+        ...(process.env.SP_STAGE9_SOAK === 'true' ? { SP_STAGE9_SOAK: 'true' } : {}),
+        ...(browserCPUSet === undefined ? {} : { SP_STAGE9_BROWSER_CPUSET: browserCPUSet }),
+        ...(featureOff ? { SP_STAGE9_FEATURE_OFF: 'true' } : {}),
+        ...(completionSignal ? { SP_STAGE9_COMPLETION_SIGNAL: completionSignal } : {}),
         ...(guest ? { SP_BROWSER_WORKER_OVERRIDE: workerOverride } : {}),
         ...(guest ? {} : { SP_BROWSER_BOOTSTRAP_PROOF: proof }),
       },
@@ -250,18 +363,72 @@ for (const mode of requestedModes) {
       test.on('error', () => done(1));
     });
     if (result !== 0) exitCode = 1;
+    if (featureOff) {
+      const baseline = workloadDatabase(ownedDatabase);
+      if (baseline.total_runs !== 0) throw new Error('Hosted feature-off baseline admitted work');
+    }
   } catch (error) {
     failure = error;
   } finally {
+    if (sampleResources !== undefined) {
+      if (resourceTimer !== undefined) globalThis.clearInterval(resourceTimer);
+      await resourcePending;
+      // The controlled load pair needs no synchronous diagnostic SQL during browser reads.
+      if (featureComparison) await sampleResources();
+      let summary = { status: 'failed' };
+      try {
+        const measured = validateResourceSamples(
+          resourceSamples,
+          process.env.SP_STAGE9_SOAK === 'true',
+        );
+        const database = workloadDatabase(ownedDatabase);
+        if (
+          database.queued_runs !== 0 ||
+          database.active_runs !== 0 ||
+          database.uncertain_runs !== 0 ||
+          resourceError
+        ) {
+          exitCode = 1;
+        } else summary = { ...measured, final_database: database };
+      } catch {
+        exitCode = 1;
+      }
+      await writeFile(
+        resolve(root, '.tmp/hosted-resources.json'),
+        `${JSON.stringify({ source_revision: process.env.GITHUB_SHA, ...summary, sampling: featureComparison ? 'before_and_after_browser' : 'periodic', observations: resourceSamples })}\n`,
+        { mode: 0o600 },
+      );
+    }
     if (proxy) {
       proxy.closeAllConnections();
       await new Promise((done) => proxy.close(done));
     }
-    if (server && server.exitCode === null) {
+    if (server && server.exitCode === null && server.signalCode === null) {
       server.kill();
       await new Promise((done) => {
         server.once('exit', done);
         globalThis.setTimeout(done, 5000).unref();
+      });
+      if (server.exitCode === null && server.signalCode === null) {
+        server.kill('SIGKILL');
+        await new Promise((done) => {
+          server.once('exit', done);
+          globalThis.setTimeout(done, 5000).unref();
+        });
+      }
+      if (server.exitCode === null && server.signalCode === null) {
+        exitCode = 1;
+        if (failure === undefined) failure = new Error('Owned browser server cleanup failed');
+      }
+    }
+    if (serverTiming !== undefined) {
+      const metadata = {
+        source_revision: process.env.GITHUB_SHA,
+        ...serverTiming.summary(),
+      };
+      const name = featureOff ? 'hosted-server-timing-off.json' : 'hosted-server-timing-on.json';
+      await writeFile(resolve(root, '.tmp', name), JSON.stringify(metadata) + '\n', {
+        mode: 0o600,
       });
     }
     if (created) {

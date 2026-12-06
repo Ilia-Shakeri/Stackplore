@@ -1,5 +1,43 @@
 # Upgrade and rollback
 
+## Hosted Linux rehearsal for ledger 17 to 22
+
+Run the `release` workflow on the candidate branch with `native_recovery`
+enabled. The workflow uses the published Linux amd64 1.0.3 server and storage
+executables. It checks the previous SHA256SUMS file against its independently
+[recorded digest](../evidence/1.0.3/published-release.json), verifies the server
+archive against that manifest, and uses the candidate archive produced in the
+same workflow.
+
+The 1.0.3 executable starts with a fresh PostgreSQL database and issues a
+session for a disposable administrator. The matching storage executable takes
+the pre-upgrade backup. After a graceful stop, the candidate starts on the
+same database. The rehearsal checks all 17 original migration rows, five new
+rows, the original session, and the candidate version. Rollback uses the 1.0.3
+storage executable and the pre-upgrade archive on a separate empty database.
+The restored migration ledger must match the original, the restore generation
+must advance, the old session must be denied, and a fresh login must succeed.
+
+The alpha.8.4 procedure also runs the candidate's matching storage executable
+against the live upgraded database and restores its backup into a third,
+empty database. It requires the exact schema 22 ledger, a one-step restore
+generation increase, zero restored sessions, rejection of the original
+candidate session and a new successful login.
+
+The interrupted-upgrade rehearsal holds a PostgreSQL lock on ledger writes in
+the disposable installation. It observes the real candidate waiting to record
+migration 18, stops that process, and checks that the original ledger and
+relation inventory survived. The same archive then restarts on the same
+database and must preserve the prior session while applying all five rows.
+This measures the first migration's pre-commit boundary.
+
+The workflow keeps a `stage9-native-recovery-<revision>` artifact with archive
+digests, completed checks, and cleanup status. Confirm that receipt on the
+candidate revision before reporting a passed rehearsal. The signed release
+asset set stays fixed. This exercise covers a disposable Linux amd64 upgrade
+and recovery path. The pilot, actual stable assets, and other deployment targets
+have their own acceptance checks.
+
 ## Version-2 stage-2 candidate: application ledger 17 to 18
 
 The alpha.2 runtime candidate adds metadata-only helper migration **18** on

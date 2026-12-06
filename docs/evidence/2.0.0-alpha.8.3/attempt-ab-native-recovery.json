@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "revision": "ab9d57bd4d3a4436f992e8c0420c755b93215566",
+  "version": "2.0.0-alpha.8.3",
+  "source_archive_revision": "656581cf05d4774358d5644a6e1af3c69a210f81",
+  "source_archive_version": "1.0.3",
+  "source_manifest_sha256": "5f67f8cfc7236b2e808c3b87864fb38ebc169466d6e5c93a2d890999238f8bdd",
+  "platform": "linux/amd64",
+  "status": "failed",
+  "checks": [
+    "both_archives_verified_and_extracted",
+    "published_previous_release_ready_with_schema17",
+    "previous_release_live_backup_and_graceful_stop",
+    "candidate_schema22_and_preserved_previous_ledger_and_session"
+  ],
+  "started_at": "2026-11-30T13:17:12.312Z",
+  "source_archive_sha256": "0988c262df6186a2b79794c302f8e63679c9edf233b2b1457439c9e28db4926b",
+  "candidate_archive_sha256": "ab45b996be20d38f8def3cf6a5c476ea3710056bda7f57ba8b3b4d45ef0ecf28",
+  "failed_stage": "rollback",
+  "failure_code": "stage9_recovery.tool_failed",
+  "cleanup": "passed",
+  "finished_at": "2026-11-30T13:17:18.783Z"
+}

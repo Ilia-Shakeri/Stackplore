@@ -2,8 +2,8 @@ import { IconButton, Tooltip } from '@stackplore/ui';
 import { PanelLeftClose, PanelLeftOpen } from '@stackplore/ui/icons';
 
 import { BrandLogo } from './BrandLogo';
-import { NavigationLinks } from './NavigationLinks';
-import { developmentNavigation, getPrimaryNavigation, getSecondaryNavigation } from './navigation';
+import { NavigationLinks, PrimaryNavigationLinks } from './NavigationLinks';
+import { developmentNavigation, getSecondaryNavigation } from './navigation';
 import { useAuth } from '../../features/auth/auth-context';
 import { useLocale } from '../../i18n';
 
@@ -40,7 +40,7 @@ export function Sidebar({ collapsed, onCollapsedChange }: SidebarProps) {
       </div>
 
       <nav id="primary-navigation" className="shell-nav" aria-label={t('shell.navigation.primary')}>
-        <NavigationLinks collapsed={collapsed} items={getPrimaryNavigation(role)} />
+        <PrimaryNavigationLinks collapsed={collapsed} role={role} />
       </nav>
 
       <nav
