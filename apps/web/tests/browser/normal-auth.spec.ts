@@ -19,16 +19,17 @@ const locale = process.env.SP_BROWSER_LOCALE === 'fa' ? 'fa' : 'en';
 const text = Object.assign(
   {},
   ...[
-    'assistant/messages',
-    'assistant/runbooks.messages',
-    'auth/messages',
-    'users/messages',
-    'product/trend.messages',
-    'product/workspace.messages',
-    'product/exploration.messages',
+    'routes/messages',
+    'features/assistant/messages',
+    'features/assistant/runbooks.messages',
+    'features/auth/messages',
+    'features/users/messages',
+    'features/product/trend.messages',
+    'features/product/workspace.messages',
+    'features/product/exploration.messages',
   ].map(
     (path) =>
-      JSON.parse(readFileSync(resolve(`src/features/${path}.${locale}.json`), 'utf8')) as Record<
+      JSON.parse(readFileSync(resolve(`src/${path}.${locale}.json`), 'utf8')) as Record<
         string,
         string
       >,
