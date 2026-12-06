@@ -59,4 +59,8 @@ falls below 96. Evidence applies to the hosted Chromium fixtures.
 | `90db65f` | The sidebar role query used a Playwright-only option in a unit test, blocking application builds. | Use the Testing Library role query option; keep exact role-name matching. |
 | `fae4492` | The first visual review scored 80/100. All eight guest profiles passed, but the offline test expected the old palette and both light setup audits detected contrast. Direct Help links ran together. Resource scope inputs shared a label, and the source and range controls were misaligned. | Compare the new offline colors, switch primary button ink and fill together, space Help actions, give each scope field a distinct localized label, and align monitoring controls. Improve the density of the guest notice and preserve safe axe element hints. |
 
+| `35a439f` | The second review scored 87/100. All 12 guest checks passed. Both signed journeys stopped at the history table density check. Direct Assistant and Alerts entries lacked shared exploration styles, and dashboard and Help action icons broke across lines. Desktop search copy clipped and an English event sentence showed reversed punctuation in Persian. | Load shared form and pager styles from their shared component, restore accessible table spacing, group Assistant action links, align icons, shorten the toolbar hint and isolate event text direction. |
+
+[Second review run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47634659001) · [Second review captures](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47634659001/artifacts/15981574088)
+
 The screen comparison and final score require a successful hosted browser run.

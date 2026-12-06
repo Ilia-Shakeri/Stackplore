@@ -38,7 +38,7 @@ export function HelpPage() {
               <li key={step}>{t(`help.${topic}.${step}`)}</li>
             ))}
           </ol>
-          <nav className="help-related" aria-label={t('help.related')}>
+          <nav className="workspace-action-links" aria-label={t('help.related')}>
             <a className="ui-focus-ring" href={workspaceHref('/resources', selectedSource)}>
               <Boxes aria-hidden="true" />
               {t('route.resources.title')}

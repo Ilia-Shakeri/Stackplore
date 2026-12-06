@@ -17,7 +17,6 @@ import {
 import { TimeRangeControl, useExplorationTime } from './exploration-time';
 import { useCursorPage } from './use-cursor-page';
 import { severityLabel } from './severity-labels';
-import './exploration.css';
 
 const resourcePattern = /^r1_[A-Za-z0-9_-]{43}$/u;
 const severities = ['trace', 'debug', 'info', 'warning', 'error', 'critical', 'unknown'] as const;

@@ -2356,7 +2356,26 @@ html[dir='rtl'] .route-page__eyebrow {
   gap: var(--sp-space-4);
 }
 
+.trend-table-wrap {
+  max-block-size: 14rem;
+  margin-block-start: var(--sp-space-3);
+  overflow: auto;
+}
+
+.trend-table-wrap table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--sp-font-size-sm);
+}
+
+.trend-table-wrap :is(th, td) {
+  padding: var(--sp-space-2);
+  border-block-end: 1px solid var(--sp-border);
+  text-align: start;
+}
+
 .dashboard-editor > summary svg {
+  display: inline-block;
   inline-size: 1rem;
   block-size: 1rem;
   vertical-align: text-bottom;
@@ -2441,15 +2460,18 @@ html[dir='rtl'] .route-page__eyebrow {
   }
 }
 
-.help-related {
+.workspace-action-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-space-2);
+}
+
+.help-article .workspace-action-links {
   margin-block-start: var(--sp-space-4);
 }
 
-.help-related a {
+.workspace-action-links a {
   display: inline-flex;
   min-block-size: var(--sp-control-md);
   align-items: center;
@@ -2462,11 +2484,11 @@ html[dir='rtl'] .route-page__eyebrow {
   text-decoration: none;
 }
 
-.help-related a:hover {
+.workspace-action-links a:hover {
   background: var(--sp-surface-hover);
 }
 
-.help-related svg {
+.workspace-action-links svg {
   flex: 0 0 auto;
   inline-size: 1rem;
   block-size: 1rem;
@@ -2482,6 +2504,16 @@ html[dir='rtl'] .route-page__eyebrow {
 .help-article p,
 .help-support p {
   margin-block: var(--sp-space-2);
+}
+
+.help-support .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-2);
+}
+
+.help-support .text-link svg {
+  flex: none;
 }
 
 .workspace-controls .product-source-select {

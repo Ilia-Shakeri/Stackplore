@@ -56,7 +56,7 @@ export function TopBar() {
           onChange={(event) => {
             setQuery(sliceCodePoints(event.target.value, 200));
           }}
-          placeholder={t('product.search.placeholder')}
+          placeholder={t('shell.search.placeholder')}
           type="search"
           value={query}
         />

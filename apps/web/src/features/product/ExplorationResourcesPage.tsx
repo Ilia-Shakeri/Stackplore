@@ -21,7 +21,6 @@ import {
 import { useCursorPage } from './use-cursor-page';
 import { useLiveObservation } from './use-live-observation';
 import { ProductStreamBadge } from './exploration-ui';
-import './exploration.css';
 
 type Filters = Pick<
   ResourceReadOptions,

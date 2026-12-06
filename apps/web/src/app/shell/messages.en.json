@@ -27,6 +27,7 @@
   "shell.navigation.primary": "Primary navigation",
   "shell.navigation.title": "Navigation",
   "shell.navigation.workspace": "Workspace navigation",
+  "shell.search.placeholder": "Search",
   "shell.sidebar.collapse": "Collapse sidebar",
   "shell.sidebar.expand": "Expand sidebar",
   "shell.skipToMain": "Skip to main content",

@@ -1,5 +1,6 @@
 import type { ProductResource, ProductResourcePage, SourceSummary } from '@stackplore/api-client';
 import { Button, Input } from '@stackplore/ui';
+import { BookOpen, History } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { AssistantResourcePanel } from './AssistantResourcePanel';
@@ -27,9 +28,15 @@ export function AssistantWorkspacePage() {
       </header>
       <WorkspaceNavigation current="assistant" />
       {snapshot.status === 'authenticated' ? (
-        <nav aria-label={t('runbooks.sections')}>
-          <a href="/assistant/history">{t('assistant.history.title')}</a>{' '}
-          <a href="/assistant/runbooks">{t('runbooks.title')}</a>
+        <nav className="workspace-action-links" aria-label={t('runbooks.sections')}>
+          <a className="ui-focus-ring" href="/assistant/history">
+            <History aria-hidden="true" />
+            {t('assistant.history.title')}
+          </a>
+          <a className="ui-focus-ring" href="/assistant/runbooks">
+            <BookOpen aria-hidden="true" />
+            {t('runbooks.title')}
+          </a>
         </nav>
       ) : null}
       {snapshot.status === 'authenticated' ? (
