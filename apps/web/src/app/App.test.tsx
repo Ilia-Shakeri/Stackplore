@@ -104,7 +104,7 @@ describe('application shell', () => {
   ])('identifies the active sidebar section on %s', async (path, section) => {
     renderRoute(path);
     const sidebar = await screen.findByRole('complementary');
-    const link = within(sidebar).getByRole('link', { name: section, exact: true });
+    const link = within(sidebar).getByRole('link', { name: section });
 
     expect(link.getAttribute('aria-current')).toBe('location');
   });

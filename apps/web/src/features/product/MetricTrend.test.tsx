@@ -186,7 +186,12 @@ describe('metric trend evidence', () => {
   });
   it('preserves the other resource readings at the cursor when one line is isolated', () => {
     const { container } = show(
-      history([sample(0, 2), sample(1, 3), sample(0, 5, secondResource), sample(2, 7, secondResource)]),
+      history([
+        sample(0, 2),
+        sample(1, 3),
+        sample(0, 5, secondResource),
+        sample(2, 7, secondResource),
+      ]),
     );
     const firstSeries = screen.getByRole('button', { name: resource });
     const secondSeries = screen.getByRole('button', { name: secondResource });
@@ -207,7 +212,12 @@ describe('metric trend evidence', () => {
   });
   it('matches the bounded high-contrast stroke on each line to its legend swatch', () => {
     const { container } = show(
-      history([sample(0, 2), sample(1, 3), sample(0, 5, secondResource), sample(1, 7, secondResource)]),
+      history([
+        sample(0, 2),
+        sample(1, 3),
+        sample(0, 5, secondResource),
+        sample(1, 7, secondResource),
+      ]),
     );
     const getPattern = (id: string) => {
       const swatch = screen.getByRole('button', { name: id }).querySelector('svg');
