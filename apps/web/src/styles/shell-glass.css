@@ -69,13 +69,13 @@
   border: 1px solid transparent;
 }
 
-.shell-nav__link[data-status='active'] {
+.shell-nav__link:is([data-status='active'], [aria-current='location']) {
   border-color: color-mix(in srgb, var(--sp-primary) 32%, var(--sp-glass-border, var(--sp-border)));
   background: color-mix(in srgb, var(--sp-primary) 11%, var(--sp-surface-raised));
   font-weight: var(--sp-font-weight-semibold);
 }
 
-.shell-nav__link[data-status='active']::before {
+.shell-nav__link:is([data-status='active'], [aria-current='location'])::before {
   position: absolute;
   inset-block: 0.7rem;
   inset-inline-start: 0;
@@ -87,6 +87,12 @@
 
 .shell-nav__icon {
   stroke-width: 1.65;
+}
+
+.app-topbar .breadcrumbs li:last-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-topbar__search input:focus-visible {
@@ -260,7 +266,7 @@
   }
 
   .app-topbar__actions {
-    grid-template-columns: repeat(3, 2.75rem) minmax(0, 1fr) minmax(0, 1fr) minmax(2.75rem, 0.8fr);
+    grid-template-columns: repeat(3, 2.75rem) repeat(2, minmax(2.5rem, 1fr)) minmax(2.75rem, 0.8fr);
     gap: var(--sp-space-1);
   }
 
@@ -376,6 +382,16 @@
 
   .app-topbar__actions .theme-control {
     inline-size: 6.5rem;
+  }
+
+  .app-topbar__actions .user-menu__trigger {
+    inline-size: var(--sp-control-md);
+    padding-inline: var(--sp-space-1);
+  }
+
+  .app-topbar__actions .user-menu__name,
+  .app-topbar__actions .user-menu__chevron {
+    display: none;
   }
 }
 

@@ -1,6 +1,6 @@
 import { TechnicalText } from '@stackplore/ui';
 import { X } from '@stackplore/ui/icons';
-import { Fragment, useId, useMemo, useState, type PointerEvent } from 'react';
+import { Fragment, useId, useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { useLocale } from '../../i18n';
 import type { MetricTrendRange } from './MetricTrend';
 
@@ -20,6 +20,18 @@ const bottom = 88;
 const timeTicks = [0, 0.25, 0.5, 0.75, 1];
 const formatTimeOptions = { dateStyle: 'short', timeStyle: 'medium' } as const;
 const lineStyles = ['', '', '', '7 4', '', '2 4'];
+const contrastLineStyles = [
+  'none',
+  '2 3',
+  '8 4',
+  '8 3 2 3',
+  '10 4 2 4',
+  '1 2 1 5',
+  '4 2',
+  '4 2 1 2',
+  '12 5',
+  '2 2 2 5',
+];
 
 function seriesStyle(resourceId: string) {
   let hash = 2166136261;
@@ -117,12 +129,14 @@ export function MetricTrendPlot({
     }
     return [...groups]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([id, group]) => ({
-        id,
-        ...seriesStyle(id),
-        segments: coverageSegments(group),
-        latest: group.at(-1),
-      }));
+      .map(([id, group], index) => {
+        const { color, dash } = seriesStyle(id);
+        const paint = {
+          color,
+          '--trend-contrast-dash': contrastLineStyles[index % contrastLineStyles.length],
+        };
+        return { id, paint, dash, segments: coverageSegments(group), latest: group.at(-1) };
+      });
   }, [points]);
   const focused = series.find((item) => item.id === focusedResource);
   const samples = useMemo(
@@ -130,7 +144,11 @@ export function MetricTrendPlot({
       focused === undefined ? points : points.filter((point) => point.resourceId === focused.id),
     [focused, points],
   );
-  const observations = useMemo(() => groupObservations(samples), [samples]);
+  const allObservations = useMemo(() => groupObservations(points), [points]);
+  const observations = useMemo(
+    () => (focused === undefined ? allObservations : groupObservations(samples)),
+    [allObservations, focused, samples],
+  );
   const peak = useMemo(
     () => samples.reduce((maximum, sample) => Math.max(maximum, sample.value), 0),
     [samples],
@@ -166,6 +184,10 @@ export function MetricTrendPlot({
   const reading =
     observations.find(({ time }) => time === hoveredTime) ??
     observations.find(({ time }) => time === markedTime);
+  const legendValues =
+    reading === undefined
+      ? undefined
+      : allObservations.find(({ time }) => time === reading.time)?.values;
   const defaultIndex = observations.length - 1;
   const readingIndex = reading === undefined ? defaultIndex : observations.indexOf(reading);
   const sample = observations[readingIndex];
@@ -269,8 +291,8 @@ export function MetricTrendPlot({
                 />
               ))}
             </g>
-            {geometry.series.map(({ id, color, dash, traces }) => (
-              <g key={id} data-resource-id={id} style={{ color }}>
+            {geometry.series.map(({ id, paint, dash, traces }) => (
+              <g key={id} data-resource-id={id} style={paint}>
                 <title>{id}</title>
                 {traces.map((trace) =>
                   trace.line === null ? (
@@ -405,12 +427,12 @@ export function MetricTrendPlot({
             </button>
           </li>
         ) : null}
-        {series.map(({ id, color, dash, latest }, index) => {
-          const point = reading === undefined ? latest : reading.values.get(id);
+        {series.map(({ id, paint, dash, latest }, index) => {
+          const point = reading === undefined ? latest : legendValues?.get(id);
           const valueId = `${plotId}-resource-${String(index)}`;
           const content = (
             <>
-              <SeriesSwatch color={color} dash={dash} />
+              <SeriesSwatch paint={paint} dash={dash} />
               <TechnicalText title={id}>
                 {series.length === 1 ? id : compactResource(id)}
               </TechnicalText>
@@ -458,14 +480,14 @@ export function MetricTrendPlot({
 }
 
 function SeriesSwatch({
-  color,
+  paint,
   dash,
 }: {
-  readonly color: string;
+  readonly paint: CSSProperties;
   readonly dash: string | undefined;
 }) {
   return (
-    <svg viewBox="0 0 24 8" aria-hidden="true" style={{ color }}>
+    <svg viewBox="0 0 24 8" aria-hidden="true" style={paint}>
       <polyline points="0,4 24,4" strokeDasharray={dash} />
     </svg>
   );

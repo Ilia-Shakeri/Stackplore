@@ -302,9 +302,10 @@
   gap: var(--sp-space-1);
   max-block-size: 8.5rem;
   overflow: auto;
-  padding: 3px;
+  padding: 4px;
   margin: 0;
   list-style: none;
+  scroll-padding: 4px;
   scrollbar-gutter: stable;
 }
 
@@ -411,9 +412,26 @@
   }
 
   .trend-plot-svg polyline,
+  .trend-legend svg polyline {
+    stroke: CanvasText;
+    stroke-dasharray: var(--trend-contrast-dash, none);
+  }
+
+  .trend-legend svg {
+    inline-size: 1.5rem;
+  }
+
+  .trend-plot-svg g[data-resource-id] circle {
+    fill: CanvasText;
+  }
+
   .trend-crosshair line,
   .trend-crosshair circle {
-    stroke: CanvasText;
+    stroke: Highlight;
+  }
+
+  .trend-crosshair circle {
+    fill: Canvas;
   }
 
   .trend-gridlines line {

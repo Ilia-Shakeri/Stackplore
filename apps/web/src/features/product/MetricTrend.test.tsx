@@ -184,6 +184,42 @@ describe('metric trend evidence', () => {
     expect(container.querySelector('.trend-crosshair')).toBeNull();
     expect(firstSeries.querySelector('data')?.getAttribute('value')).toBe('3');
   });
+  it('preserves the other resource readings at the cursor when one line is isolated', () => {
+    const { container } = show(
+      history([sample(0, 2), sample(1, 3), sample(0, 5, secondResource), sample(2, 7, secondResource)]),
+    );
+    const firstSeries = screen.getByRole('button', { name: resource });
+    const secondSeries = screen.getByRole('button', { name: secondResource });
+    const slider = screen.getByRole('slider', { name: 'Browse observations' });
+
+    fireEvent.click(firstSeries);
+    fireEvent.change(slider, { target: { value: '0' } });
+
+    expect(container.querySelectorAll('svg[role="img"] g[data-resource-id]')).toHaveLength(1);
+    expect(container.querySelectorAll('.trend-crosshair circle')).toHaveLength(1);
+    expect(firstSeries.querySelector('data')?.getAttribute('value')).toBe('2');
+    expect(secondSeries.querySelector('data')?.getAttribute('value')).toBe('5');
+
+    fireEvent.change(slider, { target: { value: '1' } });
+    expect(secondSeries.querySelector('abbr')?.getAttribute('title')).toBe(
+      'No observation at this time',
+    );
+  });
+  it('matches the bounded high-contrast stroke on each line to its legend swatch', () => {
+    const { container } = show(
+      history([sample(0, 2), sample(1, 3), sample(0, 5, secondResource), sample(1, 7, secondResource)]),
+    );
+    const getPattern = (id: string) => {
+      const swatch = screen.getByRole('button', { name: id }).querySelector('svg');
+      const plotted = container.querySelector<SVGGElement>(`g[data-resource-id="${id}"]`);
+      const pattern = swatch?.style.getPropertyValue('--trend-contrast-dash');
+      expect(plotted?.style.getPropertyValue('--trend-contrast-dash')).toBe(pattern);
+      return pattern;
+    };
+
+    expect(getPattern(resource)).toBe('none');
+    expect(getPattern(secondResource)).toBe('2 3');
+  });
   it('focuses a chart series without hiding any observations from the data table', () => {
     const { container } = show(history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]));
     const legend = screen.getByRole('list', { name: 'Resource' });

@@ -1,5 +1,5 @@
 import { Tooltip } from '@stackplore/ui';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 
 import { getPrimaryNavigationGroups, type NavigationItem } from './navigation';
 import type { UserRole } from '../../features/auth/auth-api';
@@ -40,6 +40,9 @@ export function PrimaryNavigationLinks({
 
 export function NavigationLinks({ collapsed = false, items, onNavigate }: NavigationLinksProps) {
   const { direction, t } = useLocale();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname.replace(/\/$/u, ''),
+  });
   const { selectedSource } = useProductSource();
   const view = useProductView();
   const environment = readEnvironment(view.search);
@@ -49,12 +52,15 @@ export function NavigationLinks({ collapsed = false, items, onNavigate }: Naviga
       {items.map((item) => {
         const Icon = item.icon;
         const label = t(item.labelKey);
+        const ownsSubpages = ['/assistant', '/resources', '/settings'].includes(item.to);
+        const currentSection = ownsSubpages && pathname.startsWith(`${item.to}/`);
         const link = (
           <Link
             className="shell-nav__link ui-focus-ring"
             to={item.to}
             search={environmentNavigationSearch(item.to, selectedSource, environment)}
-            activeOptions={{ exact: item.to !== '/settings' }}
+            activeOptions={{ exact: true, includeSearch: false }}
+            aria-current={currentSection ? 'location' : undefined}
             onClick={onNavigate}
           >
             <Icon className="shell-nav__icon" aria-hidden="true" />

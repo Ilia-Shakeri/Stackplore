@@ -97,6 +97,19 @@ describe('application shell', () => {
   });
 
   it.each([
+    ['/assistant/history', 'Smart Assistant'],
+    ['/assistant/runbooks', 'Smart Assistant'],
+    ['/resources/source_demo/demo/container/service%2Fedge', 'Resources'],
+    ['/settings/connections', 'Settings'],
+  ])('identifies the active sidebar section on %s', async (path, section) => {
+    renderRoute(path);
+    const sidebar = await screen.findByRole('complementary');
+    const link = within(sidebar).getByRole('link', { name: section, exact: true });
+
+    expect(link.getAttribute('aria-current')).toBe('location');
+  });
+
+  it.each([
     ['/overview', 'Overview'],
     ['/monitoring', 'Monitoring'],
     ['/insights', 'Insights'],

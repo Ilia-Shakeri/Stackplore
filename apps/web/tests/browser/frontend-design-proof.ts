@@ -72,7 +72,9 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
     for (const theme of ['dark', 'light'] as const) {
       await control.selectOption(theme);
       await auditFrontendPage(page, view, locale, theme);
-      await page.evaluate(() => globalThis.scrollTo(0, 0));
+      await page.evaluate(() => {
+        globalThis.scrollTo(0, 0);
+      });
       await page.screenshot({
         path: `../../.tmp/workspace-design/${view}-${locale}-1280-${theme}.png`,
         animations: 'disabled',
@@ -82,6 +84,64 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
   } finally {
     await control.selectOption(currentTheme ?? 'light');
     if (viewport !== null) await page.setViewportSize(viewport);
+  }
+}
+
+export async function verifyHostedTopbarBounds(
+  page: Page,
+  accountMenuLabel: string,
+  displayName: string,
+) {
+  const viewport = page.viewportSize();
+  if (!captureHostedFrontend || viewport === null) return;
+  const topbar = page.locator('.app-topbar');
+  const account = topbar.getByRole('button', { name: accountMenuLabel, exact: true });
+
+  try {
+    for (const width of [360, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(account).toHaveAccessibleDescription(displayName);
+      const fits = await topbar.evaluate((header, viewportWidth) => {
+        const frame = header.getBoundingClientRect();
+        const interactive = Array.from(
+          header.querySelectorAll('a, button, input, select'),
+          (element) => element.getBoundingClientRect(),
+        ).filter((box) => box.width > 0 && box.height > 0);
+        const current = header.querySelector('.breadcrumbs [aria-current="page"]');
+        const breadcrumbsFit =
+          viewportWidth < 1024 ||
+          (current !== null &&
+            current.clientWidth > 0 &&
+            current.scrollWidth <= current.clientWidth + 1);
+
+        return (
+          breadcrumbsFit &&
+          interactive.every(
+            (box) =>
+              box.left >= frame.left - 1 &&
+              box.right <= frame.right + 1 &&
+              box.top >= frame.top - 1 &&
+              box.bottom <= frame.bottom + 1,
+          ) &&
+          interactive.every((left, index) =>
+            interactive
+              .slice(index + 1)
+              .every(
+                (right) =>
+                  left.right <= right.left + 1 ||
+                  right.right <= left.left + 1 ||
+                  left.bottom <= right.top + 1 ||
+                  right.bottom <= left.top + 1,
+              ),
+          )
+        );
+      }, width);
+      expect(fits, `Signed-in toolbar controls fit and stay separate at ${String(width)}px.`).toBe(
+        true,
+      );
+    }
+  } finally {
+    await page.setViewportSize(viewport);
   }
 }
 

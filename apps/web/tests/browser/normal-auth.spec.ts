@@ -12,6 +12,7 @@ import {
   auditFrontendPage,
   captureHostedFrontend,
   captureSignedFrontend,
+  verifyHostedTopbarBounds,
 } from './frontend-design-proof';
 
 const locale = process.env.SP_BROWSER_LOCALE === 'fa' ? 'fa' : 'en';
@@ -217,6 +218,8 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
 
     await page.goto('/settings/users');
     const addUser = page.getByRole('button', { name: label('users.page.add'), exact: true });
+    await expect(addUser).toBeVisible();
+    await verifyHostedTopbarBounds(page, label('auth.userMenu.open'), 'Browser Administrator');
     for (let cycle = 0; cycle < 3; cycle += 1) {
       await addUser.click();
       await expect(page.getByRole('dialog')).toBeVisible();

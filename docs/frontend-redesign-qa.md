@@ -49,3 +49,12 @@ verified PNGs alongside the published report.
 For each iteration, keep a score, links to the reviewed evidence and the
 remaining defects. Fix defects and repeat the same checks when the score
 falls below 96. Evidence applies to the hosted Chromium fixtures.
+
+## Iterations
+
+| Candidate | Finding | Correction |
+| --- | --- | --- |
+| `1857156` | The system and explicit dark styles failed the palette parity test. | Compare whitespace-normalized CSS values and align the pre-paint script, active theme, manifest and offline shell with the new palette. |
+| `deaa0c2` | Browser proof helper returned a void value. Source review also found a narrow-toolbar collision, inactive parent navigation on nested pages, and a legend that could mark hidden observations missing. | Use a block body for the browser callback, test header geometry at 360/1024/1280, preserve the account name, expose nested location, keep exact values in the legend and distinguish traces in forced colors. |
+
+The screen comparison and final score require a successful hosted browser run.
