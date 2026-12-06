@@ -1,3 +1,4 @@
+import { Boxes, ExternalLink, Gauge, MessagesSquare } from '@stackplore/ui/icons';
 import { useLocale } from '../i18n';
 import { useExplorationView } from '../features/product/exploration-ui';
 import { WorkspaceNavigation, workspaceHref } from '../features/product/WorkspaceNavigation';
@@ -37,10 +38,19 @@ export function HelpPage() {
               <li key={step}>{t(`help.${topic}.${step}`)}</li>
             ))}
           </ol>
-          <nav className="resource-detail-links" aria-label={t('help.related')}>
-            <a href={workspaceHref('/resources', selectedSource)}>{t('route.resources.title')}</a>
-            <a href={workspaceHref('/monitoring', selectedSource)}>{t('route.monitoring.title')}</a>
-            <a href={workspaceHref('/assistant', selectedSource)}>{t('route.assistant.title')}</a>
+          <nav className="help-related" aria-label={t('help.related')}>
+            <a className="ui-focus-ring" href={workspaceHref('/resources', selectedSource)}>
+              <Boxes aria-hidden="true" />
+              {t('route.resources.title')}
+            </a>
+            <a className="ui-focus-ring" href={workspaceHref('/monitoring', selectedSource)}>
+              <Gauge aria-hidden="true" />
+              {t('route.monitoring.title')}
+            </a>
+            <a className="ui-focus-ring" href={workspaceHref('/assistant', selectedSource)}>
+              <MessagesSquare aria-hidden="true" />
+              {t('route.assistant.title')}
+            </a>
           </nav>
         </article>
       </div>
@@ -48,11 +58,13 @@ export function HelpPage() {
         <h2 id="help-support-title">{t('help.support.title')}</h2>
         <p>{t('help.support.description')}</p>
         <a
+          className="text-link ui-focus-ring"
           href="https://github.com/Ilia-Shakeri/Stackplore/issues/new"
           target="_blank"
           rel="noopener noreferrer"
         >
           {t('help.support.action')}
+          <ExternalLink aria-hidden="true" size={15} />
         </a>
       </section>
     </div>

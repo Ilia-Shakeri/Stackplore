@@ -297,7 +297,7 @@ export function ProductResourcesPage({
           </select>
         </label>
         <label>
-          {t('product.detail.scope')}
+          {t('explore.filter.scopeName')}
           <input
             dir="ltr"
             maxLength={512}

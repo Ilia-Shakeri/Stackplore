@@ -43,7 +43,19 @@ export async function auditFrontendPage(page: Page, view: string, locale: Locale
         values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
       },
     });
-    return result.violations.map(({ id }) => id);
+    return result.violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.slice(0, 8).map(({ target }) => {
+        const selector = target.at(0);
+        if (typeof selector !== 'string') return 'nested';
+        const element = document.querySelector(selector);
+        if (element === null) return 'unresolved';
+        const classes = [...element.classList]
+          .filter((value) => /^(?:ui|auth|shell|brand|app|trend)-[a-z_-]{2,44}$/u.test(value))
+          .slice(0, 3);
+        return [element.tagName.toLowerCase(), ...classes].join('.');
+      }),
+    }));
   });
   expect(violations, `${view} ${locale} ${theme} accessibility`).toEqual([]);
 }
@@ -71,7 +83,7 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
     }
     for (const theme of ['dark', 'light'] as const) {
       await control.selectOption(theme);
-      await auditFrontendPage(page, view, locale, theme);
+      await expect(html).toHaveAttribute('data-theme', theme);
       await page.evaluate(() => {
         globalThis.scrollTo(0, 0);
       });
@@ -80,6 +92,7 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
         animations: 'disabled',
         fullPage: true,
       });
+      await auditFrontendPage(page, view, locale, theme);
     }
   } finally {
     await control.selectOption(currentTheme ?? 'light');

@@ -544,7 +544,7 @@ test('worker caches only public shell and offline navigation reveals no infrastr
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('html')).toHaveCSS(
       'background-color',
-      theme === 'dark' ? 'rgb(6, 17, 31)' : 'rgb(244, 248, 253)',
+      theme === 'dark' ? 'rgb(8, 15, 32)' : 'rgb(237, 243, 249)',
     );
     expect(await page.locator('body').innerText()).not.toContain('Checkout');
     await page.getByRole('button').focus();

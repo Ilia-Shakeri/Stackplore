@@ -56,5 +56,7 @@ falls below 96. Evidence applies to the hosted Chromium fixtures.
 | --- | --- | --- |
 | `1857156` | The system and explicit dark styles failed the palette parity test. | Compare whitespace-normalized CSS values and align the pre-paint script, active theme, manifest and offline shell with the new palette. |
 | `deaa0c2` | Browser proof helper returned a void value. Source review also found a narrow-toolbar collision, inactive parent navigation on nested pages, and a legend that could mark hidden observations missing. | Use a block body for the browser callback, test header geometry at 360/1024/1280, preserve the account name, expose nested location, keep exact values in the legend and distinguish traces in forced colors. |
+| `90db65f` | The sidebar role query used a Playwright-only option in a unit test, blocking application builds. | Use the Testing Library role query option; keep exact role-name matching. |
+| `fae4492` | The first visual review scored 80/100. All eight guest profiles passed, but the offline test expected the old palette and both light setup audits detected contrast. Direct Help links ran together. Resource scope inputs shared a label, and the source and range controls were misaligned. | Compare the new offline colors, switch primary button ink and fill together, space Help actions, give each scope field a distinct localized label, and align monitoring controls. Improve the density of the guest notice and preserve safe axe element hints. |
 
 The screen comparison and final score require a successful hosted browser run.
