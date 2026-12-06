@@ -134,9 +134,8 @@
   font-size: var(--sp-font-size-sm);
   font-weight: var(--sp-font-weight-medium);
   text-decoration: none;
-  transition:
-    color var(--sp-duration-fast) var(--sp-ease-standard),
-    background var(--sp-duration-fast) var(--sp-ease-standard);
+  /* Keep the label and surface in sync when the theme changes. */
+  transition: border-color var(--sp-duration-fast) var(--sp-ease-standard);
 }
 
 .shell-nav__link:hover {

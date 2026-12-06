@@ -246,8 +246,6 @@
 
 .auth-panel .auth-form__submit {
   min-block-size: 2.85rem;
-  /* Update both theme colors together so the label stays legible. */
-  transition-property: border-color, box-shadow;
 }
 
 @media (max-width: 63.99rem) {

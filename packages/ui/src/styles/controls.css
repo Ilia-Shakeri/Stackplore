@@ -13,9 +13,8 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  /* Switch text and fill together when the palette changes. */
   transition:
-    color var(--sp-duration-fast) var(--sp-ease-standard),
-    background-color var(--sp-duration-fast) var(--sp-ease-standard),
     border-color var(--sp-duration-fast) var(--sp-ease-standard),
     box-shadow var(--sp-duration-fast) var(--sp-ease-standard);
 }
