@@ -1,9 +1,10 @@
-# Desktop workspaces — 2.0.0-alpha.6.1
+# Desktop workspaces
 
-This development preview separates tasks into pages. It does not complete
-version-2 incident-history integration, later roadmap stages or stable acceptance.
-Schema 19 is unchanged from the preceding development source. Published alpha.5
-remains immutable at schema 18; use the documented pre-upgrade backup procedure.
+The version 2 preview separates tasks into pages. This guide covers the
+2.0.0-alpha.8.33 interface on schema 22. Use the backup and rollback
+procedure when upgrading an earlier installation. The stable checklist
+tracks capacity, independent quality review and the operator pilot.
+[Upgrade and rollback](operations/upgrade-rollback.md) · [Stable checklist](v2/stable-release-checklist.md)
 
 | Page | Purpose | Bounds and behavior |
 | --- | --- | --- |
@@ -20,6 +21,14 @@ entry and normal browser navigation. Monitoring keeps the current observation
 clock, refresh coalescing, explicit partial/unavailable states and data tables.
 The optional My dashboard view can be longer because it deliberately displays
 several selected panels; it is not the default monitoring or home page.
+
+The desktop rail groups infrastructure, investigation and account tools.
+A parent remains marked on resource details and related assistant and
+settings pages. Monitoring puts the selected source beside the time range
+and gives each metric a labeled icon tab. Select a series in the legend
+or move the sample control by keyboard. The legend preserves every
+resource's exact observation at the selected timestamp.
+[Illustrated workflow](user-guide.md#monitor-and-customize) · [Design evidence](frontend-redesign-qa.md)
 
 ## Smart Assistant
 
@@ -67,8 +76,8 @@ workspace flows add functional checks, not unmeasured capacity claims.
 
 The browser matrix also runs accessibility and horizontal-overflow checks on all
 four new pages after reinjecting the test checker on each full navigation. The
-canonical archive retains exactly its 32 existing profile screenshots; optional
-dashboard images are retained in a separate diagnostic artifact. A hosted step
+canonical archive retains 32 profile screenshots. The separate workspace
+artifact includes signed dashboards and the other design captures. A hosted step
 validates the generated canonical archive with the consumer, while Windows runs
 its synthetic regression suite. The versioned consumer preserves six jobs for
 immutable alpha.0, seven for alpha.1–3, and requires the real processor as the

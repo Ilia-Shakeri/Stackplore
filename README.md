@@ -12,9 +12,9 @@ Self-hosted infrastructure monitoring and incident investigation.
 
 Stackplore brings Docker and Kubernetes inventory, topology, health, metrics, events and alerts into one web workspace. Operators can start from a symptom, find the affected resource and open the available evidence. Stackplore ships with English and Persian interfaces, light and dark themes, and a synthetic guest scenario for evaluation.
 
-[![Stackplore overview in desktop dark mode, showing synthetic service health and recent activity](docs/images/2.0.0-alpha.8.19/overview-en-1280-dark.png)](docs/user-guide.md)
+[![Stackplore overview in desktop dark mode, showing synthetic service health and recent activity](docs/images/frontend-glass/after/overview-en-1280-dark.png)](docs/user-guide.md)
 
-*Overview from the published `v2.0.0-alpha.8.19` preview. The capture uses synthetic data and was taken in Chromium by the hosted browser job. [Image source and scope](docs/images/2.0.0-alpha.8.19/README.md).*
+*Version 2 preview with synthetic data, captured in Chromium by the hosted browser job. [Before and after, test scope and image source](docs/frontend-redesign-qa.md).*
 
 ## What you can do
 
@@ -34,7 +34,7 @@ Docker and Kubernetes differ in collection coverage, permissions and supported a
 | Stable | [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), database schema 17 | Independently verified public artifacts. [Release receipt](docs/evidence/1.0.3/README.md) |
 | Version 2 preview | [2.0.0-alpha.8.32](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.32), database schema 22 | Exact-tag browser, active Compose and Helm checks, and independent Linux amd64 download and startup. [Release evidence](docs/evidence/2.0.0-alpha.8.32/README.md) |
 
-Stable version 2 acceptance remains open. The active-processor capacity gate failed on the Intel runner for the 8.20 performance checkpoint and the separate 8.26 browser-core experiment. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
+Stable version 2 acceptance remains open. On Intel Xeon 6975P-C, the 8.32 foreground-priority profile passed the active load threshold and the balanced profile exceeded it. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
 
 ## Start with Docker Compose
 

@@ -31,7 +31,22 @@ Acceptance requires the exact main-branch revision, CI workflow, the exact succe
 
 `-ExpectedConclusion failure` is a diagnostic mode: the code job must have failed and every other required job succeeded. It parses bounded reports but skips screenshot and workload acceptance. A diagnostic receipt cannot satisfy acceptance.
 
+The separate `workspace-interface-evidence` artifact stores the
+authenticated setup, sign-in, dashboard, assistant workspace and
+preferences, plus guest exploration routes. Its `frontend-redesign`
+captures are grouped by locale and theme. The standard archive inventory
+remains the 32 guest images checked by the canonical verifier.
+The hosted browser also checks signed-in page accessibility, top-bar bounds
+and the opaque fallback when Chromium forces colors or reduces transparency.
+[Capture matrix and visual review](../frontend-redesign-qa.md)
+
 ## فارسی
+
+آرشیو جداگانهٔ `workspace-interface-evidence` تصویر مسیرهای مهمان، ورود،
+راه‌اندازی، داشبورد، دستیار و ترجیحات را در هر دو زبان و پوسته ثبت می‌کند.
+آرشیو معیار همان ۳۲ عکس مهمان را نگه می‌دارد. تست مرورگر، دسترس‌پذیری،
+جا شدن نوار بالا و سطح بدون شفافیت را هم می‌سنجد.
+[مقایسهٔ پیش و پس](../frontend-redesign-qa.md)
 
 این چک به PowerShell نسخهٔ ۷٫۴ یا بالاتر نیاز دارد. فایل فشرده را محدود و بدون استخراج یا اجرا می‌خواند. ابزار تاریخی نسخهٔ ۱٫۰٫۳ عوض نشده است.
 

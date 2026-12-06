@@ -73,6 +73,27 @@ alpha.8.32 archive and PostgreSQL image passed independent checksums,
 provenance and native Linux amd64 startup.
 [Alpha.8.32 receipts](../evidence/2.0.0-alpha.8.32/README.md).
 
+## December 6 frontend checkpoint
+
+The balanced load run from `fa758a9` used four logical CPUs on an AMD EPYC
+9V74. The English path completed 80 reads in each state, with full busy
+overlap. End-to-end p95 was 32 ms off, 34 ms idle and 43 ms generating.
+The 34.38 percent off-to-active increase exceeded the 10 percent ceiling.
+The Persian incident path hit its 40-second processor deadline. The full
+bilingual gate failed before emitting a formal workload verdict.
+[Hosted run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47638832503) · [Sanitized load receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47638832503/artifacts/15983567683)
+
+The read-priority run at `eae0602` used a different runner, an AMD EPYC
+9V45 with four logical CPUs and two visible SMT cores. The processor used
+one thread on CPU 0, the API and PostgreSQL CPUs 1–2, and Chromium CPU 3.
+End-to-end p95 was 56 ms off, 124 ms enabled idle and 26 ms generating.
+The API measured 13, 27 and 19 ms. The end-to-end comparison met the
+10 percent gate. It completed 80 reads per state, all busy reads
+overlapped one real generation, and both signed browser languages passed.
+The result applies to the reported allocation. The independent quality
+review and field pilot remain open.
+[Hosted run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47641124952) · [Read-priority receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47641124952/artifacts/15984447694)
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

@@ -1,5 +1,11 @@
 # Version 2 implementation ledger
 
+> **2.0.0-alpha.8.33**, schema 22, adds the desktop redesign and
+> exact-sample monitoring. All eight source verification jobs passed at
+> `66153ac`. The comparison uses hosted guest and signed-in synthetic
+> views in both languages and themes.
+> [Frontend evidence and screenshots](../evidence/2.0.0-alpha.8.33/README.md)
+
 > Published **2.0.0-alpha.8.5**, schema 22, at `6014a27`. All eight source
 > and exact-tag jobs passed, including the enabled-profile outage check in
 > Compose and Helm. The downloaded Linux archive passed the independent

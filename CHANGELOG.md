@@ -12,6 +12,7 @@
   observation table to compare resource values and gaps.
 - Add hosted screenshots for the browser's main workflows in both languages
   and themes. Compare them with the earlier signed-in and guest captures.
+  [Gallery and final visual review](docs/frontend-redesign-qa.md)
 
 ## [2.0.0-alpha.8.32] - 2026-12-05
 

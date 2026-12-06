@@ -1,8 +1,8 @@
 # Stackplore user guide
 
-[راهنمای فارسی](user-guide.fa.md) · [Documentation index](README.md) · [Release evidence](evidence/2.0.0-alpha.8.19/README.md)
+[راهنمای فارسی](user-guide.fa.md) · [Documentation index](README.md) · [Design evidence](frontend-redesign-qa.md)
 
-Use Stackplore to find a service, inspect what was observed, follow an alert, and open the evidence behind an investigation. This guide describes the version 2 preview. Check **About** in your installation before following a preview feature. The screenshots show synthetic data from the `v2.0.0-alpha.8.19` hosted checks. [Image provenance](images/2.0.0-alpha.8.19/README.md)
+Use Stackplore to find a service, inspect what was observed, follow an alert, and open the evidence behind an investigation. This guide describes the version 2 preview. Check **About** in your installation before following a preview feature. The screenshots show synthetic data from the `v2.0.0-alpha.8.33` hosted checks. [Capture scope](frontend-redesign-qa.md)
 
 - [Get started](#get-started)
 - [Explore an environment](#explore-an-environment)
@@ -18,9 +18,9 @@ Use Stackplore to find a service, inspect what was observed, follow an alert, an
 3. Open **Overview** and use its **Infrastructure source** picker. Confirm the name, its availability, and when data was last observed before using the results. Configured sources can still be unreachable.
 4. Read the source health summary on **Overview** (`/overview`), then open the workspace for your task.
 
-![Overview of a synthetic Stackplore source with its health and observation summary](images/2.0.0-alpha.8.19/overview-en-1280-dark.png)
+![Overview of a synthetic Stackplore source with its health and observation summary](images/frontend-glass/after/overview-en-1280-dark.png)
 
-*Overview in the `v2.0.0-alpha.8.19` guest check at 1280 pixels, dark theme.*
+*Overview in the `v2.0.0-alpha.8.33` guest check at 1280 pixels, dark theme.*
 
 | Access | What you can do |
 | --- | --- |
@@ -29,6 +29,13 @@ Use Stackplore to find a service, inspect what was observed, follow an alert, an
 | Administrator | Do the authorized reads, manage accounts, registered source availability, alert rules, and applicable settings, and open protected audit history. Default infrastructure access is read-only. |
 
 A normal signed-in installation can also expose a synthetic **Demo** source. Selecting it keeps the current account and permissions. The separately configured [guest demo](demo.md) needs its own storage and reports synthetic data throughout. A good practice exercise is to open **Checkout** in the demo, compare its health, event and firing alert, and inspect the related log line.
+
+<details>
+<summary>See the sign-in screen</summary>
+
+![Blank Stackplore sign-in screen in the desktop dark theme](images/frontend-glass/after/login-en-1280-dark.png)
+
+</details>
 
 ## Explore an environment
 
@@ -41,17 +48,17 @@ A normal signed-in installation can also expose a synthetic **Demo** source. Sel
 <details>
 <summary>Show the topology screenshot</summary>
 
-![Topology graph for the synthetic checkout scenario, with labeled nodes and relationship controls](images/2.0.0-alpha.8.19/topology-en-1280-light.png)
+![Topology graph for the synthetic checkout scenario, with labeled nodes and relationship controls](images/frontend-glass/after/topology-en-1280-light.png)
 
 </details>
 
-*Topology of the synthetic checkout scenario in the `v2.0.0-alpha.8.19` guest check at 1280 pixels, light theme.*
+*Topology of the synthetic checkout scenario in the `v2.0.0-alpha.8.33` guest check at 1280 pixels, light theme.*
 
 Use **Ctrl+K** or **Command+K** to find a page by name or path. Use the arrow keys and **Enter** to open it, or **Escape** to close the palette. Supported source and view filters appear in the URL. Share links through a private channel when they include internal resource identifiers.
 
-![Command palette with a page search box and a list of destinations](images/2.0.0-alpha.8.19/command-palette-en-1280-dark.png)
+![Command palette with a page search box and a list of destinations](images/frontend-glass/after/command-palette-en-1280-dark.png)
 
-*Command palette in the `v2.0.0-alpha.8.19` guest check at 1280 pixels, dark theme.*
+*Command palette in the `v2.0.0-alpha.8.33` guest check at 1280 pixels, dark theme.*
 
 Events apply text, severity and environment filters before paging. Log display filters apply to loaded lines. An authorized log download separately reads matching, policy-redacted server pages within the export limit. See [filters, paging, log controls and export limits](exploration.md) and [collection, freshness and retention](observations.md).
 
@@ -65,13 +72,13 @@ Events apply text, severity and environment filters before paging. Log display f
 <details>
 <summary>Show the English dashboard in both themes</summary>
 
-![Stackplore desktop monitoring in dark mode, with the CPU and memory plots and their resource legends](images/2.0.0-alpha.8.32/dashboard-en-1280-dark.png)
+![Stackplore desktop monitoring in dark mode, with the CPU and memory plots and their resource legends](images/frontend-glass/after/dashboard-en-1280-dark.png)
 
-![Stackplore desktop monitoring in light mode, with the same authorized data and dashboard layout](images/2.0.0-alpha.8.32/dashboard-en-1280-light.png)
+![Stackplore desktop monitoring in light mode, with the same authorized data and dashboard layout](images/frontend-glass/after/dashboard-en-1280-light.png)
 
 </details>
 
-*The signed-in synthetic desktop check at a 1,280-pixel viewport. These captures show the charts and shell in both themes. [GitHub Actions capture](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47520459429).*
+*The signed-in synthetic desktop check at a 1,280-pixel viewport. These captures show the charts and shell in both themes. [Capture and test evidence](frontend-redesign-qa.md).*
 
 Starting in `v2.0.0-alpha.8.21`, the chart labels show the requested start and end. It draws lines only where consecutive observation coverage connects. Isolated dots are individual samples. Use the data table for exact timestamps and look for partial or stale coverage notices. A stale sample retains its real time. Missing metrics remain unavailable, and a partial response cannot establish a source-wide or fleet-wide total. More details are in the [workspace guide](desktop-workspaces.md). For application health, private metrics scraping and operator response, see [operations monitoring](operations/monitoring.md).
 
@@ -88,8 +95,9 @@ The desktop shell groups navigation by task. Icon buttons keep accessible
 names, and the header includes the command palette, locale and theme.
 Monitoring places the source and time controls together. The chart legend
 shows each resource's latest loaded value, or its observed value at the
-cursor's exact timestamp. A missing observation stays blank. Use the data
-table for the complete loaded sample list. The interface follows browser
+cursor's exact timestamp. A dash means the resource has no observation
+at that time. The legend uses compact numbers. The data table gives each
+loaded sample with its full value and timestamp. The interface follows browser
 settings for reduced motion, higher contrast and reduced transparency.
 
 See the [before-and-after review](frontend-redesign-qa.md) for the tested
@@ -104,9 +112,23 @@ browser views and the scope of the accessibility and visual checks.
 
 Alert evaluation depends on fresh observations covering the rule window. A gap can make the result unknown. Restart rules count observed increases during the configured window. See [alert evaluation, acknowledgement and delivery](alerts-notifications.md).
 
+<details>
+<summary>See the Alerts workspace</summary>
+
+![Alerts workspace with a source, status filter and synthetic alert rows](images/frontend-glass/after/guest-alerts-en-1280-dark.png)
+
+</details>
+
 ## Investigate with Smart Assistant
 
 A signed-in installation needs an operator-enabled assistant profile. Use **Smart Assistant** (`/assistant`) or open the assistant panel from a resource's details. See [processor setup](v2/local-processor.md) for the operator path.
+
+<details>
+<summary>See the assistant resource picker</summary>
+
+![Signed-in workspace with the resource search and links to history and reviewed documents](images/frontend-glass/after/assistant-workspace-en-1280-dark.png)
+
+</details>
 
 ### Submit one scoped question
 
@@ -141,6 +163,13 @@ From `v2.0.0-alpha.8.25`, closing a reviewed document returns keyboard focus to 
 - Use **Tab** to move through controls, the skip link to reach main content, and the chart tables or topology list for data without the visual view. The desktop workspace follows the browser's reduced-motion preference. Change your password or sign out from the account menu.
 - In **Settings → Connections** (`/settings/connections`), administrators can enable or disable an operator-registered source. Review the exact source, version and effect on collection before entering the current password. Disabled sources retain stored observations as stale and block live log reads. The operator owns provider endpoints, credentials and profiles. [Source management and retention](observations.md).
 - In **Settings → General**, administrators can preview permission-gated policy changes, masked configuration export and eligible-history cleanup. For account management open **Settings → Users** and for protected history open **Audit**. Fixed infrastructure write actions, if explicitly enabled for the installation, have their own preview, current permission, recent authentication, confirmation and audit. [Settings](settings.md) · [Guarded actions](operations/guarded-actions.md).
+
+<details>
+<summary>See the display preferences</summary>
+
+![Display preferences for language, theme, calendar, digit style and clock](images/frontend-glass/after/preferences-en-1280-light.png)
+
+</details>
 
 | What you see | What to do |
 | --- | --- |

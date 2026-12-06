@@ -116,12 +116,16 @@ does not authorize disclosure of old health facts. Each sample retains its own
 health, availability, completeness and time. Unsupported history remains
 unsupported, and incomplete/denied samples cannot establish a healthy state.
 
-Overview shows the five largest loaded CPU and memory consumers, environment
-links and recent loaded events. These are loaded-subset rankings, not whole-estate
-top consumers. Metric charts include CPU, memory, restart and receive/send byte
-counter histories where reported. Counters are displayed as observed counts;
-they do not become invented traffic rates. Every chart retains its table
-alternative and the source's partial/stale/unavailable notices.
+Insights shows up to five loaded consumers per ranked metric, environment
+links and recent loaded events. The rankings apply to the loaded subset.
+Monitoring charts include CPU, memory, restart and received or sent byte
+histories where reported. Counters display observed counts in their own units.
+
+Use the chart's sample control to read the legend at a recorded timestamp.
+The legend shows a dash for a resource without a value at that time. A gap
+in coverage breaks the line. The accompanying table keeps the full loaded
+values and timestamps, with partial, stale or unavailable status shown
+alongside the chart. [Illustrated monitoring guide](user-guide.md#monitor-and-customize)
 
 ## Logs
 
