@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.8.35] - 2026-12-06
+
+- Refresh the web license inventory checksum after the `cross-spawn`
+  7.1.2 security update. This preview includes the desktop redesign and
+  illustrated guides.
+  [Release evidence](docs/evidence/2.0.0-alpha.8.35/README.md)
+  · [Redesign gallery](docs/frontend-redesign-qa.md)
+
 ## [2.0.0-alpha.8.34] - 2026-12-06
 
 ### Security

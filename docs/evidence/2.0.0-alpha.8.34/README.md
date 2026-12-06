@@ -15,3 +15,8 @@ The pictures use the hosted alpha.8.33 browser capture. The dependency
 pin in alpha.8.34 is a packaging change. The exact patch tag has its
 own browser, installer, scan and package checks.
 
+
+The alpha.8.34 install checks caught a stale lockfile checksum in the
+web license inventory. Its packages were held. Alpha.8.35 keeps the
+security patch and refreshes the inventory checksum.
+[Alpha.8.34 tag checks](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47647527978) · [Alpha.8.35 evidence](../2.0.0-alpha.8.35/README.md)
