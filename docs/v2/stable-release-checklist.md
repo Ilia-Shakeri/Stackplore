@@ -64,6 +64,15 @@ completed 100 cycles, 8,000 reads and 200 health checks with the application,
 PostgreSQL and processor running. The worst cycle read p95 values were
 211 ms and 139 ms respectively. [Soak receipts](../evidence/2.0.0-alpha.8.28/README.md#one-hour-read-and-interface-soak).
 
+The alpha.8.32 exact-tag foreground-priority run on Intel Xeon 6975P-C
+measured 36 ms off and 25 ms active, below the 10 percent ceiling.
+A balanced allocation on the same model measured 23/50 ms and failed.
+A separate one-hour soak on the alpha.8.32 browser capture source passed
+100 cycles, 8,000 reads and 200 health checks. The corresponding public
+alpha.8.32 archive and PostgreSQL image passed independent checksums,
+provenance and native Linux amd64 startup.
+[Alpha.8.32 receipts](../evidence/2.0.0-alpha.8.32/README.md).
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

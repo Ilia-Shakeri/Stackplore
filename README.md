@@ -32,7 +32,7 @@ Docker and Kubernetes differ in collection coverage, permissions and supported a
 | Track | Version | Evidence |
 | --- | --- | --- |
 | Stable | [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), database schema 17 | Independently verified public artifacts. [Release receipt](docs/evidence/1.0.3/README.md) |
-| Version 2 preview | [2.0.0-alpha.8.28](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.28), database schema 22 | Exact-tag browser, active Compose and Helm checks, and independent Linux amd64 download and startup. [Release evidence](docs/evidence/2.0.0-alpha.8.28/README.md) |
+| Version 2 preview | [2.0.0-alpha.8.32](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.32), database schema 22 | Exact-tag browser, active Compose and Helm checks, and independent Linux amd64 download and startup. [Release evidence](docs/evidence/2.0.0-alpha.8.32/README.md) |
 
 Stable version 2 acceptance remains open. The active-processor capacity gate failed on the Intel runner for the 8.20 performance checkpoint and the separate 8.26 browser-core experiment. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
 
