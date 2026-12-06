@@ -1,5 +1,11 @@
 # Version 2 implementation ledger
 
+> Published **2.0.0-alpha.8.35**, schema 22, at `340927f`. The
+> redesign preview passed its eight exact-tag jobs and completed the
+> signed package and scan workflow. Its lockfile pins the patched
+> `cross-spawn` dependency.
+> [Release evidence](../evidence/2.0.0-alpha.8.35/README.md).
+
 > **2.0.0-alpha.8.33**, schema 22, adds the desktop redesign and
 > exact-sample monitoring. All eight source verification jobs passed at
 > `66153ac`. The comparison uses hosted guest and signed-in synthetic

@@ -7,7 +7,7 @@ The application has two release tracks. Use the guides at the selected tag for i
 | Track | Release | Verification |
 | --- | --- | --- |
 | Stable | [`v1.0.3`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), schema 17 | [Published proof](evidence/1.0.3/published-release.json) · [evidence and scope](evidence/1.0.3/README.md) |
-| Version 2 preview | [`v2.0.0-alpha.8.32`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.32), schema 22 | [Published evidence](evidence/2.0.0-alpha.8.32/README.md) · [Design and browser captures](frontend-redesign-qa.md) |
+| Version 2 preview | [`v2.0.0-alpha.8.35`](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.35), schema 22 | [Published evidence](evidence/2.0.0-alpha.8.35/README.md) · [Design and browser captures](frontend-redesign-qa.md) |
 
 The version 2 stable path still needs capacity acceptance, independent response review and pilot evidence. The 8.32 foreground-priority profile passed the active Intel load threshold. Its balanced profile exceeded that threshold. [Stable release checklist](v2/stable-release-checklist.md) · [deployment rehearsal and capacity](v2/stage9-preparation.md)
 

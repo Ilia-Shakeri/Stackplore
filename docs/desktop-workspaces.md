@@ -1,7 +1,7 @@
 # Desktop workspaces
 
 The version 2 preview separates tasks into pages. This guide covers the
-2.0.0-alpha.8.33 interface on schema 22. Use the backup and rollback
+2.0.0-alpha.8.35 interface on schema 22. Use the backup and rollback
 procedure when upgrading an earlier installation. The stable checklist
 tracks capacity, independent quality review and the operator pilot.
 [Upgrade and rollback](operations/upgrade-rollback.md) · [Stable checklist](v2/stable-release-checklist.md)
