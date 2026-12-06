@@ -1,6 +1,13 @@
 import type { ProductMetricHistoryResult } from '@stackplore/api-client';
 import { TechnicalText } from '@stackplore/ui';
-import { Activity, ChevronDown, ChevronUp, Gauge, Server, type LucideIcon } from '@stackplore/ui/icons';
+import {
+  Activity,
+  ChevronDown,
+  ChevronUp,
+  Gauge,
+  Server,
+  type LucideIcon,
+} from '@stackplore/ui/icons';
 import { useMemo } from 'react';
 import type { useLocale } from '../../i18n';
 import { dataAllowed, availabilityLabel } from './exploration-ui';
@@ -85,7 +92,9 @@ export function MetricTrend({
             )}
             <div className="trend-states">
               {history.availability === 'stale' ? <p>{t('product.source.stale')}</p> : null}
-              {history.completeness === 'partial' ? <p>{t('product.observation.partial')}</p> : null}
+              {history.completeness === 'partial' ? (
+                <p>{t('product.observation.partial')}</p>
+              ) : null}
             </div>
           </div>
         </div>

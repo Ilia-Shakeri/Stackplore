@@ -7,7 +7,8 @@
   --sp-glass-border: #adbed6;
   --sp-glass-highlight: rgb(255 255 255 / 95%);
   --sp-glass-shadow: 0 12px 34px rgb(33 62 108 / 10%);
-  --sp-canvas-glow: radial-gradient(ellipse at 82% 0%, #dee7ff, transparent 48%),
+  --sp-canvas-glow:
+    radial-gradient(ellipse at 82% 0%, #dee7ff, transparent 48%),
     radial-gradient(ellipse at 6% 22%, #d9f1f6, transparent 40%);
   --sp-chart-1: #075ad4;
   --sp-chart-2: #007d94;
@@ -52,7 +53,8 @@
   --sp-glass-border: #314560;
   --sp-glass-highlight: rgb(185 216 255 / 15%);
   --sp-glass-shadow: 0 14px 42px rgb(0 4 15 / 34%);
-  --sp-canvas-glow: radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
+  --sp-canvas-glow:
+    radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
     radial-gradient(ellipse at 4% 18%, #0d3042, transparent 39%);
   --sp-chart-1: #62c6ff;
   --sp-chart-2: #35d4d1;
@@ -101,7 +103,8 @@
     --sp-glass-border: #314560;
     --sp-glass-highlight: rgb(185 216 255 / 15%);
     --sp-glass-shadow: 0 14px 42px rgb(0 4 15 / 34%);
-    --sp-canvas-glow: radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
+    --sp-canvas-glow:
+      radial-gradient(ellipse at 84% 0%, #1b2949, transparent 50%),
       radial-gradient(ellipse at 4% 18%, #0d3042, transparent 39%);
     --sp-chart-1: #62c6ff;
     --sp-chart-2: #35d4d1;

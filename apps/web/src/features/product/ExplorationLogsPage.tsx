@@ -1,3 +1,4 @@
+import { Check, Copy, Download, Pause, Play } from '@stackplore/ui/icons';
 import type { ProductLogPage, ProductLogRecord } from '@stackplore/api-client';
 import { ApiProblemError, sliceCodePoints } from '@stackplore/api-client';
 import { Button, TechnicalText } from '@stackplore/ui';
@@ -256,7 +257,10 @@ export function ProductLogsPage() {
           />
           {t('explore.logs.previous')}
         </label>
-        <Button type="submit">{t('explore.logs.apply')}</Button>
+        <Button type="submit">
+          <Check aria-hidden="true" />
+          {t('explore.logs.apply')}
+        </Button>
       </form>
       <small id="log-resource-hint">{t('explore.logs.allResources')}</small>
       <div className="log-controls">
@@ -322,6 +326,7 @@ export function ProductLogsPage() {
             view.write('to', next ? time.range.to : '');
           }}
         >
+          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           {t(paused ? 'explore.logs.resume' : 'explore.logs.pause')}
         </Button>
       </div>
@@ -342,6 +347,7 @@ export function ProductLogsPage() {
                     void copy();
                   }}
                 >
+                  <Copy aria-hidden="true" />
                   {t('explore.logs.copy')}
                 </Button>
                 <Button
@@ -351,6 +357,7 @@ export function ProductLogsPage() {
                     void download();
                   }}
                 >
+                  <Download aria-hidden="true" />
                   {t(
                     downloadStatus === 'loading'
                       ? 'explore.logs.downloading'

@@ -18,7 +18,7 @@ function themeValues(pattern: RegExp): Record<string, string> {
   return Object.fromEntries(
     [...(block ?? '').matchAll(/(--sp-[\w-]+):\s*([^;]+);/gu)].map((match) => [
       match[1] ?? '',
-      match[2]?.trim() ?? '',
+      match[2]?.trim().replace(/\s+/gu, ' ') ?? '',
     ]),
   );
 }
@@ -73,10 +73,10 @@ describe('brand palette and first paint', () => {
   });
 
   it.each([
-    ['light', true, 'light', '#f4f8fd'],
-    ['dark', false, 'dark', '#06111f'],
-    ['system', true, 'dark', '#06111f'],
-    ['system', false, 'light', '#f4f8fd'],
+    ['light', true, 'light', '#edf3f9'],
+    ['dark', false, 'dark', '#080f20'],
+    ['system', true, 'dark', '#080f20'],
+    ['system', false, 'light', '#edf3f9'],
   ])('resolves %s with system dark=%s before paint', (stored, systemDark, resolved, color) => {
     const root = { dataset: {} as Record<string, string>, style: { colorScheme: '' } };
     let metaColor = '';

@@ -57,7 +57,6 @@ const monitorItems = [
   { id: 'dashboard', icon: LayoutDashboard },
 ] as const;
 
-
 export { ProductTopologyPage } from './ExplorationTopologyPage';
 export { ProductLogsPage } from './ExplorationLogsPage';
 export { ProductEventsPage } from './ExplorationEventsPage';

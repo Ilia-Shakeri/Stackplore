@@ -1,3 +1,4 @@
+import { RotateCw } from '@stackplore/ui/icons';
 import { Button, Select, SelectOption, useTheme } from '@stackplore/ui';
 import { useState, type ReactNode } from 'react';
 
@@ -113,6 +114,7 @@ export function PreferencesPage({ toolbar }: { readonly toolbar?: ReactNode }) {
             changeFormats(defaultFormatPreferences);
           }}
         >
+          <RotateCw aria-hidden="true" />
           {t('preferences.reset')}
         </Button>
         {storageUnavailable ? <p role="status">{t('preferences.storageUnavailable')}</p> : null}

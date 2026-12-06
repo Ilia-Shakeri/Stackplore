@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#06111f",
-  "theme_color": "#f4f8fd",
+  "background_color": "#080f20",
+  "theme_color": "#edf3f9",
   "icons": [
     {
       "src": "/brand/stackplore-pwa-192.png",

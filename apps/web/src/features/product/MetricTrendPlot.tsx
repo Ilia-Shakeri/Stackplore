@@ -52,7 +52,10 @@ function coverageSegments(series: readonly TrendPoint[]) {
 }
 
 function groupObservations(points: readonly TrendPoint[]) {
-  const byTime = new Map<bigint, { time: bigint; timestamp: string; values: Map<string, TrendPoint> }>();
+  const byTime = new Map<
+    bigint,
+    { time: bigint; timestamp: string; values: Map<string, TrendPoint> }
+  >();
   for (const point of points) {
     let observation = byTime.get(point.time);
     if (observation === undefined) {
@@ -123,7 +126,8 @@ export function MetricTrendPlot({
   }, [points]);
   const focused = series.find((item) => item.id === focusedResource);
   const samples = useMemo(
-    () => (focused === undefined ? points : points.filter((point) => point.resourceId === focused.id)),
+    () =>
+      focused === undefined ? points : points.filter((point) => point.resourceId === focused.id),
     [focused, points],
   );
   const observations = useMemo(() => groupObservations(samples), [samples]);
@@ -149,15 +153,18 @@ export function MetricTrendPlot({
           const line = [first, ...rest]
             .map((point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`)
             .join(' ');
-          const area = [[x(first.time), bottom].join(','), line, [x(last.time), bottom].join(',')].join(
-            ' ',
-          );
+          const area = [
+            [x(first.time), bottom].join(','),
+            line,
+            [x(last.time), bottom].join(','),
+          ].join(' ');
           return { id: first.id, x: x(first.time), y: y(first.value), line, area };
         }),
       })),
     };
   }, [end, focused, maximum, series, start]);
-  const reading = observations.find(({ time }) => time === hoveredTime) ??
+  const reading =
+    observations.find(({ time }) => time === hoveredTime) ??
     observations.find(({ time }) => time === markedTime);
   const defaultIndex = observations.length - 1;
   const readingIndex = reading === undefined ? defaultIndex : observations.indexOf(reading);
@@ -236,7 +243,14 @@ export function MetricTrendPlot({
                 <stop stopColor="white" />
                 <stop offset="100%" stopColor="white" stopOpacity="0" />
               </linearGradient>
-              <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+              <mask
+                id={maskId}
+                maskUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width={width}
+                height={height}
+              >
                 <rect width={width} height={height} fill={`url(#${gradientId})`} />
               </mask>
             </defs>
@@ -397,7 +411,9 @@ export function MetricTrendPlot({
           const content = (
             <>
               <SeriesSwatch color={color} dash={dash} />
-              <TechnicalText title={id}>{series.length === 1 ? id : compactResource(id)}</TechnicalText>
+              <TechnicalText title={id}>
+                {series.length === 1 ? id : compactResource(id)}
+              </TechnicalText>
               <span id={valueId} className="sr-only">
                 {t(reading === undefined ? 'trend.values.latest' : 'trend.values.atTime')}
                 {'. '}

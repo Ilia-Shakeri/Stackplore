@@ -20,5 +20,5 @@
   root.style.colorScheme = resolved;
 
   const themeColor = globalThis.document.querySelector('meta[name="theme-color"]');
-  themeColor?.setAttribute('content', resolved === 'dark' ? '#06111f' : '#f4f8fd');
+  themeColor?.setAttribute('content', resolved === 'dark' ? '#080f20' : '#edf3f9');
 })();
