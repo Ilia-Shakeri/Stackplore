@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.0-alpha.8.34] - 2026-12-06
+
+### Security
+
+- Upgrade the transitive `cross-spawn` dependency to 7.1.2 to address
+  CVE-2026-137197. This patch includes the desktop redesign from 8.33.
+  [Maintainer advisory](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f)
+  · [Redesign gallery](docs/frontend-redesign-qa.md)
+  · [Release evidence](docs/evidence/2.0.0-alpha.8.34/README.md)
+
 ## [2.0.0-alpha.8.33] - 2026-12-06
 
 ### Frontend

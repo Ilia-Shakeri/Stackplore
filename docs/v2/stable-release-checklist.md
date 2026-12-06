@@ -94,6 +94,12 @@ The result applies to the reported allocation. The independent quality
 review and field pilot remain open.
 [Hosted run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47641124952) · [Read-priority receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47641124952/artifacts/15984447694)
 
+The one-hour soak from `fa758a9` passed on Intel Xeon Platinum 8573C.
+It ran for 3,600,016 ms, completed 100 interface cycles, 8,000 reads and
+200 health checks, and cleared 100 views. The worst cycle read p95 was
+164 ms. The application, PostgreSQL and processor remained running.
+This run measured sustained reads and interface resets. [Soak receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47638832503/artifacts/15985602914)
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.
