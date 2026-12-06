@@ -1,6 +1,6 @@
 import type { ProductResource, ProductResourcePage, SourceSummary } from '@stackplore/api-client';
 import { Button, Input } from '@stackplore/ui';
-import { BookOpen, History } from 'lucide-react';
+import { FileText, History } from '@stackplore/ui/icons';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { AssistantResourcePanel } from './AssistantResourcePanel';
@@ -34,7 +34,7 @@ export function AssistantWorkspacePage() {
             {t('assistant.history.title')}
           </a>
           <a className="ui-focus-ring" href="/assistant/runbooks">
-            <BookOpen aria-hidden="true" />
+            <FileText aria-hidden="true" />
             {t('runbooks.title')}
           </a>
         </nav>

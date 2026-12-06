@@ -1,6 +1,6 @@
 import { Button } from '@stackplore/ui';
 import { Settings } from '@stackplore/ui/icons';
-import { Children, useState, type ReactNode } from 'react';
+import { Children, useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
 
@@ -67,6 +67,7 @@ export function BrowserDashboardLayout({
   readonly storageKey: string | null;
 }) {
   const { t } = useLocale();
+  const editorId = useId();
   const [layout, setLayout] = useState(() => load(storageKey));
   const [saved, setSaved] = useState(true);
   const panels = Children.toArray(children);
@@ -111,10 +112,13 @@ export function BrowserDashboardLayout({
         <ul>
           {layout.map((panel, index) => (
             <li key={panel.id}>
-              <strong>{t(titles[panel.id] ?? 'product.trend.cpu')}</strong>
+              <strong id={`${editorId}-${String(panel.id)}`}>
+                {t(titles[panel.id] ?? 'product.trend.cpu')}
+              </strong>
               <label>
                 <input
                   type="checkbox"
+                  aria-describedby={`${editorId}-${String(panel.id)}`}
                   checked={panel.visible}
                   onChange={() => {
                     update(
@@ -129,6 +133,7 @@ export function BrowserDashboardLayout({
               <label>
                 <input
                   type="checkbox"
+                  aria-describedby={`${editorId}-${String(panel.id)}`}
                   checked={panel.wide}
                   onChange={() => {
                     update(

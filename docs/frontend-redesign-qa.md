@@ -61,6 +61,8 @@ falls below 96. Evidence applies to the hosted Chromium fixtures.
 
 | `35a439f` | The second review scored 87/100. All 12 guest checks passed. Both signed journeys stopped at the history table density check. Direct Assistant and Alerts entries lacked shared exploration styles, and dashboard and Help action icons broke across lines. Desktop search copy clipped and an English event sentence showed reversed punctuation in Persian. | Load shared form and pager styles from their shared component, restore accessible table spacing, group Assistant action links, align icons, shorten the toolbar hint and isolate event text direction. |
 
+| `f766403` | The hosted container build caught an import from a package outside this application's dependencies. Source review also found that panel checkboxes did not announce the panel title. | Use the shared icon exports. Associate each panel option with its title and verify the accessible descriptions in the signed browser journey. |
+
 [Second review run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47634659001) · [Second review captures](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47634659001/artifacts/15981574088)
 
 The screen comparison and final score require a successful hosted browser run.

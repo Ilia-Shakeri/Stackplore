@@ -114,6 +114,10 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
     const visibility = dashboard.getByLabel(label('dashboard.visible'), { exact: true });
     await expect(visibility).toHaveCount(5);
+    await expect(visibility.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
+    await expect(
+      dashboard.getByLabel(label('dashboard.wide'), { exact: true }).first(),
+    ).toHaveAccessibleDescription(label('product.trend.cpu'));
     await visibility.first().uncheck();
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(4);
     await dashboard.getByRole('button', { name: label('dashboard.reset'), exact: true }).click();
