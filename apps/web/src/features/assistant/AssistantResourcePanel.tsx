@@ -531,7 +531,7 @@ function ConversationView({
             </Button>
           ) : (
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 setCitationWarning(null);
                 conversation.erase();

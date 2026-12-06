@@ -206,10 +206,18 @@ export async function assistantJourney(
     );
     expect(stored.some((value) => value?.includes(question))).toBe(false);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const html = page.locator('html');
+    const initialTheme = await html.getAttribute('data-theme-preference');
+    const themeControl = page.getByRole('banner').getByRole('combobox', {
+      name: locale === 'fa' ? 'پوسته' : 'Theme',
+      exact: true,
+    });
+    await panel
+      .getByRole('heading', { name: label('assistant.title'), exact: true })
+      .scrollIntoViewIfNeeded();
     for (const theme of ['light', 'dark']) {
-      await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value;
-      }, theme);
+      await themeControl.selectOption(theme);
+      await expect(html).toHaveAttribute('data-theme', theme);
       await page.evaluate(axe.source);
       const violations = await panel.evaluate(async (element) => {
         const result = await window.axe.run(element, {
@@ -223,15 +231,14 @@ export async function assistantJourney(
           targets: nodes.map(({ target }) => target),
         }));
       });
-      expect(violations).toEqual([]);
-      await panel
-        .getByRole('heading', { name: label('assistant.title'), exact: true })
-        .scrollIntoViewIfNeeded();
+      expect(violations, `Assistant ${locale} ${role} ${theme} accessibility`).toEqual([]);
       await page.screenshot({
+        animations: 'disabled',
         fullPage: false,
         path: test.info().outputPath(`assistant-${locale}-${role}-${theme}-desktop.png`),
       });
     }
+    await themeControl.selectOption(initialTheme ?? 'light');
     // Keep one narrow-screen smoke check; the complete journey above is desktop.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(input).toBeVisible();
