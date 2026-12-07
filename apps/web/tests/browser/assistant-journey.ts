@@ -220,6 +220,18 @@ export async function assistantJourney(
       await panelHeading.evaluate((heading) => {
         heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       });
+      await expect
+        .poll(() =>
+          panel.evaluate((element) => {
+            const color = getComputedStyle(element).color;
+            const values = element.querySelectorAll('.assistant__range [data-ui-technical]');
+            return (
+              values.length > 0 &&
+              Array.from(values).every((value) => getComputedStyle(value).color === color)
+            );
+          }),
+        )
+        .toBe(true);
       await page.evaluate(axe.source);
       const violations = await panel.evaluate(async (element) => {
         const result = await window.axe.run(element, {

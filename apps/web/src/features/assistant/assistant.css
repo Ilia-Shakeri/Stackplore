@@ -136,6 +136,10 @@
 .assistant__range dt {
   color: var(--sp-text-muted);
 }
+
+.assistant :is(h2, h3, .ui-technical) {
+  color: var(--sp-text);
+}
 .assistant__question {
   font-weight: 600;
   white-space: pre-wrap;

@@ -40,6 +40,11 @@ The investigation panel now sets its own opaque surface and theme text
 color so reading contrast has a fixed base. [First failed run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47764698492)
 · [Contrast rerun before the surface fix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47768937036)
 
+The color receipt found that two timestamps used light-mode ink on the
+dark panel at 1.14:1. Technical values now read the active theme ink
+directly. The hosted test checks those computed colors and then runs the
+same accessibility audit. [Color receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47775184788/job/146480649452)
+
 ## Product measures
 
 Track the time from a firing alert to the first opened evidence, by role and
