@@ -36,7 +36,9 @@ The first icon-menu browser run caught a Persian dark-mode contrast
 failure after opening the theme popup from a scrolled investigation.
 The follow-up removes scroll locking for preference menus, respects
 reduced motion, and checks panel contrast after the popup has closed.
-[Failed run and diagnostics](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47764698492)
+The investigation panel now sets its own opaque surface and theme text
+color so reading contrast has a fixed base. [First failed run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47764698492)
+· [Contrast rerun before the surface fix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47768937036)
 
 ## Product measures
 
