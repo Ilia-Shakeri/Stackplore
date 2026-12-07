@@ -49,6 +49,10 @@ same accessibility audit. [Color receipt](https://github.com/Ilia-Shakeri/Stackp
 The next control pass adds named icons for graph zoom and pan, list paging,
 and dashboard visibility, width and panel order. Chart legends keep the
 series name next to its visual marker so dense plots stay readable.
+The first follow-up run exposed a checkbox-only browser selector. The
+browser journey now activates each named toggle with Space and verifies
+its pressed state and the visible panel layout.
+[First 8.37 hosted run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47782088446)
 
 ## Product measures
 

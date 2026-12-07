@@ -117,13 +117,21 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     const dashboard = page.getByRole('region', { name: label('dashboard.title'), exact: true });
     await expect(dashboard).toBeVisible();
     await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
-    const visibility = dashboard.getByLabel(label('dashboard.visible'), { exact: true });
+    const visibility = dashboard.getByRole('button', {
+      name: label('dashboard.visible'),
+      exact: true,
+    });
+    const width = dashboard.getByRole('button', { name: label('dashboard.wide'), exact: true });
     await expect(visibility).toHaveCount(5);
     await expect(visibility.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
-    await expect(
-      dashboard.getByLabel(label('dashboard.wide'), { exact: true }).first(),
-    ).toHaveAccessibleDescription(label('product.trend.cpu'));
-    await visibility.first().uncheck();
+    await expect(width.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
+    await expect(width.first()).toHaveAttribute('aria-pressed', 'false');
+    await width.first().press('Space');
+    await expect(width.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(dashboard.locator('.dashboard-panel--wide')).toHaveCount(1);
+    await expect(visibility.first()).toHaveAttribute('aria-pressed', 'true');
+    await visibility.first().press('Space');
+    await expect(visibility.first()).toHaveAttribute('aria-pressed', 'false');
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(4);
     await dashboard.getByRole('button', { name: label('dashboard.reset'), exact: true }).click();
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(5);
