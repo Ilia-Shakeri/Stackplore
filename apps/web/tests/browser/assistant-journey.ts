@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page, type Route, type Response, type Request } from '@playwright/test';
 import axe from 'axe-core';
 
-import { chooseBrowserTheme } from './frontend-design-proof';
+import { captureHostedFrontend, chooseBrowserTheme } from './frontend-design-proof';
 
 // Real browser/client; closed synthetic private HTTP replies. No processor starts.
 export async function assistantJourney(
@@ -230,9 +230,30 @@ export async function assistantJourney(
         });
         return result.violations.map(({ id, nodes }) => ({
           id,
-          targets: nodes.map(({ target }) => target),
+          targets: nodes.map(({ target, any: checks }) => ({
+            target,
+            colors: checks.flatMap(({ data }) => {
+              if (typeof data !== 'object' || data === null) return [];
+              const { fgColor, bgColor, contrastRatio } = data as Record<string, unknown>;
+              if (
+                typeof fgColor !== 'string' ||
+                typeof bgColor !== 'string' ||
+                !/^#[\da-f]{6}$/iu.test(fgColor) ||
+                !/^#[\da-f]{6}$/iu.test(bgColor) ||
+                typeof contrastRatio !== 'number'
+              )
+                return [];
+              return [{ foreground: fgColor, background: bgColor, contrastRatio }];
+            }),
+          })),
         }));
       });
+      if (violations.length > 0 && captureHostedFrontend) {
+        await page.screenshot({
+          animations: 'disabled',
+          path: `../../.tmp/workspace-design/assistant-contrast-${locale}-${role}-${theme}.png`,
+        });
+      }
       expect(violations, `Assistant ${locale} ${role} ${theme} accessibility`).toEqual([]);
       await page.screenshot({
         animations: 'disabled',
