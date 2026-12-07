@@ -28,7 +28,9 @@ export async function chooseBrowserTheme(
 ) {
   const trigger = themeMenuTrigger(page, locale);
   await trigger.click();
-  await page.getByRole('menuitemradio', { name: themes[locale][theme], exact: true }).click();
+  const menu = page.getByRole('menu');
+  await menu.getByRole('menuitemradio', { name: themes[locale][theme], exact: true }).click();
+  await expect(menu).toBeHidden();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 }
 

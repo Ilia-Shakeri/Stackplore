@@ -30,6 +30,14 @@ dashboard or investigation features. [Release evidence](evidence/2.0.0-alpha.8.3
 [Capacity receipts](v2/stage9-preparation.md) · [Dashboard scope](desktop-workspaces.md)
 · [Visual review](frontend-redesign-qa.md) · [Link checker](../scripts/check-docs.mjs)
 
+## Hosted follow-up
+
+The first icon-menu browser run caught a Persian dark-mode contrast
+failure after opening the theme popup from a scrolled investigation.
+The follow-up removes scroll locking for preference menus, respects
+reduced motion, and checks panel contrast after the popup has closed.
+[Failed run and diagnostics](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47764698492)
+
 ## Product measures
 
 Track the time from a firing alert to the first opened evidence, by role and

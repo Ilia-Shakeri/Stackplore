@@ -210,12 +210,13 @@ export async function assistantJourney(
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const html = page.locator('html');
     const initialTheme = await html.getAttribute('data-theme-preference');
-    await panel
-      .getByRole('heading', { name: label('assistant.title'), exact: true })
-      .scrollIntoViewIfNeeded();
+    const panelHeading = panel.getByRole('heading', { name: label('assistant.title'), exact: true });
     for (const theme of ['light', 'dark'] as const) {
       await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
+      await panelHeading.evaluate((heading) => {
+        heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      });
       await page.evaluate(axe.source);
       const violations = await panel.evaluate(async (element) => {
         const result = await window.axe.run(element, {

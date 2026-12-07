@@ -36,7 +36,7 @@ export function PreferenceMenu<Value extends string>({
   const current = options.find((option) => option.value === value);
 
   return (
-    <Dropdown dir={locale === 'fa' ? 'rtl' : 'ltr'}>
+    <Dropdown dir={locale === 'fa' ? 'rtl' : 'ltr'} modal={false}>
       <DropdownTrigger asChild>
         <Button
           variant="outline"
