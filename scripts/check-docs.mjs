@@ -56,7 +56,7 @@ const required = [
   'docs/operations/incident-response.fa.md',
   'docs/operations/release.md',
   'docs/operations/release.fa.md',
-  'docs/releasing.md',
+  'docs/product-review.md',
   'contracts/openapi.yaml',
 ];
 

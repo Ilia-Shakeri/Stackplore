@@ -1,0 +1,47 @@
+# Stackplore product review
+
+Reviewed on 7 December 2026. The review covers onboarding and accounts,
+Docker and Kubernetes observation, monitoring and alerts, investigation,
+release gates, and the documentation and asset inventory. The baseline is
+the published 8.35 preview and its hosted receipts. Findings marked as
+release gates require evidence from the intended deployment.
+
+## Release decision
+
+Keep 1.0.3 as the stable line and 2.x as a preview. The preview already
+supports a credible workflow from a failing signal to an authorized piece
+of evidence. Prove that workflow with an operator before adding more
+dashboard or investigation features. [Release evidence](evidence/2.0.0-alpha.8.35/README.md)
+· [Stable acceptance](v2/stable-release-checklist.md)
+
+## Findings and priorities
+
+| Priority | Area | Finding | Acceptance for the next change |
+| --- | --- | --- | --- |
+| P0 | Capacity | The balanced Intel profile missed the 10% active-work ceiling. The foreground-priority result applies to one allocation. | Pin the supported CPU allocation, rerun the off/on comparison on each declared profile, and attach the end-to-end p95, overlap and resource receipts. |
+| P0 | Field acceptance | No opted-in pilot or operator sign-off is recorded. Public Linux startup uses disposable data. | Run one Docker and one Kubernetes pilot with a real receiver and restore rehearsal. Record rollout scope, recovery time, delivery outcome and operator sign-off. |
+| P0 | Smart Assistant and Smart Analysis | Independent response scoring and a sealed holdout remain open. Hosted development journeys exercise the workflow with controlled evidence. | Use the versioned corpus protocol, blind review and held-out runs. Publish redacted counts, authorization and abstention results for each supported profile. |
+| P1 | Dashboard | Layout follows the account inside one browser. Device changes and browser storage resets can lose the setup. | Test demand for shared or cross-device views. Any persistence proposal must prove account isolation, safe defaults, and conflict handling. |
+| P1 | Charts and topology | Dense chart strokes can look similar, and the expanded topology list can be long. | Retain exact values and the table. Test distinguishable traces and group the topology list without losing searchable relationships or keyboard access. |
+| P1 | Release guide | Two current-looking procedures repeated historical claims and disagreed on required jobs and where to run checks. | Use one release runbook, keep old evidence on its exact revision, and link the current artifact receipt from both languages. |
+| P2 | Docs link checker | The checker verifies file paths and drops fragments. Renamed headings can leave links that land at the top of the wrong section. | Add an anchor check with fixtures for generated headings, explicit IDs and Persian links. |
+| P2 | Toolbar | Wide language and theme selects competed with breadcrumbs. The account trigger also changed shape by breakpoint. | Use named icon triggers with explicit choices and a selected state. Cover both directions, keyboard dismissal and small headers in hosted checks. |
+
+[Capacity receipts](v2/stage9-preparation.md) · [Dashboard scope](desktop-workspaces.md)
+· [Visual review](frontend-redesign-qa.md) · [Link checker](../scripts/check-docs.mjs)
+
+## Product measures
+
+Track the time from a firing alert to the first opened evidence, by role and
+provider. Also record abandoned investigations, whether live data was available,
+and receiver-side delivery. A pilot can use those counts to decide whether
+chart-to-event links or shared dashboards save more time.
+
+## Documentation and asset cleanup
+
+The product review and visual evidence replace the old planning and design
+stubs. The release procedure lives in the operator runbook. Identical screenshot
+files share one retained path in the comparison gallery. The earlier reports
+are available from their [recorded source revision](https://github.com/Ilia-Shakeri/Stackplore/tree/ed09aea06ca91cf2e49abaa70d7b3bc526afcbe5/docs).
+
+[بازبینی فارسی](product-review.fa.md) · [Documentation index](README.md)

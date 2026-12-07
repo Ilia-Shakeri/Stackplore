@@ -108,43 +108,14 @@
 
 .app-topbar__search input,
 .app-topbar__search button,
-.app-topbar__notification,
-.app-topbar__actions .ui-select__control,
-.standalone-shell__actions .ui-select__control {
+.app-topbar__notification {
   border-color: var(--sp-glass-border, var(--sp-border));
   background: var(--sp-surface);
 }
 
 .app-topbar__actions .ui-button[data-size='icon'],
+.standalone-shell__actions .shell-preference,
 .mobile-nav__trigger {
-  border-color: var(--sp-glass-border, var(--sp-border));
-  background-color: var(--sp-surface);
-}
-
-.shell-select {
-  position: relative;
-  min-inline-size: 0;
-}
-
-.shell-select__glyph {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 50%;
-  inset-inline-start: var(--sp-space-2);
-  inline-size: 0.95rem;
-  block-size: 0.95rem;
-  color: var(--sp-text-muted);
-  pointer-events: none;
-  translate: 0 -50%;
-}
-
-.shell-select .ui-select__control {
-  padding-inline-start: 1.95rem;
-}
-
-.app-topbar__actions .user-menu__trigger {
-  gap: var(--sp-space-2);
-  padding-inline: var(--sp-space-2);
   border-color: var(--sp-glass-border, var(--sp-border));
   background-color: var(--sp-surface);
 }
@@ -161,14 +132,9 @@
   color: var(--sp-primary);
 }
 
-.user-menu__avatar svg,
-.user-menu__chevron {
+.user-menu__avatar svg {
   inline-size: 0.85rem;
   block-size: 0.85rem;
-}
-
-.user-menu__chevron {
-  color: var(--sp-text-muted);
 }
 
 .auth-panel {
@@ -248,16 +214,6 @@
   min-block-size: 2.85rem;
 }
 
-@media (max-width: 63.99rem) {
-  .app-topbar__actions .shell-select .ui-select__control {
-    padding-inline-start: var(--sp-space-2);
-  }
-
-  .app-topbar__actions .shell-select__glyph {
-    display: none;
-  }
-}
-
 @media (max-width: 31.25rem) {
   .app-topbar,
   .standalone-shell__header {
@@ -266,49 +222,32 @@
   }
 
   .app-topbar__actions {
-    grid-template-columns: repeat(3, 2.75rem) repeat(2, minmax(2.5rem, 1fr)) minmax(2.75rem, 0.8fr);
+    grid-template-columns: repeat(5, 2.75rem) minmax(2.75rem, 1fr);
+    inline-size: 100%;
     gap: var(--sp-space-1);
   }
 
-  .app-topbar__actions .ui-button[data-size='icon'],
-  .app-topbar__notification,
-  .mobile-nav__trigger,
-  .app-topbar__actions .shell-select .ui-select__control,
   .app-topbar__actions .user-menu__trigger {
+    justify-self: end;
+  }
+
+  .app-topbar__actions .guest-demo-badge {
+    min-inline-size: 0;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .app-topbar__actions .ui-button[data-size='icon'],
+  .standalone-shell__actions .shell-preference,
+  .app-topbar__notification,
+  .mobile-nav__trigger {
     min-block-size: 2.75rem;
   }
 
-  .app-topbar__actions .ui-button[data-size='icon'] {
+  .app-topbar__actions .ui-button[data-size='icon'],
+  .standalone-shell__actions .shell-preference {
     inline-size: 2.75rem;
     min-inline-size: 2.75rem;
-  }
-
-  .app-topbar__actions .shell-select__glyph {
-    display: block;
-    inset-inline-start: 0.55rem;
-    inline-size: 1.05rem;
-    block-size: 1.05rem;
-  }
-
-  .app-topbar__actions .shell-select .ui-select__control {
-    padding-inline: 0;
-    font-size: 0;
-  }
-
-  .app-topbar__actions .shell-select .ui-select__control option,
-  .app-topbar__actions .shell-select .ui-select__control optgroup {
-    font-size: var(--sp-font-size-sm);
-  }
-
-  .app-topbar__actions .shell-select .ui-select__icon {
-    inset-inline-end: 0.35rem;
-    inline-size: 0.65rem;
-    block-size: 0.65rem;
-  }
-
-  .app-topbar__actions .user-menu__name,
-  .app-topbar__actions .user-menu__chevron {
-    display: none;
   }
 }
 
@@ -364,34 +303,6 @@
 
   .app-sidebar .shell-nav {
     padding-block-start: var(--sp-space-3);
-  }
-}
-
-@media (64rem <= width < 75rem) {
-  .app-topbar__actions .shell-select .ui-select__control {
-    padding-inline-start: var(--sp-space-2);
-  }
-
-  .app-topbar__actions .shell-select__glyph {
-    display: none;
-  }
-
-  .app-topbar__actions .locale-control {
-    inline-size: 5.5rem;
-  }
-
-  .app-topbar__actions .theme-control {
-    inline-size: 6.5rem;
-  }
-
-  .app-topbar__actions .user-menu__trigger {
-    inline-size: var(--sp-control-md);
-    padding-inline: var(--sp-space-1);
-  }
-
-  .app-topbar__actions .user-menu__name,
-  .app-topbar__actions .user-menu__chevron {
-    display: none;
   }
 }
 

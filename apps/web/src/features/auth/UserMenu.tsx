@@ -9,7 +9,7 @@ import {
   TechnicalText,
   useToast,
 } from '@stackplore/ui';
-import { ChevronDown, KeyRound, LogOut, UserRound } from '@stackplore/ui/icons';
+import { KeyRound, LogOut, UserRound } from '@stackplore/ui/icons';
 import { useRouter } from '@tanstack/react-router';
 import { useId, useRef, useState } from 'react';
 
@@ -65,7 +65,8 @@ export function UserMenu() {
           <Button
             ref={triggerRef}
             className="user-menu__trigger"
-            variant="ghost"
+            variant="outline"
+            size="icon"
             aria-label={t('auth.userMenu.open')}
             aria-describedby={accountNameId}
             title={snapshot.user.displayName}
@@ -73,10 +74,9 @@ export function UserMenu() {
             <span className="user-menu__avatar" aria-hidden="true">
               <UserRound />
             </span>
-            <bdi id={accountNameId} className="user-menu__name" dir="auto">
+            <bdi id={accountNameId} className="ui-sr-only" dir="auto">
               {snapshot.user.displayName}
             </bdi>
-            <ChevronDown className="user-menu__chevron" aria-hidden="true" />
           </Button>
         </DropdownTrigger>
         <DropdownContent

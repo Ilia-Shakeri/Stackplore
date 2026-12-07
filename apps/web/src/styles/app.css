@@ -75,8 +75,7 @@
 }
 
 .app-sidebar__collapse svg,
-.mobile-nav__trigger svg,
-.theme-control__icon {
+.mobile-nav__trigger svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
 }
@@ -316,19 +315,6 @@
 
 .mobile-nav__secondary {
   margin-block-start: var(--sp-space-8);
-}
-
-.theme-control,
-.locale-control {
-  min-inline-size: 0;
-}
-
-.theme-control {
-  inline-size: 7.5rem;
-}
-
-.locale-control {
-  inline-size: 7rem;
 }
 
 .breadcrumbs {
@@ -1641,16 +1627,6 @@
   animation: auth-progress 1.2s var(--sp-ease-standard) infinite alternate;
 }
 
-.user-menu__trigger {
-  max-inline-size: 12rem;
-}
-
-.user-menu__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .user-menu__content {
   min-inline-size: 14rem;
 }
@@ -1883,19 +1859,6 @@ html[dir='rtl'] .route-page__eyebrow {
   .app-topbar__title {
     display: none;
   }
-
-  .theme-control {
-    inline-size: 6.5rem;
-  }
-
-  .locale-control {
-    inline-size: 6rem;
-  }
-
-  .user-menu__trigger {
-    max-inline-size: 5.5rem;
-    padding-inline: var(--sp-space-2);
-  }
 }
 
 @media (max-width: 47.99rem) {
@@ -2018,32 +1981,9 @@ html[dir='rtl'] .route-page__eyebrow {
     display: grid;
     grid-column: 1 / -1;
     grid-row: 2;
-    grid-template-columns: 2.5rem 2.5rem 2.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
-    inline-size: 100%;
-    max-inline-size: 34rem;
+    grid-template-columns: repeat(5, var(--sp-control-md)) minmax(var(--sp-control-md), max-content);
+    max-inline-size: 100%;
     justify-self: end;
-  }
-
-  .app-topbar__actions > .ui-select,
-  .app-topbar__actions .locale-control,
-  .app-topbar__actions .theme-control,
-  .app-topbar__actions .user-menu__trigger {
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: none;
-  }
-
-  .app-topbar__actions .ui-select__control {
-    padding-inline-start: var(--sp-space-2);
-    padding-inline-end: 1.75rem;
-  }
-
-  .app-topbar__actions .ui-select__icon {
-    inset-inline-end: var(--sp-space-2);
-  }
-
-  .app-topbar__actions .user-menu__trigger {
-    padding-inline: var(--sp-space-2);
   }
 }
 

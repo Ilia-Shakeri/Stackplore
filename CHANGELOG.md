@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.8.36] - 2026-12-07
+
+- Use icon menus for language, theme, and account controls. Each menu keeps
+  names, the selected choice, and keyboard navigation.
+- Merge release guidance, refresh the bilingual user guides, and remove
+  duplicate screenshots and superseded planning files.
+  [Product review](docs/product-review.md)
+
 ## [2.0.0-alpha.8.35] - 2026-12-06
 
 - Refresh the web license inventory checksum after the `cross-spawn`

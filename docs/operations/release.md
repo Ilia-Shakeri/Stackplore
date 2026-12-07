@@ -4,9 +4,13 @@ Latest recorded independent public Windows/archive recovery acceptance is **2.0.
 
 Corrective **1.0.3** is published and independently accepted, schema **17**, immutable `v1.0.3` at `656581cf05d4774358d5644a6e1af3c69a210f81`. [Public acceptance](../evidence/1.0.3/published-release.json) binds the exact source and artifacts. Customer installation, provider rights, receiver delivery and capacity require separate operator proof. Historical 1.0.2 acceptance and receipts below retain their original scope.
 
-## Historical release proof
+## Current and historical release proof
 
-[فارسی](release.fa.md) · [Stage procedure](../releasing.md) · [Current evidence](../implementation-plan.md)
+The current 2.x publication is the [8.35 preview](../evidence/2.0.0-alpha.8.35/README.md).
+Its independent startup receipt applies to Linux amd64. Use each earlier
+receipt for its declared platform and source revision.
+
+[فارسی](release.fa.md) · [Current evidence](../implementation-plan.md)
 
 The `release` workflow builds candidate artifacts on manual dispatch and publishes
 them on a matching `vVERSION` tag. Its definition is not proof that a release has
@@ -34,17 +38,20 @@ pilot or independent stable-asset acceptance. [Scope and schema](../v2/stage8-re
 The active maintainer runs tests/builds only on GitHub Actions; references below
 to local gates apply to separately authorized environments.
 
-1. Complete the milestone's local gate with real PostgreSQL and all named browser,
-   provider, deployment and recovery checks. Review the diff and changelog; keep
-   local tools, private data and unknown images outside the commit.
+1. Review the diff and changelog. Keep local tools, private data and unknown
+   images outside the commit. Align the application, workspace packages, API
+   contract, Compose image and Helm versions before the hosted gate.
+   Run the named PostgreSQL, browser, provider, install and recovery checks
+   on GitHub Actions for this workspace.
 2. Commit and push the candidate. Check `verify` on that exact commit. Optionally
    dispatch `release` on the candidate branch to test packaging/scans/signing.
    Dispatch retains trial artifacts for 30 days; it does not create a release.
 3. Create an annotated matching tag on the checked commit, then push that tag.
    Never move an existing published tag. The workflow checks that the tag still
    resolves to its own source commit, waits at most 30 minutes for its exact-tag
-   `verify` run, and requires successful `code`, `deploy`, `compose-install`,
-   `helm-install`, `docker-provider` and `kubernetes-provider` jobs.
+   `verify` run. The current workflow requires eight jobs: `code`, `deploy`,
+   `compose-install`, `helm-install`, `docker-provider`, `kubernetes-provider`,
+   `processor-tool`, and `processor-runtime`.
 4. Inspect both the tag verification and release workflow. Package work uses
    read-only source permissions plus short-lived signing identity. Only the
    separate publish job can create releases. Publication checks exact-tag

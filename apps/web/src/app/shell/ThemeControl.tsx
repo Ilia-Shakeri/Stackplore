@@ -1,34 +1,26 @@
-import { Select, SelectGroup, SelectOption, useTheme } from '@stackplore/ui';
-import { Moon, Sun } from '@stackplore/ui/icons';
+import { useTheme, type Theme } from '@stackplore/ui';
+import { Monitor, Moon, Sun } from '@stackplore/ui/icons';
 
+import { PreferenceMenu } from './PreferenceMenu';
 import { useLocale } from '../../i18n';
 
+const icons = { light: Sun, dark: Moon, system: Monitor };
+
 export function ThemeControl() {
-  const { resolvedTheme, setTheme, theme } = useTheme();
+  const { setTheme, theme } = useTheme();
   const { t } = useLocale();
-  const ThemeIcon = resolvedTheme === 'dark' ? Moon : Sun;
 
   return (
-    <div className="shell-select">
-      <ThemeIcon className="shell-select__glyph" aria-hidden="true" />
-      <Select
-        className="theme-control"
-        aria-label={t('shell.theme.label')}
-        title={t(`shell.theme.${theme}`)}
-        value={theme}
-        onChange={(event) => {
-          const value = event.currentTarget.value;
-          if (value === 'light' || value === 'dark' || value === 'system') {
-            setTheme(value);
-          }
-        }}
-      >
-        <SelectGroup label={t('shell.theme.label')}>
-          <SelectOption value="light">{t('shell.theme.light')}</SelectOption>
-          <SelectOption value="dark">{t('shell.theme.dark')}</SelectOption>
-          <SelectOption value="system">{t('shell.theme.system')}</SelectOption>
-        </SelectGroup>
-      </Select>
-    </div>
+    <PreferenceMenu<Theme>
+      label={t('shell.theme.label')}
+      icon={icons[theme]}
+      value={theme}
+      options={[
+        { value: 'light', label: t('shell.theme.light'), icon: Sun },
+        { value: 'dark', label: t('shell.theme.dark'), icon: Moon },
+        { value: 'system', label: t('shell.theme.system'), icon: Monitor },
+      ]}
+      onChange={setTheme}
+    />
   );
 }

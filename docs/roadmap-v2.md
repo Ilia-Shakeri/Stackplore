@@ -215,7 +215,7 @@ The human initiates and confirms through the existing flow. Recheck versions aft
 The stages total **53–88 person-days** before contingency. With about 25% contingency and five working days per week, plan roughly **14–22 weeks** for one developer with scheduled security/product/operations review. This is an estimate, not a delivery date; stage 0 must rebase it for hardware, profile rights, evaluation cost, and reviewer availability.
 Stages are ordered by dependency. Dataset preparation and documentation can overlap; integration must not skip the shared privacy, durable runtime, and authority gates. Give each acceptance item an owner, command or procedure, exact source, result, artifact reference, and unresolved limit.
 At every stage: score architecture and code honestly, list remaining defects, fix them, and repeat review until at least 9/10 within the declared scope. A score is not a substitute for receipts, and an accepted stage does not pre-certify later code.
-Follow [testing](testing.md#safety-and-review), [release rules](releasing.md#final-10-scope-and-corrective-103-gate), [security boundaries](security.md#trust-boundaries), and [deployment operations](operations/deployment.md). Keep v1 acceptance immutable; store new stage proof separately and never describe this proposal as delivered behavior.
+Follow [testing](testing.md#safety-and-review), [release rules](operations/release.md#maintainer-sequence), [security boundaries](security.md#trust-boundaries), and [deployment operations](operations/deployment.md). Keep v1 acceptance immutable; store new stage proof separately and never describe this proposal as delivered behavior.
 
 ## Historical proposal-only review receipt — 2026-10-19
 

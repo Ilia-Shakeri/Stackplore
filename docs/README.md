@@ -55,11 +55,11 @@ These version 2 preview features require the operator to enable and configure th
 - [Specification](../SPEC.md) · [Architecture](architecture.md) · [Architecture decisions](adr/README.md) · [Canonical HTTP contract](../contracts/openapi.yaml)
 - [Development](development.md) · [Project guide](../PROJECT_GUIDE.md) · [Testing](testing.md) · [Hosted validation](v2/hosted-validation.md) · [Browser evidence](v2/browser-evidence.md)
 - [Contributing](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Conventions](conventions.md) · [Brand assets and theme](brand.md)
-- [Release procedure](releasing.md) · [Changelog](../CHANGELOG.md) · [License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
+- [Release procedure](operations/release.md#maintainer-sequence) · [Changelog](../CHANGELOG.md) · [License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
 ## Review and plan
 
-- [Product review, remaining work and priorities in Persian](product-review.fa.md)
+- [Product review and priorities](product-review.md) · [بازبینی فارسی](product-review.fa.md)
 - [Version 2 roadmap](roadmap-v2.md) · [نقشهٔ راه فارسی](roadmap-v2.fa.md) · [Implementation and receipt ledger](v2/implementation.md)
 - [Stage 8 hardening and evaluation](v2/stage8-readiness.md) · [Stage 9 deployment rehearsal](v2/stage9-preparation.md) · [Stable checklist](v2/stable-release-checklist.md)
 - [Codebase audit](codebase-audit.md) · [Historical release receipts](evidence/) · [1.0.2 evidence](evidence/1.0.2/README.md) · [1.0.1 evidence](evidence/1.0.1/README.md)

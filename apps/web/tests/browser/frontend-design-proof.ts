@@ -9,6 +9,29 @@ export const captureHostedFrontend =
 
 type Locale = 'en' | 'fa';
 type Theme = 'dark' | 'light';
+const themes = {
+  en: { dark: 'Dark', light: 'Light', system: 'System' },
+  fa: { dark: 'تیره', light: 'روشن', system: 'سامانه' },
+};
+
+export function themeMenuTrigger(page: Page, locale: Locale) {
+  return page.getByRole('banner').getByRole('button', {
+    name: locale === 'fa' ? 'پوسته' : 'Theme',
+    exact: true,
+  });
+}
+
+export async function chooseBrowserTheme(
+  page: Page,
+  locale: Locale,
+  theme: keyof (typeof themes)['en'],
+) {
+  const trigger = themeMenuTrigger(page, locale);
+  await trigger.click();
+  await page.getByRole('menuitemradio', { name: themes[locale][theme], exact: true }).click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+}
+
 type SignedView = 'setup' | 'login' | 'assistant-workspace' | 'preferences';
 
 export async function captureGuestFrontend(
@@ -65,10 +88,6 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
   const viewport = page.viewportSize();
   const html = page.locator('html');
   const currentTheme = await html.getAttribute('data-theme-preference');
-  const control = page.getByRole('banner').getByRole('combobox', {
-    name: locale === 'fa' ? 'پوسته' : 'Theme',
-    exact: true,
-  });
   await page.setViewportSize({ width: 1280, height: 960 });
   try {
     if (view === 'setup' || view === 'login') {
@@ -82,7 +101,7 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
       expect(formEmpty, 'Capture requires a blank authentication form.').toBe(true);
     }
     for (const theme of ['dark', 'light'] as const) {
-      await control.selectOption(theme);
+      await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
       await page.evaluate(() => {
         globalThis.scrollTo(0, 0);
@@ -95,7 +114,11 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
       await auditFrontendPage(page, view, locale, theme);
     }
   } finally {
-    await control.selectOption(currentTheme ?? 'light');
+    await chooseBrowserTheme(
+      page,
+      locale,
+      currentTheme === 'dark' || currentTheme === 'system' ? currentTheme : 'light',
+    );
     if (viewport !== null) await page.setViewportSize(viewport);
   }
 }

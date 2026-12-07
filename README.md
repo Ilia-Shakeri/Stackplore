@@ -73,7 +73,7 @@ for the current version 2 chart preview.
 | Connect a source or configure alerts | [Source settings](docs/observations.md) · [Alerts and notifications](docs/alerts-notifications.md) · [Account and display settings](docs/settings.md) |
 | Run and support an installation | [Operator guides](docs/README.md#install-and-operate) · [Troubleshooting](docs/operations/troubleshooting.md) |
 | Build an integration or contribute | [Architecture](docs/architecture.md) · [HTTP contract](contracts/openapi.yaml) · [Contributing](CONTRIBUTING.md) |
-| Check release status or next work | [Changelog](CHANGELOG.md) · [Version 2 delivery ledger](docs/v2/implementation.md) · [Product review in Persian](docs/product-review.fa.md) |
+| Check release status or next work | [Changelog](CHANGELOG.md) · [Version 2 delivery ledger](docs/v2/implementation.md) · [Product review](docs/product-review.md) · [بازبینی فارسی](docs/product-review.fa.md) |
 
 ## Support and license
 

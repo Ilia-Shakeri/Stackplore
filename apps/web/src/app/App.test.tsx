@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -60,19 +60,28 @@ describe('application shell', () => {
     );
     expect(await screen.findByRole('menu')).not.toBeNull();
     await user.keyboard('{Escape}');
-    const themeControl = screen.getByRole('combobox', {
+    const themeControl = screen.getByRole('button', {
       name: locale === 'fa' ? 'پوسته' : 'Theme',
     });
-    await user.selectOptions(themeControl, theme === 'light' ? 'dark' : 'light');
+    await user.click(themeControl);
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    const themeNames =
+      locale === 'fa' ? { dark: 'تیره', light: 'روشن' } : { dark: 'Dark', light: 'Light' };
+    await user.click(await screen.findByRole('menuitemradio', { name: themeNames[nextTheme] }));
     expect(document.documentElement.dataset.theme).toBe(theme === 'light' ? 'dark' : 'light');
     expect(hero?.getAttribute('src')).toBe(
       `/brand/stackplore-intro-${theme === 'light' ? 'dark' : 'light'}.webp`,
     );
+    const language = screen.getByRole('button', { name: locale === 'fa' ? 'زبان' : 'Language' });
+    await user.click(language);
     expect(
-      screen.getByRole<HTMLSelectElement>('combobox', {
-        name: locale === 'fa' ? 'زبان' : 'Language',
-      }).value,
-    ).toBe(locale);
+      await screen.findByRole('menuitemradio', {
+        name: locale === 'fa' ? 'فارسی' : 'English',
+        checked: true,
+      }),
+    ).not.toBeNull();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(language);
     expect((search as HTMLInputElement).value).toBe('gateway');
   });
 
@@ -82,7 +91,8 @@ describe('application shell', () => {
     const main = await screen.findByRole('main');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Overview' });
     const activeLink = screen.getByRole('link', { name: 'Overview' });
-    const theme = screen.getByRole('combobox', { name: 'Theme' });
+    const user = userEvent.setup();
+    const theme = screen.getByRole('button', { name: 'Theme' });
 
     expect(main.contains(heading)).toBe(true);
     expect(screen.getAllByRole('main')).toHaveLength(1);
@@ -90,7 +100,8 @@ describe('application shell', () => {
     expect(activeLink.getAttribute('aria-current')).toBe('page');
     expect(document.title).toBe('Overview | Stackplore');
 
-    fireEvent.change(theme, { target: { value: 'dark' } });
+    await user.click(theme);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(globalThis.localStorage.getItem('stackplore.theme')).toBe('dark');
@@ -180,20 +191,21 @@ describe('application shell', () => {
   it('switches shell language without a reload and preserves theme state', async () => {
     renderRoute('/overview');
 
-    const language = await screen.findByRole('combobox', { name: 'Language' });
-    fireEvent.change(language, { target: { value: 'fa' } });
+    const user = userEvent.setup();
+    const language = await screen.findByRole('button', { name: 'Language' });
+    await user.click(language);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'فارسی' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'نمای کلی' })).not.toBeNull();
     expect(screen.getByRole('link', { name: 'توپولوژی' })).not.toBeNull();
-    expect(screen.getByRole('combobox', { name: 'زبان' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'زبان' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('fa');
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.title).toBe('نمای کلی | Stackplore');
     expect(globalThis.localStorage.getItem('stackplore.locale')).toBe('fa');
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'پوسته' }), {
-      target: { value: 'dark' },
-    });
+    await user.click(screen.getByRole('button', { name: 'پوسته' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'تیره' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(globalThis.localStorage.getItem('stackplore.locale')).toBe('fa');

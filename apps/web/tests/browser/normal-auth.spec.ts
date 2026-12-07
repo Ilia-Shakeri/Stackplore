@@ -12,6 +12,8 @@ import {
   auditFrontendPage,
   captureHostedFrontend,
   captureSignedFrontend,
+  chooseBrowserTheme,
+  themeMenuTrigger,
   verifyHostedTopbarBounds,
 } from './frontend-design-proof';
 
@@ -62,17 +64,19 @@ async function logout(page: Page) {
 }
 
 async function verifyThemeControl(page: Page) {
-  const theme = page.getByRole('combobox', {
-    name: locale === 'fa' ? 'پوسته' : 'Theme',
-    exact: true,
-  });
-  await theme.selectOption('dark');
+  const trigger = themeMenuTrigger(page, locale);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitemradio', { checked: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await chooseBrowserTheme(page, locale, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await theme.selectOption('light');
+  await chooseBrowserTheme(page, locale, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await theme.selectOption('system');
+  await chooseBrowserTheme(page, locale, 'system');
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
-  await theme.selectOption('light');
+  await chooseBrowserTheme(page, locale, 'light');
 }
 
 test(`normal ${locale}: setup, recent authentication, role boundaries, history and logout`, async ({
@@ -139,11 +143,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await expect(resource).toHaveAttribute('aria-pressed', 'true');
     await expect(trend.locator('.trend-plot-svg g[data-resource-id]')).toHaveCount(1);
     await trend.getByRole('button', { name: label('trend.allSeries'), exact: true }).press('Enter');
-    const theme = page.getByRole('combobox', {
-      name: locale === 'fa' ? 'پوسته' : 'Theme',
-      exact: true,
-    });
-    await theme.selectOption('dark');
+    await chooseBrowserTheme(page, locale, 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(trend.locator('.trend-plot-scale')).toBeVisible();
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'dark');
@@ -155,7 +155,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
       animations: 'disabled',
       fullPage: true,
     });
-    await theme.selectOption('light');
+    await chooseBrowserTheme(page, locale, 'light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'light');
     await page.evaluate(() => {
@@ -286,6 +286,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     ).toBe(true);
     if (captureHostedFrontend) {
       await page.goto('/settings/preferences');
+      await verifyHostedTopbarBounds(page, label('auth.userMenu.open'), 'Browser Administrator');
       await captureSignedFrontend(page, 'preferences', locale);
     }
 
