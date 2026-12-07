@@ -210,7 +210,10 @@ export async function assistantJourney(
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const html = page.locator('html');
     const initialTheme = await html.getAttribute('data-theme-preference');
-    const panelHeading = panel.getByRole('heading', { name: label('assistant.title'), exact: true });
+    const panelHeading = panel.getByRole('heading', {
+      name: label('assistant.title'),
+      exact: true,
+    });
     for (const theme of ['light', 'dark'] as const) {
       await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
