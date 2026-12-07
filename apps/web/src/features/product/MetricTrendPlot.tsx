@@ -1,5 +1,5 @@
 import { TechnicalText } from '@stackplore/ui';
-import { X } from '@stackplore/ui/icons';
+import { Activity, X } from '@stackplore/ui/icons';
 import { Fragment, useId, useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { useLocale } from '../../i18n';
 import type { MetricTrendRange } from './MetricTrend';
@@ -423,6 +423,7 @@ export function MetricTrendPlot({
                 chooseSeries(null);
               }}
             >
+              <Activity aria-hidden="true" />
               {t('trend.allSeries')}
             </button>
           </li>

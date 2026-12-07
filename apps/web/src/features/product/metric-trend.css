@@ -357,6 +357,10 @@
   flex: none;
 }
 
+.trend-all-series svg {
+  block-size: 1rem;
+}
+
 .trend-legend .ui-technical {
   min-inline-size: 0;
   overflow: hidden;

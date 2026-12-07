@@ -1,4 +1,6 @@
 import type { ProductRelationship, ProductResource } from '@stackplore/api-client';
+import { IconButton } from '@stackplore/ui';
+import { ChevronLeft, ChevronRight } from '@stackplore/ui/icons';
 import { useState } from 'react';
 import { useLocale } from '../../i18n';
 import { topologyListPageSize, topologyResourceHref } from './topology-model';
@@ -141,25 +143,29 @@ function Pager({
   if (count <= 1) return null;
   return (
     <nav className="topology-pager" aria-label={label}>
-      <button
+      <IconButton
+        aria-label={t('topology.previous')}
+        title={t('topology.previous')}
+        variant="outline"
         disabled={current === 0}
         onClick={() => {
           onChange(current - 1);
         }}
-        type="button"
       >
-        {t('topology.previous')}
-      </button>
+        <ChevronLeft aria-hidden="true" />
+      </IconButton>
       <span role="status">{t('topology.page', { page: current + 1, count })}</span>
-      <button
+      <IconButton
+        aria-label={t('topology.next')}
+        title={t('topology.next')}
+        variant="outline"
         disabled={current + 1 >= count}
         onClick={() => {
           onChange(current + 1);
         }}
-        type="button"
       >
-        {t('topology.next')}
-      </button>
+        <ChevronRight aria-hidden="true" />
+      </IconButton>
     </nav>
   );
 }

@@ -916,15 +916,8 @@
   flex: 1 1 13rem;
 }
 
-.dashboard-editor label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-space-2);
-  min-block-size: 2.5rem;
-}
-
-.dashboard-editor input {
-  accent-color: var(--sp-primary);
+.dashboard-editor .ui-button[aria-pressed='true'] {
+  border-color: var(--sp-primary);
 }
 
 .topology-workbench {
@@ -958,8 +951,7 @@
 }
 
 .topology-tools input,
-.topology-tools select,
-.topology-tools button {
+.topology-tools select {
   min-block-size: 2.5rem;
   border: 1px solid var(--sp-border);
   border-radius: var(--sp-radius-md);
@@ -970,17 +962,6 @@
 .topology-tools input,
 .topology-tools select {
   padding-inline: var(--sp-space-3);
-}
-
-.topology-tools button {
-  padding-inline: var(--sp-space-3);
-  cursor: pointer;
-  font-weight: var(--sp-font-weight-medium);
-}
-
-.topology-tools button:hover {
-  border-color: var(--sp-primary);
-  color: var(--sp-primary);
 }
 
 .topology-tools__buttons {

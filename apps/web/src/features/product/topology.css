@@ -101,16 +101,8 @@
 .topology-pager {
   margin-block-start: var(--sp-space-4);
 }
-.topology-pager button {
-  color: var(--sp-text);
-  background: var(--sp-surface);
-  border: 1px solid var(--sp-border-strong);
-  border-radius: var(--sp-radius-sm);
-  padding: var(--sp-space-2) var(--sp-space-3);
-  min-block-size: 2.5rem;
-}
-.topology-pager button:disabled {
-  opacity: 0.5;
+.topology-pager:dir(rtl) button svg {
+  transform: scaleX(-1);
 }
 @media (max-width: 40rem) {
   .topology-tools label {

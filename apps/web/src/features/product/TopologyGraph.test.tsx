@@ -153,7 +153,12 @@ describe('topology graph', () => {
     expect(
       screen.getAllByRole('group', { name: 'Interactive infrastructure topology' }),
     ).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Zoom in' })).not.toBeNull();
+    const zoom = screen.getByRole('button', { name: 'Zoom in' });
+    expect(zoom.querySelector('svg')).not.toBeNull();
+    expect(zoom.textContent).toBe('');
+    zoom.focus();
+    expect(document.activeElement).toBe(zoom);
+    await user.keyboard('{Enter}');
     expect(screen.getAllByRole('link', { name: /Gateway/u }).length).toBeGreaterThan(0);
 
     await user.type(screen.getByRole('searchbox', { name: 'Find node' }), 'missing');

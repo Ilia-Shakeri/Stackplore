@@ -17,6 +17,8 @@ export {
   Container,
   Download,
   ExternalLink,
+  EyeOff,
+  Focus,
   FileText,
   Eye,
   Gauge,
@@ -30,6 +32,7 @@ export {
   List,
   LogIn,
   LogOut,
+  Maximize,
   Menu,
   MessagesSquare,
   Monitor,
@@ -49,5 +52,7 @@ export {
   TriangleAlert as AlertTriangle,
   UserRound,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 export type { LucideIcon, LucideProps } from 'lucide-react';

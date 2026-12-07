@@ -41,7 +41,7 @@ A normal signed-in installation can also expose a synthetic **Demo** source. Sel
 
 1. Use **Browse environments** in the header to select an observed environment. The selection follows **Resources**, **Search**, **Events**, and **Topology**. Other pages keep their own scope. Switching source clears dependent selections.
 2. Open **Resources** (`/resources`) or **Search** (`/search`). Filter by the fields available on the page and open one resource to inspect its identity, health, and retained metric observations. A copied resource URL still requires the recipient's own access.
-3. Open **Topology** (`/topology`) for observed relationships. Switch to its list alternative to read relationships without using the graph. Check relation types before treating two resources as dependent.
+3. Open **Topology** (`/topology`) for observed relationships. Use the zoom, fit, full-screen and pan icons to move around the graph. Switch to its list alternative to read relationships without using the graph. Check relation types before treating two resources as dependent.
 4. Use **Events** (`/events`) for recorded changes and **Logs** (`/logs`) for bounded lines from an authorized resource. Keep the same source, resource and time range when comparing them. In Logs, pause the live view to read in place and choose a container when the source supports it.
 5. Check the observation timestamp and any partial, stale, unsupported, unavailable or denied state. Views can load one page at a time. A readable empty page, an unavailable source and a capped result call for different conclusions.
 

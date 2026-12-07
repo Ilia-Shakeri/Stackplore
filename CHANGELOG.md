@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.8.37] - 2026-12-07
+
+- Use named icons in the topology toolbar and pager, and for dashboard
+  visibility, panel width and reordering. Add an icon to the chart legend
+  reset while preserving its visible label.
+- Cover pressed states, layout persistence and keyboard access in hosted tests.
+  [Desktop workspace guide](docs/desktop-workspaces.md)
+
 ## [2.0.0-alpha.8.36] - 2026-12-07
 
 - Use icon menus for language, theme, and account controls. Each menu keeps

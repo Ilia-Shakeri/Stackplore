@@ -44,6 +44,11 @@ The color receipt found that two timestamps used light-mode ink on the
 dark panel at 1.14:1. Technical values now read the active theme ink
 directly. The hosted test checks those computed colors and then runs the
 same accessibility audit. [Color receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47775184788/job/146480649452)
+· [Passing 8.36 branch verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47777762856)
+
+The next control pass adds named icons for graph zoom and pan, list paging,
+and dashboard visibility, width and panel order. Chart legends keep the
+series name next to its visual marker so dense plots stay readable.
 
 ## Product measures
 

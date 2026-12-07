@@ -54,7 +54,7 @@ describe('dashboard layout', () => {
     fireEvent.click(screen.getByText('Customize dashboard'));
     const item = screen.getAllByRole('listitem')[0];
     if (item === undefined) throw new Error('missing layout editor');
-    fireEvent.click(within(item).getByLabelText('Show panel'));
+    fireEvent.click(within(item).getByRole('button', { name: 'Show panel', pressed: true }));
     expect(screen.queryByText('cpu')).toBeNull();
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
     expect(stored).toEqual(expect.arrayContaining([{ id: 0, visible: false, wide: false }]));
@@ -73,7 +73,7 @@ describe('dashboard layout', () => {
     expect(container.querySelector('.trend-grid')?.textContent.startsWith('memory')).toBe(true);
     const item = screen.getAllByRole('listitem')[0];
     if (item === undefined) throw new Error('missing layout editor');
-    fireEvent.click(within(item).getByLabelText('Full width'));
+    fireEvent.click(within(item).getByRole('button', { name: 'Full width', pressed: false }));
     expect(container.querySelector('.dashboard-panel--wide')?.textContent).toBe('memory');
   });
 });
