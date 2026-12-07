@@ -45,9 +45,11 @@ describe('local preferences', () => {
     await user.selectOptions(screen.getByLabelText('Digits'), 'arabext');
     expect(screen.getByTestId('other-number').textContent).toMatch(/[۰-۹]/u);
     expect(screen.getByTestId('other-plural').textContent).toContain('۲');
-    await user.selectOptions(screen.getByLabelText('Language'), 'fa');
+    await user.click(screen.getByRole('button', { name: 'Language' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'فارسی' }));
     expect(document.documentElement.dir).toBe('rtl');
-    await user.selectOptions(screen.getByLabelText('پوسته'), 'dark');
+    await user.click(screen.getByRole('button', { name: 'پوسته' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'تیره' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     await user.selectOptions(screen.getByLabelText('رقم‌ها'), 'latn');
     expect(screen.getByTestId('other-number').textContent).toMatch(/4.*567/u);

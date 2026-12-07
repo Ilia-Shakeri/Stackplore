@@ -6,9 +6,9 @@ import { sliceCodePoints } from '@stackplore/api-client';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CommandPalette } from './CommandPalette';
 import { EnvironmentSelector } from './EnvironmentSelector';
-import { LocaleControl } from './LocaleControl';
+import { LocaleControl } from '../../features/settings/LocaleControl';
 import { MobileNav } from './MobileNav';
-import { ThemeControl } from './ThemeControl';
+import { ThemeControl } from '../../features/settings/ThemeControl';
 import { UserMenu } from '../../features/auth/UserMenu';
 import { useProductSource, useProductView } from '../../features/product/product-context';
 import {

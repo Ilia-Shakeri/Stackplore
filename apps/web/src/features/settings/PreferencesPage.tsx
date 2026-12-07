@@ -1,23 +1,16 @@
 import { RotateCw } from '@stackplore/ui/icons';
-import { Button, Select, SelectOption, useTheme } from '@stackplore/ui';
+import { Button, Select, SelectOption } from '@stackplore/ui';
 import { useState, type ReactNode } from 'react';
 
-import { defaultFormatPreferences, isLocale, useLocale, type FormatPreferences } from '../../i18n';
+import { LocaleControl } from './LocaleControl';
+import { ThemeControl } from './ThemeControl';
+import { defaultFormatPreferences, useLocale, type FormatPreferences } from '../../i18n';
 import './settings.css';
 
 const previewTime = Date.UTC(2026, 7, 16, 18, 23);
 
 export function PreferencesPage({ toolbar }: { readonly toolbar?: ReactNode }) {
-  const {
-    locale,
-    setLocale,
-    formatPreferences,
-    setFormatPreferences,
-    formatDate,
-    formatNumber,
-    t,
-  } = useLocale();
-  const { theme, setTheme } = useTheme();
+  const { formatPreferences, setFormatPreferences, formatDate, formatNumber, t } = useLocale();
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const changeFormats = (next: FormatPreferences) => {
     setStorageUnavailable(!setFormatPreferences(next));
@@ -35,33 +28,14 @@ export function PreferencesPage({ toolbar }: { readonly toolbar?: ReactNode }) {
         <h2 id="preferences-display-title">{t('route.preferences.title')}</h2>
         <p>{t('preferences.local')}</p>
         <div className="settings-fields">
-          <label className="settings-field">
+          <div className="settings-field">
             <span>{t('preferences.language')}</span>
-            <Select
-              value={locale}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                if (isLocale(next)) setLocale(next);
-              }}
-            >
-              <SelectOption value="en">{t('shell.locale.option.en')}</SelectOption>
-              <SelectOption value="fa">{t('shell.locale.option.fa')}</SelectOption>
-            </Select>
-          </label>
-          <label className="settings-field">
+            <LocaleControl />
+          </div>
+          <div className="settings-field">
             <span>{t('preferences.theme')}</span>
-            <Select
-              value={theme}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                if (next === 'light' || next === 'dark' || next === 'system') setTheme(next);
-              }}
-            >
-              <SelectOption value="system">{t('shell.theme.system')}</SelectOption>
-              <SelectOption value="light">{t('shell.theme.light')}</SelectOption>
-              <SelectOption value="dark">{t('shell.theme.dark')}</SelectOption>
-            </Select>
-          </label>
+            <ThemeControl />
+          </div>
           <label className="settings-field">
             <span>{t('preferences.calendar')}</span>
             <Select
