@@ -1,5 +1,13 @@
 import { Button, IconButton } from '@stackplore/ui';
-import { ChevronDown, ChevronUp, Eye, EyeOff, Maximize, RotateCw, Settings } from '@stackplore/ui/icons';
+import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Maximize,
+  RotateCw,
+  Settings,
+} from '@stackplore/ui/icons';
 import { Children, useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
