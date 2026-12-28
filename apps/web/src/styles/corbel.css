@@ -298,8 +298,33 @@
 
 /* KPI tiles */
 .metric-summary {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-space-3);
+}
+
+@media (min-width: 40rem) {
+  .metric-summary {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .metric-summary > div {
+    grid-column: span 2;
+  }
+
+  .metric-summary > div:nth-of-type(5n + 4),
+  .metric-summary > div:nth-of-type(5n) {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 72rem) {
+  .metric-summary {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .metric-summary > div:nth-of-type(n) {
+    grid-column: auto;
+  }
 }
 
 .metric-summary > div {
@@ -315,17 +340,17 @@
   box-shadow: none;
 }
 
-.metric-summary > div:nth-child(5n + 1) {
+.metric-summary > div:nth-of-type(5n + 1) {
   --tile: var(--sp-tile-1);
   --on-tile: var(--sp-on-tile-1);
 }
 
-.metric-summary > div:nth-child(5n + 3) {
+.metric-summary > div:nth-of-type(5n + 3) {
   --tile: var(--sp-tile-3);
   --on-tile: var(--sp-on-tile-3);
 }
 
-.metric-summary > div:nth-child(5n + 4) {
+.metric-summary > div:nth-of-type(5n + 4) {
   --tile: var(--sp-tile-4);
   --on-tile: var(--sp-on-tile-4);
 }

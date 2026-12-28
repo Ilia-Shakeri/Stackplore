@@ -261,7 +261,9 @@
   border-radius: var(--sp-radius-round);
   background: #121212;
   color: #f6f6f4;
-  box-shadow: 0 20px 40px -18px rgb(10 20 30 / 55%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 16%),
+    0 20px 40px -18px rgb(10 20 30 / 55%);
 }
 
 [data-theme='dark'] .app-dock {
