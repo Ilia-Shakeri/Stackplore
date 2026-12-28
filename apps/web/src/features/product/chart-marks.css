@@ -210,7 +210,7 @@
 
 .columns-chart__scale {
   display: flex;
-  block-size: var(--columns-height);
+  block-size: calc(var(--columns-height) + 1em);
   flex-direction: column;
   align-items: flex-end;
   justify-content: space-between;
