@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Redesign the workspace with a pill header, a floating tool dock, soft cards,
+  the Urbanist typeface and one entrance motion. Language, right-to-left layout,
+  reduced motion and forced colors keep their behavior.
+- Add Mono, Pastel, Ocean and Sage color palettes under Preferences.
+- Add a panel editor to every metric chart: eight visualizations, four color
+  schemes, resource colors, line, fill, legend, calculation, decimals and
+  thresholds. Panels keep their look per account in the browser, and dashboard
+  panels can also be reordered by dragging.
+- Show resource names on charts, and read a metric window in up to six bounded
+  requests so a chart covers its selected range or stays marked as partial.
+- Add health, usage, load and memory share views to the overview.
+
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
 - Use verified processor sibling pairs for balanced load tests and allocate

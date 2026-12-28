@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  GripHorizontal,
   Maximize,
   RotateCw,
   Settings,
@@ -11,6 +12,7 @@ import {
 import { Children, useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
+import './panel-editor.css';
 
 const titles = [
   'product.trend.cpu',
@@ -92,6 +94,17 @@ export function BrowserDashboardLayout({
     } catch {
       setSaved(false);
     }
+  };
+  const [dragged, setDragged] = useState<number | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const drop = (onto: number) => {
+    const from = layout.findIndex((panel) => panel.id === dragged);
+    const to = layout.findIndex((panel) => panel.id === onto);
+    const panel = layout[from];
+    if (panel === undefined || to < 0 || from === to) return;
+    const next = layout.filter((item) => item !== panel);
+    next.splice(to, 0, panel);
+    update(next);
   };
   const move = (index: number, direction: number) => {
     const next = [...layout];
@@ -211,7 +224,41 @@ export function BrowserDashboardLayout({
           <div
             key={panel.id}
             className={panel.wide ? 'dashboard-panel dashboard-panel--wide' : 'dashboard-panel'}
+            data-dragged={dragged === panel.id || undefined}
+            data-drop={(target === panel.id && dragged !== panel.id) || undefined}
+            onDragOver={(event) => {
+              if (dragged === null) return;
+              event.preventDefault();
+              setTarget(panel.id);
+            }}
+            onDrop={(event) => {
+              if (dragged === null) return;
+              event.preventDefault();
+              drop(panel.id);
+              setDragged(null);
+              setTarget(null);
+            }}
           >
+            {/* The customize list offers the same reordering with buttons. */}
+            <span
+              className="dashboard-panel__grip"
+              aria-hidden="true"
+              title={t('panel.move')}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', '');
+                const card = event.currentTarget.parentElement;
+                if (card !== null) event.dataTransfer.setDragImage(card, 24, 24);
+                setDragged(panel.id);
+              }}
+              onDragEnd={() => {
+                setDragged(null);
+                setTarget(null);
+              }}
+            >
+              <GripHorizontal />
+            </span>
             {panels[panel.id]}
           </div>
         ))}

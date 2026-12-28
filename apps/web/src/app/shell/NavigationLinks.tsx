@@ -1,7 +1,11 @@
 import { Tooltip } from '@stackplore/ui';
 import { Link, useRouterState } from '@tanstack/react-router';
 
-import { getPrimaryNavigationGroups, type NavigationItem } from './navigation';
+import {
+  getHeaderNavigationGroups,
+  getPrimaryNavigationGroups,
+  type NavigationItem,
+} from './navigation';
 import type { UserRole } from '../../features/auth/auth-api';
 import { useLocale } from '../../i18n';
 import { useProductSource, useProductView } from '../../features/product/product-context';
@@ -17,16 +21,18 @@ interface NavigationLinksProps {
 }
 
 export function PrimaryNavigationLinks({
+  header = false,
   role,
   ...options
-}: Omit<NavigationLinksProps, 'items'> & { role: UserRole }) {
+}: Omit<NavigationLinksProps, 'items'> & { header?: boolean; role: UserRole }) {
   const { t } = useLocale();
+  const groups = header ? getHeaderNavigationGroups(role) : getPrimaryNavigationGroups(role);
 
   return (
     <div className="shell-nav__groups">
-      {getPrimaryNavigationGroups(role).map(({ labelKey, items }) => (
+      {groups.map(({ labelKey, items }) => (
         <div key={labelKey} role="group" aria-label={t(labelKey)}>
-          {options.collapsed ? null : (
+          {header ? null : (
             <p className="shell-nav__group-label" aria-hidden="true">
               {t(labelKey)}
             </p>

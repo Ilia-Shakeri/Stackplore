@@ -45,6 +45,11 @@ const catalogPairs = [
     'apps/web/src/features/demo/demo.messages.fa.json',
   ],
   [
+    'panel',
+    'apps/web/src/features/product/panel.messages.en.json',
+    'apps/web/src/features/product/panel.messages.fa.json',
+  ],
+  [
     'trend',
     'apps/web/src/features/product/trend.messages.en.json',
     'apps/web/src/features/product/trend.messages.fa.json',

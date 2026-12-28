@@ -7,6 +7,7 @@ import { LocaleProvider } from '../i18n';
 import { PublicShellStatus } from '../pwa/PublicShellStatus';
 import '../styles/app.css';
 import '../styles/shell-glass.css';
+import '../styles/corbel.css';
 
 interface AppProps {
   router?: AppRouter;

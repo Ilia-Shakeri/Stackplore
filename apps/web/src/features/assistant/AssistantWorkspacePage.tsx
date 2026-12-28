@@ -14,7 +14,6 @@ import {
   useExplorationView,
 } from '../product/exploration-ui';
 import type { PageLoad } from '../product/use-cursor-page';
-import { WorkspaceNavigation } from '../product/WorkspaceNavigation';
 import { useLocale } from '../../i18n';
 
 export function AssistantWorkspacePage() {
@@ -26,7 +25,6 @@ export function AssistantWorkspacePage() {
         <h1>{t('route.assistant.title')}</h1>
         <p>{t('route.assistant.description')}</p>
       </header>
-      <WorkspaceNavigation current="assistant" />
       {snapshot.status === 'authenticated' ? (
         <nav className="workspace-action-links" aria-label={t('runbooks.sections')}>
           <a className="ui-focus-ring" href="/assistant/history">

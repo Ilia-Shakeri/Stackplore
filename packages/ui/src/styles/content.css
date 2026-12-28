@@ -40,9 +40,11 @@
 
 .ui-card {
   overflow: hidden;
-  border: 1px solid var(--sp-border);
   border-radius: var(--sp-radius-lg);
   background: var(--sp-glass-panel, var(--sp-surface));
+  box-shadow:
+    inset 0 0 0 1px var(--sp-glass-border),
+    var(--sp-glass-shadow);
   color: var(--sp-text);
 }
 
@@ -96,9 +98,9 @@
 .ui-table-frame {
   max-width: 100%;
   overflow: auto;
-  border: 1px solid var(--sp-border);
   border-radius: var(--sp-radius-lg);
   background: var(--sp-glass-panel, var(--sp-surface));
+  box-shadow: var(--sp-glass-shadow);
 }
 
 .ui-table-frame:focus-visible {

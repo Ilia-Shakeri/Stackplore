@@ -27,6 +27,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { useLocale } from '../../i18n';
@@ -45,9 +46,12 @@ import {
 import { TimeRangeControl } from './exploration-time';
 import { timeQuery } from './product-api-common';
 import type { MetricTrendRange } from './MetricTrend';
+import { readMetricWindow } from './metric-history-read';
+import { OverviewBoard } from './OverviewBoard';
 import { OverviewInsights } from './OverviewInsights';
+import { useResourceNames } from './use-resource-names';
 import { DashboardLayout } from './DashboardLayout';
-import { WorkspaceNavigation, WorkspaceShortcuts } from './WorkspaceNavigation';
+import { WorkspaceShortcuts } from './WorkspaceNavigation';
 const monitorItems = [
   { id: 'cpu', icon: Gauge },
   { id: 'memory', icon: Server },
@@ -68,8 +72,8 @@ export {
   ProductNotificationsPage,
   ProductSystemSettingsPage,
 } from './ProductHistoryPages';
-const MetricTrend = lazy(() =>
-  import('./MetricTrend').then((module) => ({ default: module.MetricTrend })),
+const EditableMetricTrend = lazy(() =>
+  import('./EditableMetricTrend').then((module) => ({ default: module.EditableMetricTrend })),
 );
 const sourceOptions = (sourceId?: string) => (sourceId === undefined ? {} : { sourceId });
 export function ProductOverviewPage() {
@@ -252,7 +256,7 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
       };
       const [history, events, resourcePage] = await Promise.all([
         page === 'monitoring'
-          ? api.listMetricHistory({
+          ? readMetricWindow(api, {
               signal: controller.signal,
               ...sourceOptions(selectedSource),
               ...range,
@@ -305,6 +309,7 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
   }, [scope, revision, queueRefresh]);
 
   const history = state.kind === 'ready' ? state.data.history : null;
+  const names = useResourceNames(selectedSource, page === 'monitoring');
   const sourceChoices =
     state.kind === 'ready'
       ? state.data.sources
@@ -323,7 +328,6 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
         <p>{t(`route.${page}.description`)}</p>
         <ProductStreamBadge status={stream.status} />
       </header>
-      <WorkspaceNavigation current={page} />
       {state.kind === 'loading' ? <ProductState text={t('product.loading')} /> : null}
       {state.kind === 'error' ? (
         <ProductState
@@ -380,7 +384,6 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
               t={t}
             />
           ) : null}
-          {page === 'overview' ? <WorkspaceShortcuts /> : null}
           {page === 'monitoring' && history !== null ? (
             <>
               <nav className="workspace-navigation" aria-label={t('workspace.metrics')}>
@@ -397,7 +400,8 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
               </nav>
               <Suspense fallback={<ProductState text={t('product.loading')} />}>
                 <MonitoringPanels mode={monitor}>
-                  <MetricTrend
+                  <EditableMetricTrend
+                    names={names}
                     formatDate={formatDate}
                     formatNumber={formatNumber}
                     history={history.data}
@@ -407,7 +411,8 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
                     t={t}
                     range={history.range}
                   />
-                  <MetricTrend
+                  <EditableMetricTrend
+                    names={names}
                     divisor={1024 * 1024}
                     formatDate={formatDate}
                     formatNumber={formatNumber}
@@ -425,7 +430,8 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
                       'network.send.bytes_total',
                     ] as const
                   ).map((metric) => (
-                    <MetricTrend
+                    <EditableMetricTrend
+                      names={names}
                       key={metric}
                       formatDate={formatDate}
                       formatNumber={formatNumber}
@@ -458,57 +464,16 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
               {...(selectedSource === undefined ? {} : { source: selectedSource })}
             />
           ) : null}
-          {page === 'overview' ? (
-            <div className="source-grid">
-              {state.data.sources
-                .filter((source) => source.id === (selectedSource ?? state.data.sources[0]?.id))
-                .map((source) => (
-                  <article className="source-card" key={source.id}>
-                    <div className="source-card__heading">
-                      <h2>{source.name}</h2>
-                      <div>
-                        <span>{source.synthetic ? t('product.demoBadge') : source.provider}</span>
-                        <span className={`source-state source-state--${source.availability}`}>
-                          {availabilityLabel(source.availability, t)}
-                        </span>
-                      </div>
-                    </div>
-                    <p>
-                      {dataAllowed(source.availability)
-                        ? t('product.resourcesCount', { count: source.resource_count })
-                        : t('explore.count.unavailable')}
-                    </p>
-                    {source.completeness === 'partial' ? (
-                      <p role="status">{t('explore.count.partial')}</p>
-                    ) : null}
-                    {dataAllowed(source.availability) ? (
-                      <dl className="health-grid">
-                        <HealthCount
-                          label={t('product.health.healthy')}
-                          value={source.health.healthy}
-                          tone="healthy"
-                        />
-                        <HealthCount
-                          label={t('product.health.degraded')}
-                          value={source.health.degraded}
-                          tone="degraded"
-                        />
-                        <HealthCount
-                          label={t('product.health.unhealthy')}
-                          value={source.health.unhealthy}
-                          tone="unhealthy"
-                        />
-                        <HealthCount
-                          label={t('product.health.unknown')}
-                          value={source.health.unknown}
-                          tone="unknown"
-                        />
-                      </dl>
-                    ) : null}
-                  </article>
-                ))}
-            </div>
+          {page === 'overview' && state.data.metrics !== null ? (
+            <OverviewBoard
+              metrics={state.data.metrics}
+              sourceId={selectedSource}
+              source={state.data.sources.find(
+                (source) => source.id === (selectedSource ?? state.data.sources[0]?.id),
+              )}
+            />
           ) : null}
+          {page === 'overview' ? <WorkspaceShortcuts /> : null}
         </>
       ) : null}
     </div>
@@ -539,23 +504,6 @@ function monitorHref(search: string, source: string | undefined, mode: string) {
   return `/monitoring?${parameters.toString()}`;
 }
 
-function HealthCount({
-  label,
-  tone,
-  value,
-}: {
-  readonly label: string;
-  readonly tone: string;
-  readonly value: number;
-}) {
-  return (
-    <div className={`health-count health-count--${tone}`}>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
 function MetricSummary({
   alerts,
   environments,
@@ -584,7 +532,16 @@ function MetricSummary({
     const value = formatNumber(total / divisor, { maximumFractionDigits });
     return unit === undefined ? value : `${value} ${unit}`;
   };
-  const values = [
+  const spread = (name: string) =>
+    dataAllowed(metrics.availability)
+      ? metrics.items.filter((sample) => sample.name === name).map((sample) => sample.value)
+      : [];
+  const values: readonly {
+    readonly icon: typeof Boxes;
+    readonly label: string;
+    readonly value: string;
+    readonly bars?: readonly number[];
+  }[] = [
     {
       icon: Boxes,
       label: t('product.metric.environments'),
@@ -596,13 +553,20 @@ function MetricSummary({
       icon: Gauge,
       label: t('product.metric.cpu'),
       value: formatMetric('cpu.usage.cores', 1, t('product.metric.cores'), 2),
+      bars: spread('cpu.usage.cores'),
     },
     {
       icon: Server,
       label: t('product.metric.memory'),
       value: formatMetric('memory.usage.bytes', 1024 * 1024, t('product.metric.mib')),
+      bars: spread('memory.usage.bytes'),
     },
-    { icon: RotateCw, label: t('product.metric.restarts'), value: formatMetric('restart.count') },
+    {
+      icon: RotateCw,
+      label: t('product.metric.restarts'),
+      value: formatMetric('restart.count'),
+      bars: spread('restart.count'),
+    },
     {
       icon: Bell,
       label: t('product.metric.activeAlerts'),
@@ -629,15 +593,35 @@ function MetricSummary({
             : null}
         </p>
       ) : null}
-      {values.map(({ icon: Icon, label, value }) => (
+      {values.map(({ icon: Icon, bars = [], label, value }) => (
         <div key={label}>
           <span className="metric-summary__label">
             <Icon aria-hidden="true" />
             {label}
           </span>
           <strong>{value}</strong>
+          <MiniBars values={bars} />
         </div>
       ))}
     </section>
+  );
+}
+
+const miniBarLimit = 12;
+
+/** Relative size of the loaded samples, one bar for each resource. */
+function MiniBars({ values }: { readonly values: readonly number[] }) {
+  const peak = Math.max(0, ...values);
+  if (values.length < 2 || peak === 0) return null;
+  return (
+    <span className="mini-bars" aria-hidden="true">
+      {values.slice(0, miniBarLimit).map((value, index) => (
+        <i
+          key={index}
+          data-peak={value === peak || undefined}
+          style={{ '--column': value / peak, '--order': index } as CSSProperties}
+        />
+      ))}
+    </span>
   );
 }

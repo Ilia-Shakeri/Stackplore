@@ -209,7 +209,7 @@ describe('theme state', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.themePreference).toBe('dark');
     expect(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content).toBe(
-      '#080f20',
+      '#0b0b0b',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Use light' }));
@@ -218,7 +218,7 @@ describe('theme state', () => {
     expect(screen.getByTestId('theme-value').textContent).toBe('light:light');
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content).toBe(
-      '#edf3f9',
+      '#efefed',
     );
   });
 

@@ -114,15 +114,16 @@ source commit and hash; they are not represented as a file shipped in the 2024
 package. The supplement is bound to that exact package version and installed
 manifest hash. It does not permit a fallback for other missing license files.
 
-## Inter
+## Urbanist
 
-- Package: `@fontsource-variable/inter` version `5.3.0`
-- Package source: <https://www.npmjs.com/package/@fontsource-variable/inter>
-- Font source: <https://github.com/rsms/inter>
-- Copyright: Copyright 2016 The Inter Project Authors
+- Package: `@fontsource-variable/urbanist` version `5.3.0`
+- Package source:
+  <https://www.npmjs.com/package/@fontsource-variable/urbanist>
+- Font source: <https://github.com/coreyhu/Urbanist>
+- Copyright: Copyright 2021 The Urbanist Project Authors
 - License: SIL Open Font License, Version 1.1
 - License copy:
-  [apps/web/public/licenses/fonts/inter-OFL-1.1.txt](apps/web/public/licenses/fonts/inter-OFL-1.1.txt)
+  [apps/web/public/licenses/fonts/urbanist-OFL-1.1.txt](apps/web/public/licenses/fonts/urbanist-OFL-1.1.txt)
 
 ## Vazirmatn
 

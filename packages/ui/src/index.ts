@@ -15,3 +15,4 @@ export * from './components/technical-text';
 export * from './components/toast';
 export * from './components/tooltip';
 export * from './theme/theme-provider';
+export * from './theme/palette';

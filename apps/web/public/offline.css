@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --offline-background: #edf3f9;
-  --offline-text: #071c35;
+  --offline-background: #efefed;
+  --offline-text: #121212;
   --offline-surface: #ffffff;
-  --offline-primary: #075ad4;
+  --offline-primary: #121212;
   --offline-on-primary: #ffffff;
   font-family: system-ui, sans-serif;
   line-height: 1.6;
@@ -52,19 +52,19 @@ button:focus-visible {
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --offline-background: #080f20;
-  --offline-text: #eef8ff;
-  --offline-surface: #0b1a2d;
-  --offline-primary: #43bcff;
-  --offline-on-primary: #071424;
+  --offline-background: #0b0b0b;
+  --offline-text: #ededeb;
+  --offline-surface: #161616;
+  --offline-primary: #ededeb;
+  --offline-on-primary: #111111;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --offline-background: #080f20;
-    --offline-text: #eef8ff;
-    --offline-surface: #0b1a2d;
-    --offline-primary: #43bcff;
-    --offline-on-primary: #071424;
+    --offline-background: #0b0b0b;
+    --offline-text: #ededeb;
+    --offline-surface: #161616;
+    --offline-primary: #ededeb;
+    --offline-on-primary: #111111;
   }
 }

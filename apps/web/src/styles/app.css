@@ -26,13 +26,6 @@
   outline-offset: 2px;
 }
 
-.app-shell {
-  display: grid;
-  min-block-size: 100dvh;
-  min-inline-size: 0;
-  overflow-x: clip;
-}
-
 .app-shell__body,
 .app-shell__main,
 .app-shell__page-frame {
@@ -56,25 +49,6 @@
   margin-inline: auto;
 }
 
-.app-sidebar {
-  display: none;
-}
-
-.app-sidebar__header {
-  display: flex;
-  min-block-size: var(--shell-topbar-height);
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-space-2);
-  padding-inline: var(--sp-space-3);
-  border-block-end: 1px solid var(--sp-border);
-}
-
-.app-sidebar__collapse {
-  flex: none;
-}
-
-.app-sidebar__collapse svg,
 .mobile-nav__trigger svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
@@ -103,7 +77,7 @@
 .brand-logo__word {
   display: inline;
   overflow: hidden;
-  font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Urbanist Variable', Urbanist, ui-sans-serif, system-ui, sans-serif;
   text-overflow: ellipsis;
   unicode-bidi: isolate;
   white-space: nowrap;
@@ -159,61 +133,8 @@
   white-space: nowrap;
 }
 
-.app-sidebar__secondary {
-  margin-block-start: auto;
-}
-
-.app-sidebar__development {
-  margin-block-start: var(--sp-space-3);
-  padding-block-start: var(--sp-space-3);
-  border-block-start: 1px solid var(--sp-border);
-}
-
-.app-topbar {
-  position: sticky;
-  z-index: var(--sp-layer-sticky);
-  inset-block-start: 0;
-  display: flex;
-  min-inline-size: 0;
-  min-block-size: var(--shell-topbar-height);
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-space-3);
-  padding-inline: var(--shell-page-gutter);
-  border-block-end: 1px solid var(--sp-border);
-  background: color-mix(in srgb, var(--sp-surface) 94%, transparent);
-  backdrop-filter: blur(10px);
-}
-
-.app-topbar__mobile-leading,
-.app-topbar__actions {
-  display: flex;
-  min-inline-size: 0;
-  align-items: center;
-  gap: var(--sp-space-2);
-}
-
-.app-topbar__actions,
 .standalone-shell__actions {
   flex: none;
-}
-
-.app-topbar__notification {
-  display: inline-grid;
-  min-block-size: 2.35rem;
-  min-inline-size: 2.35rem;
-  place-items: center;
-  border: 1px solid var(--sp-border);
-  border-radius: var(--sp-radius-md);
-  color: var(--sp-text);
-}
-
-.app-topbar__search {
-  display: flex;
-  min-inline-size: 8rem;
-  max-inline-size: 28rem;
-  flex: 1;
-  align-items: center;
 }
 
 .command-palette__results {
@@ -258,51 +179,8 @@
   overflow-wrap: anywhere;
 }
 
-.app-topbar__search input {
-  min-inline-size: 0;
-  min-block-size: 2.35rem;
-  inline-size: 100%;
-  border: 1px solid var(--sp-border);
-  border-radius: var(--sp-radius-md) 0 0 var(--sp-radius-md);
-  background: var(--sp-surface-raised);
-  color: var(--sp-text);
-  padding-inline: 0.7rem;
-}
-
-.app-topbar__search button {
-  display: grid;
-  min-block-size: 2.35rem;
-  inline-size: 2.5rem;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--sp-border);
-  border-inline-start: 0;
-  border-radius: 0 var(--sp-radius-md) var(--sp-radius-md) 0;
-  background: var(--sp-surface-raised);
-  color: var(--sp-text-muted);
-}
-
-[dir='rtl'] .app-topbar__search input {
-  border-radius: 0 var(--sp-radius-md) var(--sp-radius-md) 0;
-}
-
-[dir='rtl'] .app-topbar__search button {
-  border-inline-start: 0;
-  border-inline-end: 1px solid var(--sp-border);
-  border-radius: var(--sp-radius-md) 0 0 var(--sp-radius-md);
-}
-
-.app-topbar__actions > .ui-select,
 .standalone-shell__actions > .ui-select {
   inline-size: auto;
-}
-
-.app-topbar__title {
-  overflow: hidden;
-  font-size: var(--sp-font-size-sm);
-  font-weight: var(--sp-font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mobile-nav__trigger {
@@ -1836,12 +1714,6 @@ html[dir='rtl'] .route-page__eyebrow {
   }
 }
 
-@media (max-width: 31.25rem) {
-  .app-topbar__title {
-    display: none;
-  }
-}
-
 @media (max-width: 47.99rem) {
   .metric-summary,
   .observed-list article {
@@ -1939,83 +1811,9 @@ html[dir='rtl'] .route-page__eyebrow {
   :root {
     --shell-topbar-height: 6.5rem;
   }
-
-  .app-topbar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--sp-space-2) var(--sp-space-3);
-    padding-block: var(--sp-space-2);
-  }
-
-  .app-topbar__mobile-leading {
-    grid-area: 1 / 1;
-  }
-
-  .app-topbar__search {
-    grid-area: 1 / 2;
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: none;
-  }
-
-  .app-topbar__actions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    grid-template-columns: repeat(5, var(--sp-control-md)) minmax(var(--sp-control-md), max-content);
-    max-inline-size: 100%;
-    justify-self: end;
-  }
 }
 
 @media (min-width: 64rem) {
-  .app-shell {
-    grid-template-columns: var(--shell-sidebar-expanded) minmax(0, 1fr);
-  }
-
-  .app-shell[data-sidebar-collapsed] {
-    grid-template-columns: var(--shell-sidebar-collapsed) minmax(0, 1fr);
-  }
-
-  .app-sidebar {
-    position: sticky;
-    inset-block-start: 0;
-    display: flex;
-    block-size: 100dvh;
-    min-inline-size: 0;
-    flex-direction: column;
-    padding-block-end: var(--sp-space-4);
-    border-inline-end: 1px solid var(--sp-border);
-    background: var(--sp-surface);
-    overflow-y: auto;
-  }
-
-  .app-sidebar .shell-nav {
-    padding: var(--sp-space-4) var(--sp-space-3) 0;
-  }
-
-  .app-sidebar[data-collapsed] .app-sidebar__header {
-    justify-content: center;
-    padding-inline: var(--sp-space-2);
-  }
-
-  .app-sidebar[data-collapsed] .brand-logo {
-    display: none;
-  }
-
-  .app-sidebar[data-collapsed] .shell-nav {
-    padding-inline: var(--sp-space-2);
-  }
-
-  .app-sidebar[data-collapsed] .shell-nav__link {
-    justify-content: center;
-    padding-inline: var(--sp-space-2);
-  }
-
-  .app-topbar__mobile-leading {
-    display: none;
-  }
-
   .breadcrumbs {
     display: block;
   }
@@ -2374,7 +2172,6 @@ html[dir='rtl'] .route-page__eyebrow {
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .app-topbar,
   .standalone-shell__header {
     backdrop-filter: none;
   }

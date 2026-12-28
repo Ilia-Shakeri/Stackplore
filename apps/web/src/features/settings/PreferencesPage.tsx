@@ -1,5 +1,5 @@
 import { RotateCw } from '@stackplore/ui/icons';
-import { Button, Select, SelectOption } from '@stackplore/ui';
+import { Button, palettes, Select, SelectOption, usePalette } from '@stackplore/ui';
 import { useState, type ReactNode } from 'react';
 
 import { LocaleControl } from './LocaleControl';
@@ -12,6 +12,7 @@ const previewTime = Date.UTC(2026, 7, 16, 18, 23);
 export function PreferencesPage({ toolbar }: { readonly toolbar?: ReactNode }) {
   const { formatPreferences, setFormatPreferences, formatDate, formatNumber, t } = useLocale();
   const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const { palette, setPalette } = usePalette();
   const changeFormats = (next: FormatPreferences) => {
     setStorageUnavailable(!setFormatPreferences(next));
   };
@@ -82,6 +83,23 @@ export function PreferencesPage({ toolbar }: { readonly toolbar?: ReactNode }) {
             </Select>
           </label>
         </div>
+        <fieldset className="palette-picker">
+          <legend>{t('preferences.palette')}</legend>
+          {palettes.map((option) => (
+            <label key={option} data-swatch={option}>
+              <input
+                type="radio"
+                name="palette"
+                checked={palette === option}
+                onChange={() => {
+                  setStorageUnavailable(!setPalette(option));
+                }}
+              />
+              <span aria-hidden="true" />
+              {t(`preferences.palette.${option}`)}
+            </label>
+          ))}
+        </fieldset>
         <Button
           variant="secondary"
           onClick={() => {

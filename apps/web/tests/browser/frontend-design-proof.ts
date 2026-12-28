@@ -145,15 +145,15 @@ export async function verifyHostedTopbarBounds(
           header.querySelectorAll('a, button, input, select'),
           (element) => element.getBoundingClientRect(),
         ).filter((box) => box.width > 0 && box.height > 0);
-        const current = header.querySelector('.breadcrumbs [aria-current="page"]');
-        const breadcrumbsFit =
+        const current = header.querySelector('.shell-tabs [aria-current]');
+        const activeTabFits =
           viewportWidth < 1024 ||
           (current !== null &&
             current.clientWidth > 0 &&
             current.scrollWidth <= current.clientWidth + 1);
 
         return (
-          breadcrumbsFit &&
+          activeTabFits &&
           interactive.every(
             (box) =>
               box.left >= frame.left - 1 &&
@@ -185,7 +185,7 @@ export async function verifyHostedTopbarBounds(
 
 export async function verifyHostedGlassFallback(page: Page, theme: string) {
   if (!captureHostedFrontend || page.viewportSize()?.width !== 1280) return undefined;
-  const topbar = page.locator('.app-topbar');
+  const topbar = page.locator('.shell-tabs');
   await expect(topbar).toBeVisible();
   await expect(topbar).not.toHaveCSS('backdrop-filter', 'none');
 
