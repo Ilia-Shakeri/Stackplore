@@ -1,4 +1,3 @@
-import './chart-marks.css';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 const ticks = Array.from({ length: 31 }, (_, index) => index / 30);

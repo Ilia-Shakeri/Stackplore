@@ -8,6 +8,8 @@ import { PublicShellStatus } from '../pwa/PublicShellStatus';
 import '../styles/app.css';
 import '../styles/shell-glass.css';
 import '../styles/corbel.css';
+import '../features/product/chart-marks.css';
+import '../features/product/panel-editor.css';
 
 interface AppProps {
   router?: AppRouter;

@@ -64,6 +64,12 @@ export default defineConfig(({ mode }) => {
               },
               { name: 'router-runtime', test: /[\\/]node_modules[\\/]@tanstack[\\/]/u },
               { name: 'ui-runtime', test: /[\\/]node_modules[\\/](@radix-ui|lucide-react)[\\/]/u },
+              // These modules always load together. One file keeps a first visit well inside
+              // the server's default request burst.
+              {
+                name: 'product-pages',
+                test: /[\\/]features[\\/]product[\\/](?:ProductPages|ProductHistoryPages|Exploration\w+Page|Overview\w+|DashboardLayout|WorkspaceNavigation|ChartMarks|chart-series|exploration-time|product-stream|alert-labels|severity-labels|use-live-observation|use-cursor-page)\.tsx?$/u,
+              },
             ],
           },
         },

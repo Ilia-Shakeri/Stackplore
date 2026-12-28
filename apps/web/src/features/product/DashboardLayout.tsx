@@ -12,7 +12,6 @@ import {
 import { Children, useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
-import './panel-editor.css';
 
 const titles = [
   'product.trend.cpu',
