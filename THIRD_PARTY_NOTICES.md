@@ -65,7 +65,7 @@ its SHA-256 entries identify the exact legal file bytes.
 The separate `stackplore-postgres` Linux amd64 image derives from the official
 PostgreSQL 17.11 Alpine image fixed in [database policy](deploy/postgres-image.json).
 It preserves that engine and entrypoint and rebuilds the unchanged `gosu` 1.19
-source with Go 1.26.10 to replace its vulnerable older standard library.
+source with Go 1.26.12 to replace its vulnerable older standard library.
 
 The [PostgreSQL COPYRIGHT](deploy/licenses/postgresql/COPYRIGHT) is an exact copy
 from [REL_17_11](https://github.com/postgres/postgres/blob/REL_17_11/COPYRIGHT),

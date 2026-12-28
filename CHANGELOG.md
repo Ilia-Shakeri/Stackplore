@@ -2,6 +2,8 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Build the API, tools and database helper with Go 1.26.12 to address
+  four high-severity standard library findings. [Scan history](SECURITY.md)
 - Refresh Kerberos and BusyBox pins across the database and API images after
   the previous revisions left the Alpine index. Keep image policy and
   downgrade tests in step with the build.

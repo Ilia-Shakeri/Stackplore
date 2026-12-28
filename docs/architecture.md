@@ -174,7 +174,7 @@ PostgreSQL is the only supported store. Server and native `psql`, `pg_dump` and
 `pg_restore` clients require 17.11 or a later patch within major 17. The canonical
 [database image policy](../deploy/postgres-image.json) pins the upstream base
 and the current versioned `stackplore-postgres` derivative. Current builds require
-unchanged official gosu 1.19 with Go 1.26.10, retaining the PostgreSQL engine and
+unchanged official gosu 1.19 with Go 1.26.12, retaining the PostgreSQL engine and
 entrypoint. The fresh security-patch source still requires its own build and scan proof. Actual helper/engine/root-drop behavior, complete scans, bound SPDX
 and independent archive SQL startup passed for historical 1.0.1 and 1.0.2.
 Those historical source-bound receipts do not certify 1.0.3. Its

@@ -3,7 +3,7 @@ export const MINIMUM_POSTGRES_VERSION = '17.11';
 export const POSTGRES_RUNTIME_PATCH_COMMAND =
   'RUN apk add --no-cache --upgrade musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 krb5-libs=1.22.5-r0 libxslt=1.1.43-r4 busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35';
 export const GOSU_BUILD_IMAGE =
-  'golang:1.26.10-alpine@sha256:9ce231b28998b32e116927c61aa5c406183061d4f3f2d61b292c88e7f6bdf7ca';
+  'golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe';
 
 const policyKeys = [
   'schema_version',
@@ -64,8 +64,8 @@ export function validatePostgresImagePolicy(policy) {
       : null;
   if (!runtimeMatch || runtimeMatch[0] !== policy.runtime_image)
     fail('runtime_image must be a versioned Stackplore PostgreSQL image');
-  if (policy.gosu_version !== '1.19' || policy.gosu_build_go !== '1.26.10')
-    fail('gosu must be version 1.19 rebuilt with Go 1.26.10');
+  if (policy.gosu_version !== '1.19' || policy.gosu_build_go !== '1.26.12')
+    fail('gosu must be version 1.19 rebuilt with Go 1.26.12');
   if (
     typeof policy.gosu_source_commit !== 'string' ||
     !/^[a-f0-9]{40}$/u.test(policy.gosu_source_commit) ||
