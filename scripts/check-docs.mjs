@@ -2,6 +2,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { dirname, resolve, relative } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { markdownAnchors } from './markdown-anchors.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = [
@@ -81,13 +82,14 @@ const checkDocs = async () => {
     ...rootFiles.map((name) => resolve(root, name)),
     ...(await markdownFiles(resolve(root, 'docs'))),
   ];
+  const anchors = new Map();
   let links = 0;
   for (const file of files) {
     const source = await readFile(file, 'utf8');
     for (const match of source.matchAll(/\[[^\]\n]*\]\(<?([^\s)>]+)>?\)/g)) {
-      const target = match[1].split('#')[0];
-      if (!target || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(target)) continue;
-      const path = resolve(dirname(file), decodeURIComponent(target));
+      const [target, fragment] = match[1].split('#', 2);
+      if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(target)) continue;
+      const path = target ? resolve(dirname(file), decodeURIComponent(target)) : file;
       const fromRoot = relative(root, path);
       if (fromRoot.startsWith('..'))
         throw new Error(`Document link leaves repo: ${relative(root, file)}`);
@@ -95,6 +97,15 @@ const checkDocs = async () => {
         await stat(path);
       } catch {
         throw new Error(`Broken link in ${relative(root, file)}: ${target}`);
+      }
+      if (fragment && path.endsWith('.md')) {
+        if (!anchors.has(path)) {
+          const markdown = path === file ? source : await readFile(path, 'utf8');
+          anchors.set(path, markdownAnchors(markdown));
+        }
+        if (!anchors.get(path).has(decodeURIComponent(fragment))) {
+          throw new Error(`Missing section in ${relative(root, file)}: ${match[1]}`);
+        }
       }
       links++;
     }

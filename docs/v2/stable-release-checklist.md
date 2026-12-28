@@ -100,6 +100,15 @@ It ran for 3,600,016 ms, completed 100 interface cycles, 8,000 reads and
 164 ms. The application, PostgreSQL and processor remained running.
 This run measured sustained reads and interface resets. [Soak receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/47638832503/artifacts/15985602914)
 
+## December 29 follow-up
+
+[Preview 8.37](../evidence/2.0.0-alpha.8.37/README.md) passed independent
+Linux startup, exact-tag verification, lifecycle and the separate read soak.
+The next [balanced run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52388182387)
+on Intel Xeon 6975P-C at `26df3e4` measured 21 ms off and 30 ms active
+across 160 reads with full overlap. This exceeds the 10% ceiling.
+Keep independent evaluation, pilot and stable artifact acceptance open.
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

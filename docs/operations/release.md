@@ -6,7 +6,7 @@ Corrective **1.0.3** is published and independently accepted, schema **17**, imm
 
 ## Current and historical release proof
 
-The current 2.x publication is the [8.35 preview](../evidence/2.0.0-alpha.8.35/README.md).
+The current 2.x publication is the [8.37 preview](../evidence/2.0.0-alpha.8.37/README.md).
 Its independent startup receipt applies to Linux amd64. Use each earlier
 receipt for its declared platform and source revision.
 

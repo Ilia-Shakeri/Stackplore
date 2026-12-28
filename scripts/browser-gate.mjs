@@ -155,9 +155,7 @@ for (const mode of modes) {
   const ownedDatabase = `stackplore_browser_${runID}_${mode.replaceAll('-', '_')}`;
   const database = new globalThis.URL(admin);
   database.pathname = `/${ownedDatabase}`;
-  const port = guest ? 58097 : 58099;
-  const serverPort = guest ? 58096 : port;
-  const origin = `http://127.0.0.1:${port}`;
+  let serverPort;
   const workerOverride = resolve(work, 'public-worker-update.js');
   const proof = guest ? '' : randomBytes(32).toString('base64url');
   const completionSignal =
@@ -227,9 +225,18 @@ for (const mode of modes) {
       proxy.maxConnections = 32;
       await new Promise((done, reject) => {
         proxy.once('error', reject);
-        proxy.listen(port, '127.0.0.1', done);
+        proxy.listen(0, '127.0.0.1', done);
       });
     }
+    // Let the OS select a free loopback port just before starting each owned server.
+    const reservation = createServer();
+    await new Promise((done, reject) => {
+      reservation.once('error', reject);
+      reservation.listen(0, '127.0.0.1', done);
+    });
+    serverPort = reservation.address().port;
+    const origin = `http://127.0.0.1:${guest ? proxy.address().port : serverPort}`;
+    await new Promise((done) => reservation.close(done));
     server = spawn(binary, [], {
       cwd: root,
       env: {

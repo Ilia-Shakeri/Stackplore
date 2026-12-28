@@ -11,7 +11,7 @@ release gates require evidence from the intended deployment.
 Keep 1.0.3 as the stable line and 2.x as a preview. The preview already
 supports a credible workflow from a failing signal to an authorized piece
 of evidence. Prove that workflow with an operator before adding more
-dashboard or investigation features. [Release evidence](evidence/2.0.0-alpha.8.35/README.md)
+dashboard or investigation features. [Release evidence](evidence/2.0.0-alpha.8.37/README.md)
 · [Stable acceptance](v2/stable-release-checklist.md)
 
 ## Findings and priorities
@@ -24,7 +24,7 @@ dashboard or investigation features. [Release evidence](evidence/2.0.0-alpha.8.3
 | P1 | Dashboard | Layout follows the account inside one browser. Device changes and browser storage resets can lose the setup. | Test demand for shared or cross-device views. Any persistence proposal must prove account isolation, safe defaults, and conflict handling. |
 | P1 | Charts and topology | Dense chart strokes can look similar, and the expanded topology list can be long. | Retain exact values and the table. Test distinguishable traces and group the topology list without losing searchable relationships or keyboard access. |
 | P1 | Release guide | Two current-looking procedures repeated historical claims and disagreed on required jobs and where to run checks. | Use one release runbook, keep old evidence on its exact revision, and link the current artifact receipt from both languages. |
-| P2 | Docs link checker | The checker verifies file paths and drops fragments. Renamed headings can leave links that land at the top of the wrong section. | Add an anchor check with fixtures for generated headings, explicit IDs and Persian links. |
+| P2 | Docs link checker | The old check dropped fragments, so renamed headings could pass verification. | The source now checks local Markdown sections, including same-page links, duplicate headings, explicit IDs and Persian text. |
 | P2 | Toolbar | Wide language and theme selects competed with breadcrumbs. The account trigger also changed shape by breakpoint. | Use named icon triggers with explicit choices and a selected state. Cover both directions, keyboard dismissal and small headers in hosted checks. |
 
 [Capacity receipts](v2/stage9-preparation.md) · [Dashboard scope](desktop-workspaces.md)

@@ -598,10 +598,14 @@ async function main() {
     if (workload === 'true') {
       const affinityStatus = await readFile('/proc/self/status', 'utf8');
       report.cpu_profile = process.env.SP_STAGE9_CPU_PROFILE ?? 'balanced';
+      report.cpu_environment = await workloadCPUEnvironment(affinityStatus, (path) =>
+        readFile(path, 'utf8'),
+      );
       report.cpu_allocation = workloadCPUSet(
         affinityStatus,
         process.env.SP_STAGE9_MODE,
         report.cpu_profile,
+        report.cpu_environment.topology,
       );
       applicationCPUSet =
         report.cpu_allocation.application_database ??
@@ -626,9 +630,6 @@ async function main() {
         applicationCPUSet
       )
         throw new Error('hosted_processor.database_cpu_budget');
-      report.cpu_environment = await workloadCPUEnvironment(affinityStatus, (path) =>
-        readFile(path, 'utf8'),
-      );
     }
     report.processor_threads =
       workload === 'true' ? report.cpu_allocation.processor.split(',').length : 4;

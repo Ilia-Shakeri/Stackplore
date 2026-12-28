@@ -21,7 +21,7 @@
 
 ## شواهد انتشار
 
-[پیش‌نمایش ۸٫۳۵](../evidence/2.0.0-alpha.8.35/README.md) برای Linux amd64
+[پیش‌نمایش ۸٫۳۷](../evidence/2.0.0-alpha.8.37/README.md) برای Linux amd64
 رسید راه‌اندازی مستقل دارد. دامنهٔ نسخه‌ها و سکوهای دیگر در رسید خودشان آمده است.
 
 [English](release.md) · [روند مرحله‌ها](release.md#maintainer-sequence) · [مدرک فعلی](../implementation-plan.md)

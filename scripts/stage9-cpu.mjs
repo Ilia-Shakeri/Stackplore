@@ -17,7 +17,30 @@ function allowedCPUs(status) {
   return cpus;
 }
 
-export function workloadCPUSet(status, mode, profile = 'balanced') {
+// Keep both threads of a visible core on one side of the load comparison.
+function balancedOrder(cpus, topology) {
+  if (!Array.isArray(topology) || topology.length !== cpus.length) return cpus;
+  const pairs = new Map();
+  for (const cpu of cpus) {
+    const item = topology.find((entry) => entry.logical_cpu === cpu);
+    if (!item || item.package_id === null || item.core_id === null) return cpus;
+    const key = `${item.package_id}:${item.core_id}`;
+    const pair = pairs.get(key) ?? [];
+    pair.push(cpu);
+    pairs.set(key, pair);
+  }
+  if (pairs.size !== 2) return cpus;
+  for (const pair of pairs.values()) {
+    if (pair.length !== 2) return cpus;
+    for (const cpu of pair) {
+      const siblings = topology.find((entry) => entry.logical_cpu === cpu).visible_siblings;
+      if (siblings?.join(',') !== pair.join(',')) return cpus;
+    }
+  }
+  return [...pairs.values()].flat();
+}
+
+export function workloadCPUSet(status, mode, profile = 'balanced', topology) {
   const cpus = allowedCPUs(status);
   if (cpus.length !== 4) throw new Error('stage9_cpu.four_cpus_required');
   if (mode !== 'load' && mode !== 'soak') throw new Error('stage9_cpu.mode');
@@ -33,10 +56,12 @@ export function workloadCPUSet(status, mode, profile = 'balanced') {
     };
   }
   if (profile !== 'balanced' && profile !== 'processor') throw new Error('stage9_cpu.profile');
-  const processorCPUs = mode === 'load' && profile === 'balanced' ? 2 : 3;
+  const balanced = mode === 'load' && profile === 'balanced';
+  const order = balanced ? balancedOrder(cpus, topology) : cpus;
+  const processorCPUs = balanced ? 2 : 3;
   return {
-    processor: cpus.slice(0, processorCPUs).join(','),
-    application_database_browser: cpus.slice(processorCPUs).join(','),
+    processor: order.slice(0, processorCPUs).join(','),
+    application_database_browser: order.slice(processorCPUs).join(','),
     shared: null,
   };
 }

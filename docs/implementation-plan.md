@@ -1,5 +1,12 @@
 # Stackplore active implementation evidence
 
+**2026-12-29 — preview follow-up.** On GitHub Actions,
+`stage10-published-check` with `native_smoke=true` verified
+[the public 8.37 package](evidence/2.0.0-alpha.8.37/README.md).
+The next source updates both Alpine images and the Go toolchain.
+`corepack pnpm run check:docs` now checks local Markdown heading targets
+and includes English and Persian regression fixtures.
+
 **2026-12-02 — alpha.8.19:** public prerelease with 39 assets at `83f3cee`.
 All eight source and exact-tag jobs and the exact-source 100-cycle lifecycle
 matrix passed. The independently downloaded Linux package started successfully.
