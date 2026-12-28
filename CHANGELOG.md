@@ -2,7 +2,7 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
-- Refresh the PostgreSQL image's Kerberos and BusyBox package pins after
+- Refresh Kerberos and BusyBox pins across the database and API images after
   the previous revisions left the Alpine index. Keep image policy and
   downgrade tests in step with the build.
   [Hosted build failure](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52386225112)
