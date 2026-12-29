@@ -5,6 +5,7 @@
 - Use verified processor sibling pairs for balanced load tests and allocate
   loopback ports dynamically for disposable browser fixtures.
 - Check English and Persian Markdown section links, including links within a page.
+- Patch Vite and parse5 and refresh their platform bindings and parser dependencies.
 - Update `golang.org/x/net` to v0.64.0 and refresh linked module notices.
 - Build the API, tools and database helper with Go 1.26.12 to address
   four high-severity standard library findings. [Scan history](SECURITY.md)
