@@ -13,6 +13,9 @@
 - Show resource names on charts, and read a metric window in up to six bounded
   requests so a chart covers its selected range or stays marked as partial.
 - Add health, usage, load and memory share views to the overview.
+- Replace the logo with a three-layer stack whose top layer is the assistant's
+  face, across the header, sign-in, introduction, browser tab, installed app and
+  share artwork. [Artwork notes](docs/brand.md)
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 

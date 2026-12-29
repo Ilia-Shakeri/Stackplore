@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/brand/stackplore-mark-192.webp" alt="Stackplore" width="88">
+<img src="apps/web/public/brand/stackplore-pwa-192.png" alt="Stackplore" width="88">
 
 # Stackplore
 

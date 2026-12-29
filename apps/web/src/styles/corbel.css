@@ -12,6 +12,10 @@
   box-shadow: none;
 }
 
+.route-page__header.about-hero {
+  padding: clamp(var(--sp-space-5), 3vw, var(--sp-space-8));
+}
+
 .route-page__header h1 {
   font-size: clamp(1.85rem, 2.6vw, 2.35rem);
   font-weight: var(--sp-font-weight-semibold);
