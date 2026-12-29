@@ -2,6 +2,8 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Transfer dashboard layouts by code. Keep chart swatches and focused traces
+  consistent and fit more topology entries on desktop.
 - Shorten Persian request instructions while retaining the complete evidence
   and the 40-second deadline. Refresh the web notice inventory lockfile digest.
 - Use verified processor sibling pairs for balanced load tests and allocate

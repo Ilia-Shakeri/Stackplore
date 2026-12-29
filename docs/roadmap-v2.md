@@ -1,6 +1,14 @@
-# Stackplore 2.0 proposed roadmap
+# Stackplore 2.0 roadmap
 
-Status: **implementation authorized, 2026-10-19**. Stage 0 design is accepted in ADRs 0014–0016; runtime stages are not delivered. Follow the [active evidence ledger](v2/implementation.md) for actual status. The initial proposal below does not establish runtime acceptance.
+**December 29, 2026 · Preview, schema 22.** The [desktop workspaces](desktop-workspaces.md)
+cover source selection, monitoring, authorized investigation, reports and
+cited evidence. Stage 8 still requires independent scoring of held-out
+cases. Stage 9 needs repeatable load results and an opted-in operator pilot.
+Stage 10 covers candidate and stable archive checks. Each preview has its
+own evidence. Follow the [delivery ledger](v2/implementation.md) and
+[stable release checklist](v2/stable-release-checklist.md) for results.
+
+The original plan below records the design approved on October 19, 2026.
 [Persian counterpart](roadmap-v2.fa.md).
 Product baseline: published **1.0.3**, PostgreSQL schema **17**, immutable source `656581cf05d4774358d5644a6e1af3c69a210f81`.
 The later documentation handoff is `c018cf09c20456d27dfa6daa3f74e342fe46e27e`; it is not a different release binary.

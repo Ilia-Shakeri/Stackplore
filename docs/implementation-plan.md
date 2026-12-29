@@ -6,6 +6,12 @@
 The next source updates both Alpine images and the Go toolchain.
 `corepack pnpm run check:docs` now checks local Markdown heading targets
 and includes English and Persian regression fixtures.
+The [first web dependency update](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52472570584)
+changed the lock digest. The corrected notice inventory is part of
+`9c3afbe`. The [balanced workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52472826720)
+keeps the original deadlines with shorter Persian instructions.
+Dashboard layout transfer and repeated-color stroke tests run under
+`corepack pnpm run verify` on GitHub Actions.
 
 **2026-12-02 — alpha.8.19:** public prerelease with 39 assets at `83f3cee`.
 All eight source and exact-tag jobs and the exact-source 100-cycle lifecycle

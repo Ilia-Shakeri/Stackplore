@@ -88,6 +88,11 @@ jobs:
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep "$((attempt * 5))"
           done
+      - name: Check docs and desktop controls before provisioning services
+        run: |
+          corepack pnpm run check:docs
+          corepack pnpm exec prettier --check scripts/markdown-anchors*.mjs apps/web/src/features/product/DashboardLayout*.tsx apps/web/src/features/product/MetricTrend*.tsx apps/web/tests/browser/normal-auth.spec.ts
+          corepack pnpm --filter @stackplore/web exec vitest run src/features/product/DashboardLayout.test.tsx src/features/product/MetricTrend.test.tsx
       - name: Verify existing-tag publication safety before the full gate
         run: node --test scripts/release.test.mjs
       - name: Verify stage8 corpus and publication boundaries

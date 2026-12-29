@@ -19,28 +19,24 @@ const top = 8;
 const bottom = 88;
 const timeTicks = [0, 0.25, 0.5, 0.75, 1];
 const formatTimeOptions = { dateStyle: 'short', timeStyle: 'medium' } as const;
-const lineStyles = ['', '', '', '7 4', '', '2 4'];
-const contrastLineStyles = [
+const lineStyles = [
   'none',
   '2 3',
   '8 4',
   '8 3 2 3',
-  '10 4 2 4',
-  '1 2 1 5',
-  '4 2',
-  '4 2 1 2',
+  '2 6',
+  '1 3 1 6',
+  '4 3',
+  '4 3 1 3',
   '12 5',
-  '2 2 2 5',
+  '8 3 1 3 1 3',
 ];
 
-function seriesStyle(resourceId: string) {
+function seriesColor(resourceId: string) {
   let hash = 2166136261;
   for (const character of resourceId)
     hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
-  return {
-    color: `var(--sp-chart-${String((hash % 6) + 1)})`,
-    dash: lineStyles[(hash >>> 8) % lineStyles.length],
-  };
+  return `var(--sp-chart-${String((hash % 6) + 1)})`;
 }
 
 function coverageSegments(series: readonly TrendPoint[]) {
@@ -127,13 +123,18 @@ export function MetricTrendPlot({
       if (group === undefined) groups.set(point.resourceId, [point]);
       else group.push(point);
     }
+    // Assign patterns before focus filtering. Forced colors share a single palette entry.
+    const colorUses = new Map<string, number>();
     return [...groups]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([id, group], index) => {
-        const { color, dash } = seriesStyle(id);
+        const color = seriesColor(id);
+        const occurrence = colorUses.get(color) ?? 0;
+        colorUses.set(color, occurrence + 1);
+        const dash = lineStyles[occurrence % lineStyles.length];
         const paint = {
           color,
-          '--trend-contrast-dash': contrastLineStyles[index % contrastLineStyles.length],
+          '--trend-contrast-dash': lineStyles[index % lineStyles.length],
         };
         return { id, paint, dash, segments: coverageSegments(group), latest: group.at(-1) };
       });
@@ -328,7 +329,7 @@ export function MetricTrendPlot({
                     cx={geometry.x(point.time)}
                     cy={geometry.y(point.value)}
                     r="3.25"
-                    style={{ color: seriesStyle(point.resourceId).color }}
+                    style={{ color: seriesColor(point.resourceId) }}
                   />
                 ))}
               </g>

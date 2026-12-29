@@ -920,6 +920,23 @@
   border-color: var(--sp-primary);
 }
 
+.dashboard-transfer {
+  margin-block-start: var(--sp-space-4);
+  max-inline-size: 30rem;
+}
+
+.dashboard-transfer-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-space-2);
+}
+
+.dashboard-transfer-controls .ui-input {
+  min-inline-size: 0;
+  font-family: var(--sp-font-mono, monospace);
+}
+
 .topology-workbench {
   overflow: hidden;
   border: 1px solid var(--sp-glass-border);

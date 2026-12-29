@@ -4,9 +4,9 @@ import { LocaleProvider } from '../../i18n';
 import { BrowserDashboardLayout as DashboardLayout } from './DashboardLayout';
 
 const key = 'stackplore.dashboard.layout.v1';
-const show = (ownerKey: string | null = key) =>
+const show = (ownerKey: string | null = key, locale: 'en' | 'fa' = 'en') =>
   render(
-    <LocaleProvider defaultLocale="en" storageKey="dashboard-test">
+    <LocaleProvider defaultLocale={locale} storageKey="dashboard-test">
       <DashboardLayout storageKey={ownerKey}>
         {['cpu', 'memory', 'restarts', 'received', 'sent'].map((name) => (
           <p key={name}>{name}</p>
@@ -75,5 +75,66 @@ describe('dashboard layout', () => {
     if (item === undefined) throw new Error('missing layout editor');
     fireEvent.click(within(item).getByRole('button', { name: 'Full width', pressed: false }));
     expect(container.querySelector('.dashboard-panel--wide')?.textContent).toBe('memory');
+  });
+  it('transfers only panel settings after an explicit apply and saves for the recipient', () => {
+    const first = show('owner-first');
+    fireEvent.click(screen.getByText('Customize dashboard'));
+    fireEvent.click(screen.getByRole('button', { name: /Move later:.*CPU/ }));
+    const [memory, cpu] = screen.getAllByRole('listitem');
+    if (!memory || !cpu) throw new Error('missing panel controls');
+    fireEvent.click(within(memory).getByRole('button', { name: 'Full width' }));
+    fireEvent.click(within(cpu).getByRole('button', { name: 'Show panel' }));
+    const code = screen.getByRole<HTMLInputElement>('textbox', { name: 'Layout code' }).value;
+    expect(code).toBe('v1-111-000-210-310-410');
+    first.unmount();
+
+    const second = show('owner-second');
+    fireEvent.click(screen.getByText('Customize dashboard'));
+    const input = screen.getByRole('textbox', { name: 'Layout code' });
+    fireEvent.change(input, { target: { value: code } });
+    expect(localStorage.getItem('owner-second')).toBeNull();
+    expect(screen.getByText('cpu')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply layout code' }));
+    expect(screen.getByText('Layout applied.')).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(localStorage.getItem('owner-second')).toBe(localStorage.getItem('owner-first'));
+    second.unmount();
+    const { container } = show('owner-second');
+    expect(screen.queryByText('cpu')).toBeNull();
+    expect(container.querySelector('.dashboard-panel--wide')?.textContent).toBe('memory');
+  });
+  it('rejects malformed or oversized codes and allows discarding an edit', () => {
+    show();
+    fireEvent.click(screen.getByText('Customize dashboard'));
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Layout code' });
+    const original = input.value;
+    for (const value of [
+      'v2-111-000-210-310-410',
+      'v1-111-111-210-310-410',
+      'v1-111-000-210-310-510',
+      'v1-111-020-210-310-410',
+      'v1-111-000-210-310',
+      'v1-111-000-210-310-4100',
+    ]) {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply layout code' }));
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(screen.getByRole('alert').textContent).toContain('Invalid layout code');
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(screen.getByText('cpu')).not.toBeNull();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes to layout code' }));
+    expect(input.value).toBe(original);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('preserves left-to-right codes and reports volatile changes in Persian', () => {
+    show(null, 'fa');
+    fireEvent.click(screen.getByText('شخصی‌سازی داشبورد'));
+    const input = screen.getByRole('textbox', { name: 'کد چیدمان' });
+    expect(input.getAttribute('dir')).toBe('ltr');
+    fireEvent.change(input, { target: { value: 'v1-111-000-210-310-410' } });
+    fireEvent.click(screen.getByRole('button', { name: 'اعمال کد چیدمان' }));
+    expect(screen.queryByText('cpu')).toBeNull();
+    expect(screen.getByText(/ذخیرهٔ مرورگر در دسترس نیست/u)).not.toBeNull();
   });
 });

@@ -297,10 +297,11 @@
 }
 
 .trend-legend {
+  --trend-legend-row: 2.25rem;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.75rem), 1fr));
   gap: var(--sp-space-1);
-  max-block-size: 8.5rem;
+  max-block-size: calc(3 * var(--trend-legend-row) + 2 * var(--sp-space-1) + 8px);
   overflow: auto;
   padding: 4px;
   margin: 0;
@@ -318,7 +319,7 @@
   display: flex;
   min-inline-size: 0;
   inline-size: 100%;
-  min-block-size: 2.25rem;
+  min-block-size: var(--trend-legend-row);
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.42rem;
@@ -352,12 +353,13 @@
 }
 
 .trend-legend svg {
-  inline-size: 1rem;
+  inline-size: 1.5rem;
   block-size: 0.5rem;
   flex: none;
 }
 
 .trend-all-series svg {
+  inline-size: 1rem;
   block-size: 1rem;
 }
 
@@ -400,10 +402,6 @@
   .trend-legend svg polyline {
     stroke: CanvasText;
     stroke-dasharray: var(--trend-contrast-dash, none);
-  }
-
-  .trend-legend svg {
-    inline-size: 1.5rem;
   }
 
   .trend-plot-svg g[data-resource-id] circle {
