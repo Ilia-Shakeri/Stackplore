@@ -85,6 +85,7 @@ Add the smallest relevant tests with each behavior change, then run the full gat
 ## Change discipline
 
 - Inspect `git status` first. Preserve unrelated tracked and untracked user work.
-- Do not push, rewrite history, force-reset, hide failures, or weaken tests to make a gate green.
+- Read [the live plan](PLAN.md) and [delivery brief](docs/v3-brief.md) before each increment. Follow [ADR-0026](docs/adr/0026-integration-releases.md) for development pushes, green integration merges and alpha publication. Main merges, release candidates and stable releases require explicit maintainer approval.
+- Never rewrite shared history, force-reset, hide failures or weaken tests. Keep real processor and deployment checks on disposable hosted runners.
 - Prefer small cohesive packages and components. Avoid giant services, hidden global state, duplicate libraries, magic values, dead code, and unresolved production TODOs.
 - Update docs when behavior or architecture changes. Record exact commands and honest results in the active plan.

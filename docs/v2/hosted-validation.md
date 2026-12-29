@@ -1,9 +1,9 @@
 # Smart Assistant — hosted validation
 
-Effective **2026-11-08**. The active stage7 preparation checkout is `D:\Projects\Stackplore\worktrees\v2-runbooks-prep`; `D:\Projects\Stackplore\repository` remains the canonical main checkout.
-Local work is file reads, edits and lightweight Git only. **Do not start local
-services, tests, builds, installs, scanners or processors.** All new validation
-runs on Actions. Earlier local receipts remain historical.
+[ADR-0026](../adr/0026-integration-releases.md) replaces the November 2026
+workstation restrictions for new increments. Focused local checks may use the
+locked toolchain. Real processor, deployment and release checks still run on
+Actions. Earlier receipts apply only to their recorded revisions.
 
 ## Real processor gate
 

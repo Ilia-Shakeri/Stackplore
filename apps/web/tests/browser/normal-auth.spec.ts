@@ -215,6 +215,16 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await choices.first().click();
     await expect(page.locator('#assistant-selected-resource')).toBeFocused();
     await expect(page.locator('.assistant textarea')).toBeVisible();
+    const ongoingBackgroundMotion = await page
+      .locator('.app-shell__mesh')
+      .evaluate((mesh) =>
+        mesh
+          .getAnimations({ subtree: true })
+          .some((animation) => animation.effect?.getTiming().iterations === Infinity),
+      );
+    expect(ongoingBackgroundMotion, 'The idle workspace must stop animating its background').toBe(
+      false,
+    );
     await page.locator('.assistant textarea').fill('Temporary browser question');
     await page
       .getByRole('button', { name: label('assistant.workspace.change'), exact: true })
