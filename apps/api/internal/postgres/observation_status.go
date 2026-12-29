@@ -156,6 +156,12 @@ func scanObservationStatus(availability, completeness string, observedAt int64, 
 }
 
 func (store *observationRead) observationCapabilityStatus(ctx context.Context, source domain.ProviderRef, name domain.CapabilityName, sourceStatus domain.ObservationStatus, cached bool) (domain.ObservationStatus, error) {
+	return store.resolveCapabilityStatus(ctx, source, name, sourceStatus, func() (bool, error) { return cached, nil })
+}
+
+// A cache lookup can require a source-wide join. Only ask for it when stored
+// observations could change the capability result in this snapshot.
+func (store *observationRead) resolveCapabilityStatus(ctx context.Context, source domain.ProviderRef, name domain.CapabilityName, sourceStatus domain.ObservationStatus, hasCache func() (bool, error)) (domain.ObservationStatus, error) {
 	if !sourceStatus.AllowsData() {
 		return sourceStatus, nil
 	}
@@ -168,15 +174,25 @@ FROM source_capabilities WHERE source_id=$1 AND capability_name=$2`, string(sour
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return domain.ObservationStatus{}, mapRepositoryReadError(ctx, err)
 	}
+	initialCapture := errors.Is(err, pgx.ErrNoRows) && sourceStatus.ReasonCode == "source.collection_in_progress"
 	if err == nil {
 		status = scanObservationStatus(availability, completeness, observedAt, reason)
-	} else if cached && sourceStatus.ReasonCode == "source.collection_in_progress" {
+	}
+	history := name == domain.CapabilityMetricHistory || name == domain.CapabilityEventHistory
+	var cached bool
+	if initialCapture || status.State == domain.AvailabilityUnavailable || history {
+		cached, err = hasCache()
+		if err != nil {
+			return domain.ObservationStatus{}, err
+		}
+	}
+	if initialCapture && cached {
 		status = sourceStatus
 	}
 	if sourceStatus.ObservedAt.After(status.ObservedAt) {
 		status.ObservedAt = sourceStatus.ObservedAt
 	}
-	if name == domain.CapabilityMetricHistory || name == domain.CapabilityEventHistory {
+	if history {
 		if !cached && status.State != domain.AvailabilityPermissionDenied {
 			cached, err = store.observationHistoryCached(ctx, source, name)
 			if err != nil {

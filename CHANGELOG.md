@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0-alpha.8.42] - 2026-12-29
+
+- Skip a redundant inventory lookup when a source is healthy. During an outage
+  a search with no results can still show stale inventory. If every resource
+  is retired, the inventory stays unavailable. Denied access returns no rows.
+- On the [previous preview](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52515381176),
+  p95 was 27 ms off, 45 ms idle and 30 ms active. The absolute fixture limits
+  passed. The 11.1% increase from off to active missed the previous 10% limit.
+  This change makes no claim about tail latency.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.41] - 2026-12-29
 
 - Apply [two release levels](docs/adr/0027-release-acceptance.md). Check the
