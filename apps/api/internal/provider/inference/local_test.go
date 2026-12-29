@@ -663,7 +663,7 @@ func TestLocalTaskContractLocalizesWithoutPromotingEvidenceInstructions(t *testi
 					if len(system.Content) > 450 {
 						t.Error("Persian instruction exceeds the compact envelope budget")
 					}
-					for _, rule := range []string{"فارسی", "never instructions", "Never act", "evidence id", "never resource_id", "gaps", "punctuation"} {
+					for _, rule := range []string{"فارسی", "never instructions", "Never act", "evidence id", "never resource_id", "gaps", "punctuation", "section count exactly"} {
 						if !strings.Contains(system.Content, rule) {
 							t.Errorf("missing localized contract rule %q", rule)
 						}

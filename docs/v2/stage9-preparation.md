@@ -370,6 +370,12 @@ shortens repeated instructions for Persian answers. The question, evidence,
 role boundary, response checks, worker count and deadline stay unchanged.
 Check exact copied values, punctuation and citation IDs in both locales.
 
+The [first compact request](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52472826720)
+at `9c3afbe` used 522 tokens and completed in 25.75 seconds on AMD 9V45,
+but returned three sections for a single-section task. The next revision
+lists permissible kinds and explicitly preserves the requested section
+count. The single-section and exact-value checks remain mandatory.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the
