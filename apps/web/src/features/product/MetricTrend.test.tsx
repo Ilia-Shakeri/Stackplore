@@ -82,6 +82,13 @@ describe('metric trend evidence', () => {
     ).toEqual(observed.map((point) => point.sampled_at));
     expect(screen.getAllByText('4 cores')).toHaveLength(2);
   });
+  it('uses the singular unit on the CPU axis, readout and table for one core', () => {
+    const { container } = show(history([sample(0, 0.5), sample(1, 1)]));
+    expect(container.querySelector('.trend-plot-scale span')?.textContent).toBe('1 core');
+    expect(container.querySelector('.trend-summary strong')?.textContent).toBe('1 core');
+    expect(within(screen.getByRole('table', { hidden: true })).getByText('1 core')).not.toBeNull();
+    expect(screen.queryByText('1 cores')).toBeNull();
+  });
   it('shows observations with no known coverage as individual points', () => {
     const { container } = show(
       history([sample(0, 1), sample(1, 2)].map((point) => ({ ...point, interval_seconds: 0 }))),
@@ -229,6 +236,32 @@ describe('metric trend evidence', () => {
 
     expect(getPattern(resource)).toBe('none');
     expect(getPattern(secondResource)).toBe('2 3');
+  });
+  it('distinguishes repeated colors and keeps the selected stroke when isolated', () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `r1_${String(index).padStart(43, 'A')}`);
+    const samples = ids.flatMap((id, index) => [sample(0, index, id), sample(1, index + 1, id)]);
+    const { container } = show(history(samples));
+    const strokes = new Set<string>();
+    const patterns = new Set<string>();
+    for (const id of ids) {
+      const swatch = screen.getByRole('button', { name: id }).querySelector('svg');
+      const line = container.querySelector<SVGGElement>(`g[data-resource-id="${id}"]`);
+      const dash = line?.querySelector('polyline')?.getAttribute('stroke-dasharray');
+      const pattern = line?.style.getPropertyValue('--trend-contrast-dash') ?? '';
+      expect(swatch?.style.color).toBe(line?.style.color);
+      expect(swatch?.querySelector('polyline')?.getAttribute('stroke-dasharray')).toBe(dash);
+      expect(swatch?.style.getPropertyValue('--trend-contrast-dash')).toBe(pattern);
+      strokes.add([line?.style.color, dash].join('/'));
+      patterns.add(pattern);
+    }
+    expect(strokes.size).toBe(ids.length);
+    expect(patterns.size).toBe(ids.length);
+    const dashed = container.querySelector('button polyline[stroke-dasharray="2 3"]');
+    const button = dashed?.closest('button');
+    if (!button) throw new Error('Missing dashed series');
+    fireEvent.click(button);
+    const isolated = container.querySelector('.trend-plot-svg polyline');
+    expect(isolated?.getAttribute('stroke-dasharray')).toBe('2 3');
   });
   it('focuses a chart series without hiding any observations from the data table', () => {
     const { container } = show(history([sample(0, 1), sample(1, 2), sample(0, 5, secondResource)]));

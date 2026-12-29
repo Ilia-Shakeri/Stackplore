@@ -6,6 +6,17 @@ on the relevant revision. A design score above 95 requires 96 points or
 more, with no unresolved blocker affecting a core workflow, accessibility
 or data accuracy.
 
+## Preview 8.38 follow-up
+
+The [December desktop run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473751323)
+at `ca0afef` passed the browser checks. The English dark and Persian light
+monitoring captures showed matching repeated-color strokes and legend keys.
+At 1280 pixels the English chart started below 700 pixels and the scale
+showed a plural unit at one core. The follow-up puts the desktop heading,
+description and stream state on one row, and formats the unit consistently
+in the scale, readout and table. The original score and gallery below
+describe the earlier revision.
+
 ## Capture matrix
 
 | View | Before | After | Capture settings |

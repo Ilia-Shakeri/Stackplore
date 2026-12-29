@@ -63,6 +63,18 @@ describe('chart series', () => {
     );
   });
 
+  it('gives series that share a hand-picked color different line patterns', () => {
+    const points = Array.from({ length: 12 }, (_, index) =>
+      point(`resource_${String(index).padStart(2, '0')}`, 1),
+    );
+    const colors = Object.fromEntries(points.map(({ resourceId }) => [resourceId, '#abcdef']));
+    const same = buildSeries(points.slice(0, 10), { ...plainPanelOptions, colors });
+    expect(new Set(same.map(({ dash }) => dash)).size).toBe(10);
+    const automatic = buildSeries(points, plainPanelOptions);
+    const strokes = automatic.map(({ paint, dash }) => `${String(paint.color)}/${String(dash)}`);
+    expect(new Set(strokes).size).toBe(12);
+  });
+
   it('calculates one value and its threshold state', () => {
     const points = [4, 1, 7, 2].map((value, index) => point('a', value, index));
     expect(reduceSeries(points, 'last')).toBe(2);

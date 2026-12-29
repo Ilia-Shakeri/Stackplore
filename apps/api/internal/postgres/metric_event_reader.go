@@ -90,10 +90,15 @@ ORDER BY resource.id COLLATE "C",sample.metric_name COLLATE "C" LIMIT $5`, strin
 		return domain.CurrentMetricResult{}, mapRepositoryReadError(ctx, err)
 	}
 	rows.Close()
-	status, err = store.observationCapabilityStatus(ctx, query.Source, domain.CapabilityMetricCurrent, status, len(byResource) > 0)
-	if err != nil {
-		return domain.CurrentMetricResult{}, err
+	// The capability row is stable in this repeatable-read snapshot. Only an
+	// outage or an unfinished capture can change status when samples exist.
+	if len(byResource) > 0 && (metricStatus.State == domain.AvailabilityUnavailable || status.ReasonCode == "source.collection_in_progress") {
+		metricStatus, err = store.observationCapabilityStatus(ctx, query.Source, domain.CapabilityMetricCurrent, status, true)
+		if err != nil {
+			return domain.CurrentMetricResult{}, err
+		}
 	}
+	status = metricStatus
 	result.Status = status
 	if !status.AllowsData() {
 		return result, nil

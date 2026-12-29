@@ -361,6 +361,47 @@ logical split. Both compared states have the same CPU budget and 10%
 ceiling. The soak and other named profiles keep their existing allocations.
 Check the actual topology and CPU sets in each receipt before interpreting it.
 
+Two [direct](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52392325789)
+and [combined](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52392199883)
+load attempts on Intel 8573C at `0325091` stopped during the Persian evidence
+probe. The 724-token input reached the 40-second limit before any compared
+reads. The combined run's separate one-hour soak passed. The next revision
+shortens repeated instructions for Persian answers. The question, evidence,
+role boundary, response checks, worker count and deadline stay unchanged.
+Check exact copied values, punctuation and citation IDs in both locales.
+
+The [first compact request](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52472826720)
+at `9c3afbe` used 522 tokens and completed in 25.75 seconds on AMD 9V45,
+but returned three sections for a single-section task. The next revision
+lists permissible kinds and explicitly preserves the requested section
+count. The single-section and exact-value checks remain mandatory.
+
+### Current metric read path
+
+The current metric reader uses a single repeatable-read snapshot. It now
+reuses the capability that bounded sample selection. Only a cached outage
+or a capture in progress needs a second resolution. The integration test
+`TestCurrentMetricsRetainCapabilityRestrictionsWithCachedSamples` checks
+that cached rows stay stale during an outage and stay hidden for permission
+denial and unsupported capabilities. This removes one database round trip
+from a healthy read. Measure end-to-end p95 independently.
+
+Two separate AMD EPYC 9V74 runners used balanced CPU sets 0,1 and 2,3.
+Each compared 160 reads with full generation overlap. Times are p95 in
+milliseconds, in off, idle and active order.
+
+| Source and run | End to end | API | Decision |
+| --- | --- | --- | --- |
+| [f9549ca](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473460754) | 33 / 30 / 39 | 21 / 22 / 23 | Failed, +18.2% active vs off |
+| [ca0afef](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473751520) | 58 / 33 / 33 | 20 / 21 / 22 | Passed on this runner |
+
+The high feature-off client time in the second run prevents attributing
+the entire change to the query optimization. Repeat on Intel and keep
+both receipts. At `ca0afef` the [real lifecycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473956113)
+covered 100 of 100 cycles. The [Linux archive rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473951859)
+passed eight checks including interruptions before migrations 18–22,
+a separate restore and session revocation.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

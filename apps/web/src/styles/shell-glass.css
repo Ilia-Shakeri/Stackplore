@@ -496,6 +496,17 @@
   }
 }
 
+/* The one-row header is tightest here, so the open search field and all tabs must share it. */
+@media (min-width: 80rem) and (max-width: 85.36rem) {
+  .shell-tabs .shell-nav__link {
+    padding-inline: 0.75rem;
+  }
+
+  .app-topbar__search input {
+    inline-size: 5.25rem;
+  }
+}
+
 @media (min-width: 100rem) {
   .app-topbar__search input:not(:focus):placeholder-shown {
     inline-size: 9rem;

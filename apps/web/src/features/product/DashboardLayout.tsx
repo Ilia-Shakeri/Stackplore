@@ -1,5 +1,6 @@
-import { Button, IconButton } from '@stackplore/ui';
+import { Button, Field, IconButton, Input } from '@stackplore/ui';
 import {
+  Check,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -8,8 +9,9 @@ import {
   Maximize,
   RotateCw,
   Settings,
+  X,
 } from '@stackplore/ui/icons';
-import { Children, useId, useState, type ReactNode } from 'react';
+import { Children, useId, useRef, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
 
@@ -22,6 +24,26 @@ const titles = [
 ] as const;
 type Panel = { id: number; visible: boolean; wide: boolean };
 const defaults = (): Panel[] => titles.map((_, id) => ({ id, visible: true, wide: false }));
+
+// v1 transfers only panel IDs in display order and two flags per panel.
+function layoutCode(layout: Panel[]) {
+  const parts = layout.map((p) => [p.id, Number(p.visible), Number(p.wide)].join(''));
+  return ['v1', ...parts].join('-');
+}
+
+function decodeLayout(code: string): Panel[] | null {
+  if (code.length !== 2 + titles.length * 4 || !/^v1(?:-\d[01]{2})+$/u.test(code)) return null;
+  const panels = code
+    .split('-')
+    .slice(1)
+    .map(([id, visible, wide]) => ({
+      id: Number(id),
+      visible: visible === '1',
+      wide: wide === '1',
+    }));
+  const ids = new Set(panels.map((panel) => panel.id));
+  return titles.every((_, id) => ids.has(id)) ? panels : null;
+}
 
 const load = (storageKey: string | null): Panel[] => {
   try {
@@ -79,9 +101,15 @@ export function BrowserDashboardLayout({
   const editorId = useId();
   const [layout, setLayout] = useState(() => load(storageKey));
   const [saved, setSaved] = useState(true);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [notice, setNotice] = useState<'invalid' | 'applied' | null>(null);
+  const currentCode = layoutCode(layout);
   const panels = Children.toArray(children);
   const visiblePanels = layout.filter((panel) => panel.visible);
   const update = (next: Panel[]) => {
+    setDraft(null);
+    setNotice(null);
     setLayout(next);
     try {
       if (storageKey === null) {
@@ -202,6 +230,68 @@ export function BrowserDashboardLayout({
           <RotateCw aria-hidden="true" />
           {t('dashboard.reset')}
         </Button>
+        <form
+          className="dashboard-transfer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft === null) return;
+            const next = decodeLayout(draft);
+            if (next === null) {
+              setNotice('invalid');
+            } else {
+              update(next);
+              setNotice('applied');
+            }
+            codeInput.current?.focus();
+          }}
+        >
+          <Field
+            label={t('dashboard.code')}
+            description={t('dashboard.codeHelp')}
+            error={notice === 'invalid' ? t('dashboard.codeInvalid') : undefined}
+          >
+            <div className="dashboard-transfer-controls">
+              <Input
+                dir="ltr"
+                ref={codeInput}
+                autoComplete="off"
+                spellCheck={false}
+                value={draft ?? currentCode}
+                onFocus={(event) => {
+                  event.currentTarget.select();
+                }}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  const oversized = value.length > currentCode.length;
+                  setDraft(oversized ? '' : value);
+                  setNotice(oversized ? 'invalid' : null);
+                }}
+              />
+              <IconButton
+                type="submit"
+                disabled={draft === null}
+                aria-label={t('dashboard.codeApply')}
+                title={t('dashboard.codeApply')}
+              >
+                <Check aria-hidden="true" />
+              </IconButton>
+              <IconButton
+                variant="secondary"
+                disabled={draft === null}
+                aria-label={t('dashboard.codeCancel')}
+                title={t('dashboard.codeCancel')}
+                onClick={() => {
+                  setDraft(null);
+                  setNotice(null);
+                  codeInput.current?.focus();
+                }}
+              >
+                <X aria-hidden="true" />
+              </IconButton>
+            </div>
+          </Field>
+          {notice === 'applied' ? <p role="status">{t('dashboard.codeApplied')}</p> : null}
+        </form>
       </details>
       {!saved ? <p role="status">{t('dashboard.notSaved')}</p> : null}
       {visiblePanels.length === 0 ? (

@@ -20,18 +20,17 @@ export interface ChartSeries {
 
 const slots = 8;
 const neutrals = 2;
-const lineStyles = ['', '7 4', '2 4', '10 3 2 3'];
-const contrastLineStyles = [
+const lineStyles = [
   'none',
   '2 3',
   '8 4',
   '8 3 2 3',
-  '10 4 2 4',
-  '1 2 1 5',
-  '4 2',
-  '4 2 1 2',
+  '2 6',
+  '1 3 1 6',
+  '4 3',
+  '4 3 1 3',
   '12 5',
-  '2 2 2 5',
+  '8 3 1 3 1 3',
 ];
 
 function hash(resourceId: string) {
@@ -44,7 +43,9 @@ function hash(resourceId: string) {
 /**
  * Each resource prefers one stable color slot. A resource whose slot is taken moves to the
  * next free one, so the first eight series never share a color. Two neutral tones follow, and
- * every series after the eighth also changes dash.
+ * every series after the eighth also changes dash. Series that share a color, including one
+ * picked by hand, never share a dash until the patterns run out. Forced colors use one color,
+ * so there each series takes its own pattern.
  */
 export function buildSeries(points: readonly TrendPoint[], options: PanelOptions): ChartSeries[] {
   const groups = new Map<string, TrendPoint[]>();
@@ -54,6 +55,7 @@ export function buildSeries(points: readonly TrendPoint[], options: PanelOptions
     else group.push(point);
   }
   const taken = new Set<number>();
+  const nextDash = new Map<string, number>();
   return [...groups]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([id, group], index) => {
@@ -66,11 +68,14 @@ export function buildSeries(points: readonly TrendPoint[], options: PanelOptions
         index >= slots && index < slots + neutrals
           ? `var(--chart-neutral-${String(index - slots + 1)})`
           : `var(--chart-${options.scheme}-${String(slot + 1)})`;
+      const color = options.colors[id] ?? automatic;
+      const dash = Math.max(round, nextDash.get(color) ?? 0);
+      nextDash.set(color, dash + 1);
       const paint = {
-        color: options.colors[id] ?? automatic,
-        '--trend-contrast-dash': contrastLineStyles[index % contrastLineStyles.length],
+        color,
+        '--trend-contrast-dash': lineStyles[index % lineStyles.length],
       };
-      return { id, points: group, paint, dash: lineStyles[round % lineStyles.length] };
+      return { id, points: group, paint, dash: lineStyles[dash % lineStyles.length] };
     });
 }
 

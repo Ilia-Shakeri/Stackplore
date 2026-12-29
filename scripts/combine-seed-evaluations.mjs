@@ -5,6 +5,12 @@ import { seedEvaluationOutputTokens } from './seed-evaluation.mjs';
 function reject() {
   throw new Error('seed_evaluation.invalid_parts');
 }
+// Keep the full diagnostic summary even when a completed pass has rejections.
+export function requireStructuralCompletion(summary) {
+  if (summary.seed_evaluation.structural_threshold_met !== true)
+    throw new Error('seed_evaluation.incomplete_answers');
+}
+
 export function combineSeedEvaluations(manifest, bytes, parts, revision) {
   if (
     typeof revision !== 'string' ||
