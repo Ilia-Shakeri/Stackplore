@@ -79,8 +79,12 @@ the exact version and corpus digest. Numeric alphas retain exact-tag,
 security and artifact checks but may omit release evaluation evidence.
 A branch packaging trial cannot establish release acceptance.
 
-Set the release manifest status to `candidate`. Include each provider and
-adversarial cases in every partition. The standalone command
+The [candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json)
+binds the release dataset separately from the original seed. The Level A
+snapshot includes all 12 original pairs and 18 attacks, plus 48 new pairs
+and 182 new attacks. Run `node scripts/check-v2-corpus.mjs --level-a` to
+check its structure and coverage. Include every provider and adversarial
+cases in every partition. The standalone command
 `node scripts/check-v2-corpus.mjs --release` applies the strict 200/1,000
 floor with independent review. The release workflow selects the level from
 the version. Only recorded evaluation results can establish a profile pass.
@@ -103,7 +107,7 @@ proof and [ADR-0026](../adr/0026-integration-releases.md) for approvals.
 
 | Stage | Remaining work | Acceptance evidence |
 | --- | --- | --- |
-| 8 — corpus | Expand the initial 12 pairs and 18 adversarial cases to the Level A minimums | Distinct cases, exact version and corpus digest |
+| 8 — corpus | Review the 60 pairs and 200 attacks for semantic overlap and translation quality | Preserve the digest for the matching evaluation runs |
 | 8 — evaluation | Run automated checks for both languages and every supported profile | Valid authorized citations and passing security results with exact denominators |
 | 8 — resilience | Fault injection, usage reconciliation, safe telemetry inventory, hot-query review | Fresh hosted database, concurrency and lifecycle receipts; named-hardware RAM and latency bounds |
 | 9 — operations | Native, Compose, Helm, upgrade, backup, restore, rollback, 60-minute soak and 100 lifecycle cycles | Hosted results, owned cleanup and recovery receipts |

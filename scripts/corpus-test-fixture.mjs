@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { familySplit } from './check-v2-corpus.mjs';
+import { familySplit, RELEASE_CORPUS_DIRECTORY } from './check-v2-corpus.mjs';
 
 // Disposable structural test data only. Never a reviewed acceptance corpus.
 export async function writeTestCandidate(
@@ -12,6 +12,9 @@ export async function writeTestCandidate(
   const manifest = JSON.parse(await readFile(path.join(source, 'corpus.manifest.json'), 'utf8'));
   const seed = JSON.parse(await readFile(path.join(source, 'corpus.seed.json'), 'utf8'));
   manifest.status = 'candidate';
+  manifest.revision = 'structural-test-only';
+  seed.revision = manifest.revision;
+  manifest.corpus_file = 'corpus.candidate.json';
   manifest.review = {
     status: reviewed ? 'accepted' : 'pending',
     authors: ['test-author'],
@@ -49,12 +52,10 @@ export async function writeTestCandidate(
   });
   const bytes = JSON.stringify({ ...seed, scenarios, adversarial_cases: adversarialCases });
   manifest.sha256 = createHash('sha256').update(bytes).digest('hex');
-  await mkdir(path.join(root, 'tests/fixtures/assistant'), { recursive: true });
-  await writeFile(
-    path.join(root, 'tests/fixtures/assistant/corpus.manifest.json'),
-    JSON.stringify(manifest),
-  );
-  await writeFile(path.join(root, 'tests/fixtures/assistant/corpus.seed.json'), bytes);
+  const target = path.join(root, RELEASE_CORPUS_DIRECTORY);
+  await mkdir(target, { recursive: true });
+  await writeFile(path.join(target, 'corpus.manifest.json'), JSON.stringify(manifest));
+  await writeFile(path.join(target, manifest.corpus_file), bytes);
   if (!reviewed) return { manifest, receipt: null };
   const receipt = {
     schema_version: 1,

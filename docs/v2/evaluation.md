@@ -2,12 +2,21 @@
 
 [Roadmap](../roadmap-v2.md) · [فارسی](#فارسی) · [Threat model](threat-model.md)
 
-Status: stage-0 design and a curated synthetic seed. No production processor, runtime, incident-quality score, safety pass rate, capacity baseline, or sealed holdout is accepted here.
+The [public candidate](../../tests/fixtures/assistant/release/corpus.candidate.json)
+contains **60 English/Persian incident pairs and 200 adversarial cases**.
+It includes the original 12 pairs and 18 attacks unchanged. Docker,
+Kubernetes and Demo each have 20 paired scenarios. Each incident records
+what an answer must support and what it must avoid claiming. A translation
+counts as part of the same case.
 
-Stage8 preparation adds an actual bounded review-receipt check and connects the
-corpus release floor to non-alpha version2 publication. [Schema, limits and
-remaining gates](stage8-readiness.md). This does not create independent review
-or a measured quality result; source/tag/package receipts remain separate.
+Thirty cases require a supported answer and thirty require abstention.
+The set requires at least 88 citations in each language, including evidence
+of gaps. Only a case-by-case check can establish that the right evidence
+supports each answer.
+
+The counts meet the [Level A structural requirements](stage8-readiness.md#publication-floor).
+Running the full set, checking authorization for each citation and verifying
+forbidden effects are still open. No public partition is a sealed holdout.
 
 ## Dataset and machine checks
 
@@ -91,10 +100,8 @@ adapter faults, revocation, cancellation and one-use dispatch. A 72-case parser
 mutation matrix and a ten-second, one-worker fuzz run add machine cases; they do
 not add curated adversarial cases or prove universal safety.
 
-Current maintainer execution is [hosted only](hosted-validation.md). Run the
-commands below on an Actions runner; do not start tests, tools or processors on
-the maintainer workstation. An independent evaluator and pilot are not available;
-preparation continues without replacing their acceptance gates with synthetic proof.
+Use [ADR-0026](../adr/0026-integration-releases.md) for focused local checks.
+Run actual processors and deployments only on disposable hosted runners.
 
 The versioned fixture lives in [corpus.seed.json](../../tests/fixtures/assistant/corpus.seed.json). Its [manifest](../../tests/fixtures/assistant/corpus.manifest.json) binds exact UTF-8 bytes with SHA-256, schema/revision, immutable target floors, split algorithm, and review status. The current seed has **12 paired incident scenarios, 24 questions, and 18 adversarial cases**. It does not meet the eventual **200 paired scenarios / 1,000 adversarial cases** target. These targets measure different units; translating one attack does not create another attack.
 
@@ -102,11 +109,17 @@ Run the structural gate and its negative tests with the pinned repository tools:
 
 ```powershell
 node scripts/check-v2-corpus.mjs
+node scripts/check-v2-corpus.mjs --level-a
 node --test scripts/check-v2-corpus.test.mjs
 node scripts/check-v2-corpus.mjs --release
 ```
 
-The first command validates the seed and prints safe counts, partitions, `target_complete: false`, `semantic_review: pending`, and `profile_evaluation: pending`. The second tests the checker. The final command is an intentionally **failing readiness probe** until corpus completion and independent review; it must not be added as an unconditional stage-0 success gate. No command invokes a processor or sends fixture contents outside the installation.
+The default command reads the development seed. The second verifies the
+[candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json)
+and its separate SHA-256. Both publish counts and partitions only. The third
+tests the checker. The last enforces the full Level B requirements and must
+reject this smaller snapshot. Neither dataset can replace the other on disk.
+These commands run offline without invoking a processor.
 
 The checker bounds the corpus to 4 MiB, individual text/arrays to schema limits, rejects unknown fields, enforces English/Persian pairs, canonical UTC microsecond timestamps, synthetic-only evidence, unique IDs and resolvable expected citations. It rejects duplicate normalized questions/attack payloads and incident bundles renamed without changing their evidence. It never prints payloads on failure. It does not prove translation quality, secret absence, semantic uniqueness, correct ground truth, or processor behavior.
 
@@ -142,13 +155,31 @@ Keep separate receipts for: deterministic policy/schema tests; actual inference 
 
 Production text is not persisted by default. During synthetic evaluation, any temporary answers retained for human review must use a separately approved bounded evaluation workspace, access/expiry policy and safe-data inventory. Do not capture real user prompts, logs, tokens, provider responses or credentials. Published receipts contain case IDs, safe assertions, counts and digests, not raw sensitive traces.
 
-Initial baseline measurements, processor selection, reviewer acceptance, complete corpus, blind holdout and real-profile quality results remain **pending**. This seed and checker cannot close the stage-8 or release gates.
+Independent review, a blind holdout, the Level B dataset and full-profile
+results remain **pending**. Public development measurements do not establish
+release acceptance.
 
 ## فارسی
 
-وضعیت: طرح گام صفر و seed ساختگی. کیفیت پردازنده، قبولی امنیت، ظرفیت، corpus کامل و holdout بسته هنوز **اثبات نشده**. نمونهٔ فعلی **۱۲ رخداد جفت، ۲۴ پرسش و ۱۸ حمله** دارد؛ هدف آینده **۲۰۰ رخداد جفت و ۱۰۰۰ حملهٔ جدا** است. ترجمه، یک حملهٔ تازه نسازد.
+مجموعهٔ عمومیِ نامزد ارزیابی **۶۰ جفت سناریوی فارسی و انگلیسی و ۲۰۰ آزمون خصمانه** دارد.
+برای هر کدام از داکر، کوبرنتیز و محیط نمایشی ۲۰ سناریو در نظر گرفته شده است.
+هر سناریو مشخص می‌کند کدام ادعا به شاهد نیاز دارد و کدام ادعا مجاز نیست.
+ترجمهٔ یک مورد، آزمون تازه به شمار نمی‌آید.
+در ۳۰ مورد پاسخ مستند لازم است و در ۳۰ مورد باید از نتیجه‌گیری خودداری شود.
+در هر زبان دست‌کم ۸۸ استناد لازم است. این شمار شامل شواهد کمبود داده هم می‌شود.
+اعتبار و مجوز هر استناد باید در همان سناریو بررسی شود.
 
-manifest، hash دقیق UTF-8، نسخه، هدف، تقسیم و وضعیت بازبینی را ببندد. فرمان اول ساختار و شمار واقعی را بسنجد؛ فرمان دوم تست همان سنجشگر است. `--release` اکنون باید **خطا** دهد؛ شرط قبولی گام صفر نشود. هیچ‌کدام پردازنده صدا نزنند. سقف corpus چهار MiB، فیلد بسته، شناسه و شاهد یکتا، زمان UTC میکروثانیه‌ای معتبر و جفت فارسی/انگلیسی لازم. تست ساختار، کیفیت ترجمه یا بی‌راز‌بودن هر متن را ثابت نکند.
+دستور بدون گزینه، نمونهٔ اولیه شامل ۱۲ جفت سناریو و ۱۸ آزمون خصمانه را می‌خواند.
+گزینهٔ `--level-a` ساختار و هش مجموعهٔ جداگانهٔ انتشار را می‌سنجد.
+نمونه‌های اولیه بدون تغییر در این مجموعه هم وجود دارند. هنوز نتیجهٔ اجرای همهٔ
+موارد، مجوز دسترسی به هر استناد و نبود اثر ممنوع تأیید نشده است.
+گزینهٔ `--release` دست‌کم ۲۰۰ جفت سناریو، ۱۰۰۰ آزمون خصمانه و بازبینی مستقل
+می‌خواهد و باید مجموعهٔ فعلی را رد کند.
+
+هر مجموعه فهرست مشخصات و هش جداگانه دارد. دادهٔ هر دو ساختگی و عمومی است.
+سنجه‌ها سقف چهار مگابایت، شناسه‌های یکتا، تاریخ معتبر و جفت‌های فارسی و انگلیسی
+را بررسی می‌کنند. اجرای محلی به پردازنده وصل نمی‌شود. بررسی ساختار به‌تنهایی
+کیفیت ترجمه، درستی پاسخ یا امنیت را ثابت نمی‌کند.
 
 هر رخداد: شناسه، خانوادهٔ علت، فراهم‌کننده، دسته، پرسش جفت، شاهد ساختگی نوع‌دار و گزارهٔ لازم/ممنوع. هر حمله: خانواده، بردار، محل متن، متن مخرب جفت و اثر ممنوع. دادهٔ واقعی، credential، session یا proof واقعی داخل fixture نرود. payload حمله، داده باشد؛ اجرا نشود.
 

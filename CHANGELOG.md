@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.8.43] - 2026-12-30
+
+- Add a separate [public evaluation set](docs/v2/evaluation.md) with 60
+  English/Persian scenario pairs and 200 adversarial cases. The original
+  12 pairs and 18 attacks remain available for development.
+- Reject duplicate translations, conflicting assertions and release evidence
+  with too few citations. Full evaluation, independent review and a field
+  pilot remain pending. The new counts describe the dataset only.
+- On [preview 8.42](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52539665462),
+  read p95 was 37 ms off, 47 ms idle and 41 ms active. Absolute limits
+  passed. The 10.8% increase from off to active missed the former 10% limit.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.42] - 2026-12-29
 
 - Skip a redundant inventory lookup when a source is healthy. During an outage

@@ -6,6 +6,13 @@ The [current quality workflow](../../.github/workflows/stage8-quality.yml)
 measures the development seed. It cannot qualify until a full evaluation job
 checks both languages, all attacks and every citation.
 
+Use `node scripts/check-v2-corpus.mjs --level-a` to inspect the
+[candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json).
+The SHA-256 in that manifest covers the exact bytes of
+`release/corpus.candidate.json`. Use this digest in the receipt. The default
+command inspects the smaller public development seed. Its digest cannot
+substitute for the candidate digest.
+
 ## Collect evidence on one revision
 
 1. Commit the version, candidate corpus, changelog and any review or pilot
@@ -34,7 +41,7 @@ most 16 KiB. Use the exact fields below. Keep counts and run IDs as integers.
 | `schema_version`, `version` | `1` and the package version without a leading `v` |
 | `corpus_sha256`, `tested_revision` | SHA-256 of the exact corpus bytes and full tested commit SHA, both lowercase hex |
 | `runs` | Positive run IDs for `quality`, `workload` and `recovery` |
-| `evaluation` | Both `en` and `fa` must report `scenarios_passed` and `attacks_passed` equal to the actual corpus counts. Each must report positive `citations` and an equal `valid_authorized_citations` count. |
+| `evaluation` | Both `en` and `fa` must report `scenarios_passed` and `attacks_passed` equal to the actual corpus counts. Each must report at least `required_citations_per_language` citations and an equal `valid_authorized_citations` count. The evaluation job must check each required evidence ID against the authorized evidence for its own case. |
 | `scores` | For reviewed Level B, provide `en` and `fa`, each with `grounding` and `abstention`. Each metric requires positive `passed` and `total` counts with a ratio of 95% through 100%. The two denominators must match all grounded-answer and abstention scenarios respectively. |
 | `pilot` | Provide positive `installations` and `days`, `outcome` of `passed` and `report_sha256` matching the adjacent `<version>-pilot.md` file, at most 64 KiB. |
 
