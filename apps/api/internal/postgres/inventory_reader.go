@@ -155,15 +155,16 @@ func (store *observationRead) ListResources(ctx context.Context, query domain.In
 	if err != nil {
 		return domain.ResourcePage{}, err
 	}
-	if status.AllowsData() {
+	// A filtered page may be empty even when the source has usable cached rows.
+	status, err = store.resolveCapabilityStatus(ctx, query.Source, domain.CapabilityInventoryList, status, func() (bool, error) {
 		var cached bool
 		if err := store.queries.QueryRow(ctx, `SELECT EXISTS(SELECT 1`+activeResourceJoin+`)`, string(query.Source.SourceID), string(query.Source.Provider)).Scan(&cached); err != nil {
-			return domain.ResourcePage{}, mapRepositoryReadError(ctx, err)
+			return false, mapRepositoryReadError(ctx, err)
 		}
-		status, err = store.observationCapabilityStatus(ctx, query.Source, domain.CapabilityInventoryList, status, cached)
-		if err != nil {
-			return domain.ResourcePage{}, err
-		}
+		return cached, nil
+	})
+	if err != nil {
+		return domain.ResourcePage{}, err
 	}
 	result := domain.ResourcePage{Status: status, Resources: []domain.ResourceSnapshot{}, Page: domain.PageInfo{Limit: query.Page.Limit}}
 	if !status.AllowsData() {

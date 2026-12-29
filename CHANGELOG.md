@@ -1,6 +1,16 @@
 # Changelog
 
-## [2.0.0-alpha.8.39] - 2026-12-29
+## [2.0.0-alpha.8.40] - 2026-12-29
+
+- Skip the extra inventory cache lookup when a source reports a working
+  inventory. Keep source-wide outage checks even when a filter matches nothing.
+- Include the desktop refresh, chart editing, reduced-motion contrast fix,
+  static workspace background and runtime updates from the untagged previews.
+- The [previous balanced run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480901)
+  missed the 10% limit at 38 ms off and 49 ms active. Independent review
+  and a field pilot remain open. Follow the [schema 22 upgrade guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.39] - Unreleased
 
 - Switch text, forms and backgrounds together when reduced motion is enabled.
   Keep the workspace gradients still so the browser can idle during a local

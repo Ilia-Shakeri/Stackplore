@@ -5,13 +5,13 @@ and [preview 8.37](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.
 are published. Preview 8.38 is untagged. Start with the first open item below.
 Read the [brief](docs/v3-brief.md), [rules](AGENTS.md) and [release policy](docs/adr/0026-integration-releases.md).
 
-## Current increment · 2.0.0-alpha.8.39
+## Current correction · 2.0.0-alpha.8.40
 
-- Base `origin/main` at `d0913b3`. Integrate `fix/preview-ci` into `v2/next` only after review and green checks.
-- [Main verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52491966120) failed in two jobs. Both languages showed dark text on dark backgrounds after a reduced-motion theme change. Both incident calls closed at 39,998 ms after seven successful reads. [Baseline check](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52497371311).
-- Make reduced-motion theme changes immediate and stop the full-screen background from animating continuously. Preserve gradients, focus feedback, entry motion and the 40-second deadline. Check both locales and themes, especially inherited form colors and the real desktop journeys.
-- Local checks passed on Node 24.18.0 with the frozen lockfile. Six focused web suites passed (111 tests), as did `test:release` (71), changed-file formatting, `lint:web`, `typecheck`, `check:locales`, `check:contracts`, `check:docs`, `check:version` and `check:runtime-images`. Full hosted checks remain open.
-- Require focused checks, eight verification jobs, integration checks, exact tag, publication and a disposable install. Compare live timings with the failing receipt. Keep failures visible.
+- [PR 5](https://github.com/Ilia-Shakeri/Stackplore/pull/5) passed all eight checks and merged into `v2/next` at `667d9a3`. The [original failures](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52491966120) were contrast and two incident timeouts. [Integration verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480924) passed all eight jobs and all 12 real desktop journeys.
+- **8.39 remains untagged.** [Balanced load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480901) on Intel Xeon Platinum 8573C failed the 10% limit. Off/idle/active p95 was 38/40/49 ms. All 80 active reads overlapped generation. Server p95 was 24/24/28 ms, with current metrics at 24/27/33 ms.
+- On `fix/inventory-cache-probe`, avoid the unconditional active-resource lookup on healthy inventory and current metric requests. Preserve source-wide cache truth on empty filtered pages, partial captures and permission denial. Test query counts and behavior against PostgreSQL. No migration, API, timing or workload change.
+- Local Go 1.26.12 checks on the PostgreSQL, observation and HTTP packages passed vet and 208 top-level tests. 163 skipped locally, including the new database test. The hosted job requires a disposable database before that test runs.
+- Require focused tests, all eight checks, a fresh load comparison and soak, exact-tag verification, publication and a disposable installation before feature work resumes.
 
 ## Increments
 
@@ -19,7 +19,7 @@ All items after the current one are pending. Split large changes into separately
 
 | Milestone | Increments |
 | --- | --- |
-| **2.0.0** | **In progress** — browser contrast and processor timeouts from main · **Pending** — acceptance levels and release gate · larger evaluation set · install, upgrade and restore tests · release candidate · stable |
+| **2.0.0** | **Merged** — browser contrast and processor fixes · **In progress** — load regression · **Pending** — acceptance levels and release gate · larger evaluation set · install, upgrade and restore tests · release candidate · stable |
 | **2.1.0** | Evidence and image cleanup · docs and rule cleanup · code and script cleanup · new docs structure · encrypted secrets · provider interface and Chat Completions-compatible adapter · Ollama and other local servers · GPT API, Anthropic and Gemini · settings screen and data permissions · resource check · README and pictures · stable |
 | **2.2.0** | Channel framework and email · Telegram, Slack and Discord · combined rules, templates and preview · grouping and incidents · silences and maintenance · escalation and on-call · other channels and tickets · API tokens and docs · webhooks in and out · stable |
 | **2.3.0** | Agent identity and transport · host collectors · agent packages · website and certificate checks · exporter framework · PostgreSQL and MySQL · Redis and Nginx · more inputs · joined topology and templates · status page · stable |
