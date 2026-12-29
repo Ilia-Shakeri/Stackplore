@@ -54,7 +54,7 @@ describe('dashboard layout', () => {
     fireEvent.click(screen.getByText('Customize dashboard'));
     const item = screen.getAllByRole('listitem')[0];
     if (item === undefined) throw new Error('missing layout editor');
-    fireEvent.click(within(item).getByLabelText('Show panel'));
+    fireEvent.click(within(item).getByRole('button', { name: 'Show panel', pressed: true }));
     expect(screen.queryByText('cpu')).toBeNull();
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
     expect(stored).toEqual(expect.arrayContaining([{ id: 0, visible: false, wide: false }]));
@@ -73,7 +73,27 @@ describe('dashboard layout', () => {
     expect(container.querySelector('.trend-grid')?.textContent.startsWith('memory')).toBe(true);
     const item = screen.getAllByRole('listitem')[0];
     if (item === undefined) throw new Error('missing layout editor');
-    fireEvent.click(within(item).getByLabelText('Full width'));
+    fireEvent.click(within(item).getByRole('button', { name: 'Full width', pressed: false }));
     expect(container.querySelector('.dashboard-panel--wide')?.textContent).toBe('memory');
+  });
+  it('moves a panel by dragging its handle and saves the order', () => {
+    const { container } = show();
+    const panels = () => [...container.querySelectorAll('.dashboard-panel')];
+    const grip = panels()[0]?.querySelector('.dashboard-panel__grip');
+    const last = panels()[4];
+    if (grip === null || grip === undefined || last === undefined) throw new Error('missing panel');
+    const dataTransfer = { effectAllowed: '', setData: () => {}, setDragImage: () => {} };
+    fireEvent.dragStart(grip, { dataTransfer });
+    fireEvent.dragOver(last, { dataTransfer });
+    fireEvent.drop(last, { dataTransfer });
+    expect(panels().map((panel) => panel.textContent)).toEqual([
+      'memory',
+      'restarts',
+      'received',
+      'sent',
+      'cpu',
+    ]);
+    const stored = JSON.parse(localStorage.getItem(key) ?? '[]') as { id: number }[];
+    expect(stored.map(({ id }) => id)).toEqual([1, 2, 3, 4, 0]);
   });
 });

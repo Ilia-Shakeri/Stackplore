@@ -8,10 +8,13 @@ import {
   Server,
   type LucideIcon,
 } from '@stackplore/ui/icons';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { useLocale } from '../../i18n';
 import { dataAllowed, availabilityLabel } from './exploration-ui';
-import { MetricTrendPlot, type TrendPoint } from './MetricTrendPlot';
+import type { TrendPoint } from './chart-series';
+import { MetricTrendPlot } from './MetricTrendPlot';
+import { plainPanelOptions, type PanelOptions } from './panel-options';
+import { PanelVisual } from './PanelVisual';
 import { timestampMicros } from './product-api-common';
 import './metric-trend.css';
 
@@ -29,17 +32,10 @@ export interface MetricTrendRange {
   readonly to: string;
 }
 
-export function MetricTrend({
-  divisor = 1,
-  formatDate,
-  formatNumber,
-  history,
-  metric,
-  t,
-  title,
-  unit,
-  range,
-}: {
+const unnamed: ReadonlyMap<string, string> = new Map();
+
+export interface MetricTrendProps {
+  readonly action?: ReactNode;
   readonly divisor?: number;
   readonly formatDate: ReturnType<typeof useLocale>['formatDate'];
   readonly formatNumber: ReturnType<typeof useLocale>['formatNumber'];
@@ -49,7 +45,25 @@ export function MetricTrend({
   readonly title: string;
   readonly unit: string;
   readonly range: MetricTrendRange;
-}) {
+  readonly names?: ReadonlyMap<string, string>;
+  readonly options?: PanelOptions;
+}
+
+export function MetricTrend({
+  action,
+  divisor = 1,
+  formatDate,
+  formatNumber,
+  history,
+  metric,
+  names = unnamed,
+  options = plainPanelOptions,
+  t,
+  title: defaultTitle,
+  unit,
+  range,
+}: MetricTrendProps) {
+  const title = options.title.trim() === '' ? defaultTitle : options.title;
   const start = timestampMicros(range.from);
   const end = timestampMicros(range.to);
   const points = useMemo(
@@ -77,9 +91,19 @@ export function MetricTrend({
   const latest = points.at(-1);
   const MetricIcon = metricIcons[metric] ?? Activity;
   const formatValue = (value: number) =>
-    `${formatNumber(value, { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 })} ${unit}`;
+    `${formatNumber(
+      value,
+      options.decimals === null
+        ? { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 }
+        : { minimumFractionDigits: options.decimals, maximumFractionDigits: options.decimals },
+    )} ${unit}`;
+  const formatReading = (value: number) =>
+    options.decimals === null
+      ? `${formatNumber(value, value >= 10_000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: value < 10 ? 2 : 1 })} ${unit}`
+      : formatValue(value);
+  const timePlot = options.visual === 'timeseries' || options.visual === 'bars';
   return (
-    <section className="trend-card">
+    <section className="trend-card" data-surface={options.surface} data-metric={metric}>
       <header>
         <div className="trend-card-heading">
           <span className="trend-card-icon">
@@ -110,8 +134,9 @@ export function MetricTrend({
             <strong>{t('trend.seriesCount', { count: seriesCount })}</strong>
           )}
         </div>
+        {action}
       </header>
-      {points.length === 0 ? null : (
+      {points.length === 0 ? null : timePlot ? (
         <MetricTrendPlot
           points={points}
           range={range}
@@ -122,6 +147,19 @@ export function MetricTrend({
           formatDate={formatDate}
           formatNumber={formatNumber}
           formatValue={formatValue}
+          names={names}
+          options={options}
+          t={t}
+        />
+      ) : (
+        <PanelVisual
+          points={points}
+          title={title}
+          formatDate={formatDate}
+          formatNumber={formatNumber}
+          formatValue={formatReading}
+          names={names}
+          options={options}
           t={t}
         />
       )}
@@ -148,6 +186,7 @@ export function MetricTrend({
               {points.map((point) => (
                 <tr key={point.id}>
                   <td>
+                    {names.has(point.resourceId) ? <bdi>{names.get(point.resourceId)} </bdi> : null}
                     <TechnicalText>{point.resourceId}</TechnicalText>
                   </td>
                   <td>

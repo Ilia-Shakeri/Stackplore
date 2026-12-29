@@ -16,7 +16,8 @@ html {
 
 html:lang(fa) {
   --sp-font-sans:
-    'Vazirmatn Variable', 'Inter Variable', Vazirmatn, Inter, ui-sans-serif, system-ui, sans-serif;
+    'Vazirmatn Variable', 'Urbanist Variable', Vazirmatn, Urbanist, ui-sans-serif, system-ui,
+    sans-serif;
   --sp-line-height-tight: 1.4;
   --sp-line-height-normal: 1.7;
   --sp-line-height-relaxed: 1.85;
@@ -26,6 +27,8 @@ body {
   min-width: 20rem;
   min-height: 100vh;
   margin: 0;
+  font-size: 0.9375rem;
+  font-weight: var(--sp-font-weight-medium);
 }
 
 button,

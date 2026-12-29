@@ -347,6 +347,20 @@ was 12.5 percent slower than that diagnostic. The two Linux core sibling
 pairs visible in this receipt were 0/2 and 1/3. This confirms a result
 on one runner and one allocation. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
 
+### Balanced CPU placement
+
+The [Intel 6975P-C receipt](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52388182387)
+at `26df3e4` shows two sibling pairs, 0/2 and 1/3. The old 0,1 versus 2,3
+split shared both physical cores. Server p95 rose from 12 to 17 ms and
+browser p95 from 21 to 30 ms across 160 compared reads with full overlap.
+
+Balanced load now groups two verified sibling pairs by package and core.
+On this topology the processor gets 0,2 and the application, database and
+browser get 1,3. Incomplete or inconsistent topology keeps the previous
+logical split. Both compared states have the same CPU budget and 10%
+ceiling. The soak and other named profiles keep their existing allocations.
+Check the actual topology and CPU sets in each receipt before interpreting it.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

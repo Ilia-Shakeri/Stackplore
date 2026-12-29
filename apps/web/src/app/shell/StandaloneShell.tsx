@@ -1,8 +1,8 @@
 import { Outlet } from '@tanstack/react-router';
 
 import { BrandLogo } from './BrandLogo';
-import { LocaleControl } from './LocaleControl';
-import { ThemeControl } from './ThemeControl';
+import { LocaleControl } from '../../features/settings/LocaleControl';
+import { ThemeControl } from '../../features/settings/ThemeControl';
 import { useLocale } from '../../i18n';
 
 export function StandaloneShell() {

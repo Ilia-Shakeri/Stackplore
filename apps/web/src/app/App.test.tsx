@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -60,19 +60,28 @@ describe('application shell', () => {
     );
     expect(await screen.findByRole('menu')).not.toBeNull();
     await user.keyboard('{Escape}');
-    const themeControl = screen.getByRole('combobox', {
+    const themeControl = screen.getByRole('button', {
       name: locale === 'fa' ? 'پوسته' : 'Theme',
     });
-    await user.selectOptions(themeControl, theme === 'light' ? 'dark' : 'light');
+    await user.click(themeControl);
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    const themeNames =
+      locale === 'fa' ? { dark: 'تیره', light: 'روشن' } : { dark: 'Dark', light: 'Light' };
+    await user.click(await screen.findByRole('menuitemradio', { name: themeNames[nextTheme] }));
     expect(document.documentElement.dataset.theme).toBe(theme === 'light' ? 'dark' : 'light');
     expect(hero?.getAttribute('src')).toBe(
       `/brand/stackplore-intro-${theme === 'light' ? 'dark' : 'light'}.webp`,
     );
+    const language = screen.getByRole('button', { name: locale === 'fa' ? 'زبان' : 'Language' });
+    await user.click(language);
     expect(
-      screen.getByRole<HTMLSelectElement>('combobox', {
-        name: locale === 'fa' ? 'زبان' : 'Language',
-      }).value,
-    ).toBe(locale);
+      await screen.findByRole('menuitemradio', {
+        name: locale === 'fa' ? 'فارسی' : 'English',
+        checked: true,
+      }),
+    ).not.toBeNull();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(language);
     expect((search as HTMLInputElement).value).toBe('gateway');
   });
 
@@ -82,7 +91,8 @@ describe('application shell', () => {
     const main = await screen.findByRole('main');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Overview' });
     const activeLink = screen.getByRole('link', { name: 'Overview' });
-    const theme = screen.getByRole('combobox', { name: 'Theme' });
+    const user = userEvent.setup();
+    const theme = screen.getByRole('button', { name: 'Theme' });
 
     expect(main.contains(heading)).toBe(true);
     expect(screen.getAllByRole('main')).toHaveLength(1);
@@ -90,7 +100,8 @@ describe('application shell', () => {
     expect(activeLink.getAttribute('aria-current')).toBe('page');
     expect(document.title).toBe('Overview | Stackplore');
 
-    fireEvent.change(theme, { target: { value: 'dark' } });
+    await user.click(theme);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(globalThis.localStorage.getItem('stackplore.theme')).toBe('dark');
@@ -101,10 +112,14 @@ describe('application shell', () => {
     ['/assistant/runbooks', 'Smart Assistant'],
     ['/resources/source_demo/demo/container/service%2Fedge', 'Resources'],
     ['/settings/connections', 'Settings'],
-  ])('identifies the active sidebar section on %s', async (path, section) => {
+  ])('identifies the active section on %s', async (path, section) => {
     renderRoute(path);
-    const sidebar = await screen.findByRole('complementary');
-    const link = within(sidebar).getByRole('link', { name: section });
+    await screen.findByRole('heading', { level: 1 });
+    const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
+    const dock = screen.getByRole('complementary');
+    const link =
+      within(primary).queryByRole('link', { name: section }) ??
+      within(dock).getByRole('link', { name: section });
 
     expect(link.getAttribute('aria-current')).toBe('location');
   });
@@ -180,20 +195,21 @@ describe('application shell', () => {
   it('switches shell language without a reload and preserves theme state', async () => {
     renderRoute('/overview');
 
-    const language = await screen.findByRole('combobox', { name: 'Language' });
-    fireEvent.change(language, { target: { value: 'fa' } });
+    const user = userEvent.setup();
+    const language = await screen.findByRole('button', { name: 'Language' });
+    await user.click(language);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'فارسی' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'نمای کلی' })).not.toBeNull();
     expect(screen.getByRole('link', { name: 'توپولوژی' })).not.toBeNull();
-    expect(screen.getByRole('combobox', { name: 'زبان' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'زبان' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('fa');
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.title).toBe('نمای کلی | Stackplore');
     expect(globalThis.localStorage.getItem('stackplore.locale')).toBe('fa');
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'پوسته' }), {
-      target: { value: 'dark' },
-    });
+    await user.click(screen.getByRole('button', { name: 'پوسته' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'تیره' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(globalThis.localStorage.getItem('stackplore.locale')).toBe('fa');
@@ -246,24 +262,47 @@ describe('application shell', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('keeps collapsed sidebar links named', async () => {
+  it('groups header pages and keeps dock links named while labels are collapsed', async () => {
     const user = userEvent.setup();
     renderRoute('/overview');
 
-    const sidebar = await screen.findByRole('complementary');
-    const collapse = within(sidebar).getByRole('button', { name: 'Collapse sidebar' });
-    const workspace = within(sidebar).getByRole('group', { name: 'Workspace' });
+    const primary = await screen.findByRole('navigation', { name: 'Primary navigation' });
+    const workspace = within(primary).getByRole('group', { name: 'Workspace' });
+    const infrastructure = within(primary).getByRole('group', { name: 'Infrastructure' });
     expect(within(workspace).getByRole('link', { name: 'Overview' })).not.toBeNull();
+    expect(within(infrastructure).getByRole('link', { name: 'Topology' })).not.toBeNull();
 
-    await user.click(collapse);
+    const dock = screen.getByRole('complementary');
+    const expand = within(dock).getByRole('button', { name: 'Expand sidebar' });
+    const label = () =>
+      within(within(dock).getByRole('link', { name: 'Audit' })).getByText('Audit');
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expect(label().classList.contains('ui-sr-only')).toBe(true);
 
-    const infrastructure = within(sidebar).getByRole('group', { name: 'Infrastructure' });
-    const topology = within(infrastructure).getByRole('link', { name: 'Topology' });
-    const label = within(topology).getByText('Topology');
+    await user.click(expand);
 
-    expect(collapse.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(collapse);
-    expect(label.classList.contains('ui-sr-only')).toBe(true);
+    expect(expand.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(expand);
+    expect(label().classList.contains('ui-sr-only')).toBe(false);
+  });
+
+  it('reaches every primary page from either the header or the dock', async () => {
+    renderRoute('/overview');
+    const primary = await screen.findByRole('navigation', { name: 'Primary navigation' });
+    const dock = screen.getByRole('complementary');
+    const names = [primary, dock].flatMap((region) =>
+      within(region)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    );
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(
+      expect.arrayContaining(
+        'Overview Monitoring Insights Topology Resources Logs Events Alerts Audit Help Settings About'
+          .split(' ')
+          .concat('Smart Assistant'),
+      ),
+    );
   });
 
   it('closes mobile navigation and focuses main content after a route change', async () => {

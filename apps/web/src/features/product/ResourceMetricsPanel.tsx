@@ -9,8 +9,8 @@ import { useProductApi } from './product-context';
 import { ProductState, ObservationNotice, dataAllowed } from './exploration-ui';
 import { TimeRangeControl, useExplorationTime } from './exploration-time';
 import type { MetricTrendRange } from './MetricTrend';
-const MetricTrend = lazy(() =>
-  import('./MetricTrend').then((module) => ({ default: module.MetricTrend })),
+const EditableMetricTrend = lazy(() =>
+  import('./EditableMetricTrend').then((module) => ({ default: module.EditableMetricTrend })),
 );
 
 export function ResourceMetricsPanel({
@@ -78,7 +78,7 @@ export function ResourceMetricsPanel({
                     'network.send.bytes_total',
                   ] as const
                 ).map((metric) => (
-                  <MetricTrend
+                  <EditableMetricTrend
                     key={metric}
                     formatDate={formatDate}
                     formatNumber={formatNumber}

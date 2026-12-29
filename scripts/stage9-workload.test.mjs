@@ -63,6 +63,30 @@ test('load and soak give the application and processor disjoint CPU budgets', ()
     assert.throws(() => workloadCPUSet(`Cpus_allowed_list:\t${value}\n`, 'load'), /stage9_cpu/u);
 });
 
+test('balanced load separates verified sibling pairs and rejects partial topology', () => {
+  const status = 'Cpus_allowed_list:\t0-3\n';
+  const topology = [0, 1, 2, 3].map((cpu) => ({
+    logical_cpu: cpu,
+    package_id: 0,
+    core_id: cpu % 2,
+    visible_siblings: cpu % 2 === 0 ? [0, 2] : [1, 3],
+  }));
+  assert.deepEqual(workloadCPUSet(status, 'load', 'balanced', topology), {
+    processor: '0,2',
+    application_database_browser: '1,3',
+    shared: null,
+  });
+  assert.deepEqual(
+    workloadCPUSet(status, 'soak', 'balanced', topology),
+    workloadCPUSet(status, 'soak'),
+  );
+  topology[3].visible_siblings = [3];
+  assert.deepEqual(
+    workloadCPUSet(status, 'load', 'balanced', topology),
+    workloadCPUSet(status, 'load'),
+  );
+});
+
 test('runner CPU receipt keeps allowed siblings and the tightest observed bandwidth', async () => {
   const files = new Map([
     ['/proc/self/cgroup', '0::/private.slice/worker.service\n'],

@@ -1,47 +1,22 @@
 import { TechnicalText } from '@stackplore/ui';
-import { X } from '@stackplore/ui/icons';
+import { Activity, X } from '@stackplore/ui/icons';
 import { Fragment, useId, useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { useLocale } from '../../i18n';
+import {
+  axisMaximum,
+  buildSeries,
+  compactResource,
+  smoothPath,
+  type TrendPoint,
+} from './chart-series';
 import type { MetricTrendRange } from './MetricTrend';
+import type { PanelOptions } from './panel-options';
+import { useElementSize } from './use-element-size';
 
-export interface TrendPoint {
-  readonly time: bigint;
-  readonly interval: bigint;
-  readonly timestamp: string;
-  readonly value: number;
-  readonly resourceId: string;
-  readonly id: string;
-}
-
-const width = 320;
-const height = 96;
 const top = 8;
-const bottom = 88;
 const timeTicks = [0, 0.25, 0.5, 0.75, 1];
 const formatTimeOptions = { dateStyle: 'short', timeStyle: 'medium' } as const;
-const lineStyles = ['', '', '', '7 4', '', '2 4'];
-const contrastLineStyles = [
-  'none',
-  '2 3',
-  '8 4',
-  '8 3 2 3',
-  '10 4 2 4',
-  '1 2 1 5',
-  '4 2',
-  '4 2 1 2',
-  '12 5',
-  '2 2 2 5',
-];
-
-function seriesStyle(resourceId: string) {
-  let hash = 2166136261;
-  for (const character of resourceId)
-    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
-  return {
-    color: `var(--sp-chart-${String((hash % 6) + 1)})`,
-    dash: lineStyles[(hash >>> 8) % lineStyles.length],
-  };
-}
+const tooltipRows = 6;
 
 function coverageSegments(series: readonly TrendPoint[]) {
   const segments: [TrendPoint, ...TrendPoint[]][] = [];
@@ -79,18 +54,6 @@ function groupObservations(points: readonly TrendPoint[]) {
   return [...byTime.values()];
 }
 
-function axisMaximum(peak: number) {
-  if (peak === 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(peak));
-  if (magnitude === 0) return peak;
-  const step = [1, 2, 2.5, 5, 10].find((candidate) => candidate * magnitude >= peak) ?? 10;
-  return step * magnitude || peak;
-}
-
-function compactResource(resourceId: string) {
-  return resourceId.length > 18 ? `${resourceId.slice(0, 9)}…${resourceId.slice(-4)}` : resourceId;
-}
-
 interface PlotProps {
   readonly points: readonly TrendPoint[];
   readonly range: MetricTrendRange;
@@ -101,6 +64,8 @@ interface PlotProps {
   readonly formatDate: ReturnType<typeof useLocale>['formatDate'];
   readonly formatNumber: ReturnType<typeof useLocale>['formatNumber'];
   readonly formatValue: (value: number) => string;
+  readonly names: ReadonlyMap<string, string>;
+  readonly options: PanelOptions;
   readonly t: ReturnType<typeof useLocale>['t'];
 }
 
@@ -114,30 +79,31 @@ export function MetricTrendPlot({
   formatDate,
   formatNumber,
   formatValue,
+  names,
+  options,
   t,
 }: PlotProps) {
   const plotId = useId();
+  const [plotRef, { width, height }] = useElementSize<SVGSVGElement>(320, 96);
+  const bottom = height - 8;
+  const bars = options.visual === 'bars';
+  const nameOf = (id: string) => names.get(id) ?? compactResource(id);
   const [focusedResource, setFocusedResource] = useState<string | null>(null);
   const [hoveredTime, setHoveredTime] = useState<bigint | null>(null);
   const [markedTime, setMarkedTime] = useState<bigint | null>(null);
-  const series = useMemo(() => {
-    const groups = new Map<string, TrendPoint[]>();
-    for (const point of points) {
-      const group = groups.get(point.resourceId);
-      if (group === undefined) groups.set(point.resourceId, [point]);
-      else group.push(point);
-    }
-    return [...groups]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([id, group], index) => {
-        const { color, dash } = seriesStyle(id);
-        const paint = {
-          color,
-          '--trend-contrast-dash': contrastLineStyles[index % contrastLineStyles.length],
-        };
-        return { id, paint, dash, segments: coverageSegments(group), latest: group.at(-1) };
-      });
-  }, [points]);
+  const series = useMemo(
+    () =>
+      buildSeries(points, options)
+        .map(({ points: group, ...entry }) => ({
+          ...entry,
+          segments: coverageSegments(group),
+          latest: group.at(-1),
+        }))
+        .sort((left, right) =>
+          (names.get(left.id) ?? left.id).localeCompare(names.get(right.id) ?? right.id),
+        ),
+    [names, options, points],
+  );
   const focused = series.find((item) => item.id === focusedResource);
   const samples = useMemo(
     () =>
@@ -149,13 +115,36 @@ export function MetricTrendPlot({
     () => (focused === undefined ? allObservations : groupObservations(samples)),
     [allObservations, focused, samples],
   );
-  const peak = useMemo(
-    () => samples.reduce((maximum, sample) => Math.max(maximum, sample.value), 0),
-    [samples],
-  );
+  const stacked = bars && options.stacked;
+  const peak = useMemo(() => {
+    const tallest = stacked
+      ? observations.reduce(
+          (most, { values }) =>
+            Math.max(
+              most,
+              [...values.values()].reduce((sum, point) => sum + point.value, 0),
+            ),
+          0,
+        )
+      : samples.reduce((most, sample) => Math.max(most, sample.value), 0);
+    return Math.max(tallest, options.warning ?? 0, options.critical ?? 0);
+  }, [observations, options.critical, options.warning, samples, stacked]);
   const maximum = axisMaximum(peak);
+  // Bars need half a slot at each end so the first and last observations stay whole.
+  const slot = useMemo(() => {
+    if (!bars) return 0;
+    let gap = Number(end - start);
+    for (let index = 1; index < observations.length; index += 1) {
+      const [before, after] = [observations[index - 1], observations[index]];
+      if (before !== undefined && after !== undefined)
+        gap = Math.min(gap, Number(after.time - before.time));
+    }
+    return Math.max(3, Math.min(46, (gap / Number(end - start)) * width * 0.94));
+  }, [bars, end, observations, start, width]);
+  const inset = slot / 2;
   const geometry = useMemo(() => {
-    const x = (time: bigint) => (Number(time - start) / Number(end - start)) * width;
+    const x = (time: bigint) =>
+      inset + (Number(time - start) / Number(end - start)) * (width - 2 * inset);
     const y = (value: number) => bottom - (value / maximum) * (bottom - top);
     const visible = focused === undefined ? series : [focused];
     return {
@@ -168,9 +157,21 @@ export function MetricTrendPlot({
           if (last === undefined) {
             return { id: first.id, x: x(first.time), y: y(first.value), line: null };
           }
-          const line = [first, ...rest]
-            .map((point) => `${x(point.time).toFixed(2)},${y(point.value).toFixed(2)}`)
-            .join(' ');
+          const observed = [first, ...rest].map(
+            (point) => [x(point.time), y(point.value)] as const,
+          );
+          const shaped =
+            options.curve === 'smooth'
+              ? smoothPath(observed)
+              : options.curve === 'step'
+                ? observed.flatMap((point, index) => {
+                    const previous = observed[index - 1];
+                    return previous === undefined
+                      ? [point]
+                      : [[point[0], previous[1]] as const, point];
+                  })
+                : observed;
+          const line = shaped.map(([px, py]) => `${px.toFixed(2)},${py.toFixed(2)}`).join(' ');
           const area = [
             [x(first.time), bottom].join(','),
             line,
@@ -180,7 +181,40 @@ export function MetricTrendPlot({
         }),
       })),
     };
-  }, [end, focused, maximum, series, start]);
+  }, [bottom, end, focused, inset, maximum, options.curve, series, start, width]);
+  const barMarks = useMemo(() => {
+    if (!bars) return [];
+    const drawn = geometry.series;
+    const barWidth = Math.max(2, slot * 0.62);
+    return observations.flatMap((observation, order) => {
+      let floor = 0;
+      return drawn.flatMap(({ id, paint }, index) => {
+        const point = observation.values.get(id);
+        if (point === undefined) return [];
+        const lane = stacked ? barWidth : barWidth / drawn.length;
+        const base = stacked ? floor : 0;
+        floor += point.value;
+        const upper = geometry.y(base + point.value);
+        const tall = geometry.y(base) - upper;
+        return [
+          {
+            id: point.id,
+            resourceId: id,
+            paint,
+            order,
+            x: geometry.x(observation.time) - barWidth / 2 + (stacked ? 0 : lane * index),
+            y: upper,
+            width: Math.max(1, lane - (stacked ? 0 : 1)),
+            height: Math.max(0.5, tall - (stacked && tall > 3 ? 1.5 : 0)),
+          },
+        ];
+      });
+    });
+  }, [bars, geometry, observations, slot, stacked]);
+  const mean =
+    samples.length === 0
+      ? 0
+      : samples.reduce((sum, sample) => sum + sample.value, 0) / samples.length;
   const reading =
     observations.find(({ time }) => time === hoveredTime) ??
     observations.find(({ time }) => time === markedTime);
@@ -222,16 +256,96 @@ export function MetricTrendPlot({
     sample === undefined || firstValue === undefined
       ? undefined
       : sample.values.size === 1
-        ? `${formatValue(firstValue.value)} · ${formatTime(sample.timestamp)} · ${firstValue.resourceId}`
+        ? `${formatValue(firstValue.value)} · ${formatTime(sample.timestamp)} · ${names.get(firstValue.resourceId) ?? firstValue.resourceId}`
         : `${formatTime(sample.timestamp)} · ${t('trend.cursor.count', { count: sample.values.size })}`;
   const maskId = `${plotId}-area`;
   const gradientId = `${plotId}-fade`;
+  const hatchId = `${plotId}-hatch`;
+
+  const legend = (
+    <>
+      <div className="trend-legend-heading" aria-hidden="true">
+        <span>{t('trend.resource')}</span>
+        <span>{t(reading === undefined ? 'trend.values.latest' : 'trend.values.atTime')}</span>
+      </div>
+      <ul className="trend-legend" aria-label={t('trend.resource')}>
+        {series.length > 1 ? (
+          <li>
+            <button
+              className="trend-all-series ui-focus-ring"
+              type="button"
+              aria-pressed={focused === undefined}
+              onClick={() => {
+                chooseSeries(null);
+              }}
+            >
+              <Activity aria-hidden="true" />
+              {t('trend.allSeries')}
+            </button>
+          </li>
+        ) : null}
+        {series.map(({ id, paint, dash, latest }, index) => {
+          const point = reading === undefined ? latest : legendValues?.get(id);
+          const valueId = `${plotId}-resource-${String(index)}`;
+          const content = (
+            <>
+              <SeriesSwatch paint={paint} dash={dash} />
+              {names.has(id) ? (
+                <bdi className="trend-legend-name" title={id}>
+                  {names.get(id)}
+                </bdi>
+              ) : (
+                <TechnicalText title={id}>
+                  {series.length === 1 ? id : compactResource(id)}
+                </TechnicalText>
+              )}
+              <span id={valueId} className="sr-only">
+                {t(reading === undefined ? 'trend.values.latest' : 'trend.values.atTime')}
+                {'. '}
+                {point === undefined ? t('trend.values.missing') : formatValue(point.value)}
+              </span>
+              <span className="trend-legend-value" aria-hidden="true">
+                {point === undefined ? (
+                  <abbr title={t('trend.values.missing')}>—</abbr>
+                ) : (
+                  <data value={point.value} title={formatValue(point.value)}>
+                    {formatCompactValue(point.value)}
+                  </data>
+                )}
+              </span>
+            </>
+          );
+          return (
+            <li key={id}>
+              {series.length === 1 ? (
+                <span>{content}</span>
+              ) : (
+                <button
+                  className="ui-focus-ring"
+                  type="button"
+                  title={id}
+                  aria-label={names.get(id) ?? id}
+                  aria-describedby={valueId}
+                  aria-pressed={focused?.id === id}
+                  onClick={() => {
+                    chooseSeries(focused?.id === id ? null : id);
+                  }}
+                >
+                  {content}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
 
   return (
     <div className="trend-inspection">
       <div className="trend-plot" dir="ltr">
         <div className="trend-plot-scale" aria-hidden="true">
-          {[1, 0.5, 0].map((fraction) => (
+          {(height > 140 ? [1, 0.75, 0.5, 0.25, 0] : [1, 0.5, 0]).map((fraction) => (
             <span key={fraction} dir="auto">
               {formatCompactValue(maximum * fraction)}
               {fraction === 1 ? ` ${unit}` : null}
@@ -240,7 +354,10 @@ export function MetricTrendPlot({
         </div>
         <div className="trend-plot-graph">
           <svg
+            ref={plotRef}
             className="trend-plot-svg"
+            style={{ '--trend-fill': options.fill / 100 } as CSSProperties}
+            data-visual={options.visual}
             viewBox={[0, 0, width, height].join(' ')}
             role="img"
             aria-label={title}
@@ -275,8 +392,32 @@ export function MetricTrendPlot({
               >
                 <rect width={width} height={height} fill={`url(#${gradientId})`} />
               </mask>
+              <pattern
+                id={hatchId}
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect width="6" height="6" fill="white" fillOpacity="0.28" />
+                <rect width="2.4" height="6" fill="white" />
+              </pattern>
+              <mask
+                id={`${plotId}-hatch-mask`}
+                maskUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width={width}
+                height={height}
+              >
+                <rect width={width} height={height} fill={`url(#${hatchId})`} />
+              </mask>
             </defs>
-            <g className="trend-gridlines" aria-hidden="true">
+            <g
+              className="trend-gridlines"
+              data-hidden={!options.grid || undefined}
+              aria-hidden="true"
+            >
               {timeTicks.map((tick) => (
                 <line key={tick} x1={tick * width} x2={tick * width} y1={top} y2={bottom} />
               ))}
@@ -291,29 +432,100 @@ export function MetricTrendPlot({
                 />
               ))}
             </g>
-            {geometry.series.map(({ id, paint, dash, traces }) => (
-              <g key={id} data-resource-id={id} style={paint}>
-                <title>{id}</title>
-                {traces.map((trace) =>
-                  trace.line === null ? (
-                    <circle key={trace.id} cx={trace.x} cy={trace.y} r="2" fill="currentColor" />
-                  ) : (
-                    <Fragment key={trace.id}>
-                      <polygon
-                        className="trend-area"
-                        points={trace.area}
-                        mask={`url(#${maskId})`}
+            {bars && reading !== undefined ? (
+              <rect
+                className="trend-band"
+                x={geometry.x(reading.time) - slot / 2}
+                y={top}
+                width={slot}
+                height={bottom - top}
+                rx="6"
+              />
+            ) : null}
+            {bars
+              ? geometry.series.map(({ id, paint }) => (
+                  <g key={id} data-resource-id={id} style={paint}>
+                    <title>{names.get(id) ?? id}</title>
+                    {barMarks
+                      .filter((mark) => mark.resourceId === id)
+                      .map((mark) => (
+                        <rect
+                          key={mark.id}
+                          className="trend-bar"
+                          x={mark.x}
+                          y={mark.y}
+                          width={mark.width}
+                          height={mark.height}
+                          rx={Math.min(4, mark.width / 2, mark.height / 2)}
+                          mask={options.hatch ? `url(#${plotId}-hatch-mask)` : undefined}
+                          style={{ '--order': mark.order } as CSSProperties}
+                        />
+                      ))}
+                  </g>
+                ))
+              : geometry.series.map(({ id, paint, dash, traces, latest }) => (
+                  <g key={id} data-resource-id={id} style={paint}>
+                    <title>{names.get(id) ?? id}</title>
+                    {traces.map((trace) =>
+                      trace.line === null ? (
+                        <circle
+                          key={trace.id}
+                          cx={trace.x}
+                          cy={trace.y}
+                          r="2"
+                          fill="currentColor"
+                        />
+                      ) : (
+                        <Fragment key={trace.id}>
+                          {options.fill === 0 ? null : (
+                            <polygon
+                              className="trend-area"
+                              points={trace.area}
+                              mask={`url(#${maskId})`}
+                            />
+                          )}
+                          <polyline
+                            strokeDasharray={dash}
+                            strokeWidth={options.lineWidth}
+                            vectorEffect="non-scaling-stroke"
+                            points={trace.line}
+                          />
+                        </Fragment>
+                      ),
+                    )}
+                    {options.points && latest !== undefined ? (
+                      <circle
+                        className="trend-end"
+                        cx={geometry.x(latest.time)}
+                        cy={geometry.y(latest.value)}
+                        r={options.lineWidth + 1.5}
                       />
-                      <polyline
-                        strokeDasharray={dash}
-                        vectorEffect="non-scaling-stroke"
-                        points={trace.line}
-                      />
-                    </Fragment>
-                  ),
-                )}
-              </g>
-            ))}
+                    ) : null}
+                  </g>
+                ))}
+            {options.average ? (
+              <line
+                className="trend-average"
+                x1="0"
+                x2={width}
+                y1={geometry.y(mean)}
+                y2={geometry.y(mean)}
+              />
+            ) : null}
+            {(['warning', 'critical'] as const).map((level) => {
+              const value = options[level];
+              return value === null ? null : (
+                <line
+                  key={level}
+                  className="trend-threshold"
+                  data-tone={level}
+                  x1="0"
+                  x2={width}
+                  y1={geometry.y(value)}
+                  y2={geometry.y(value)}
+                />
+              );
+            })}
             {reading === undefined ? null : (
               <g className="trend-crosshair" aria-hidden="true">
                 <line
@@ -322,18 +534,49 @@ export function MetricTrendPlot({
                   y1={top}
                   y2={bottom}
                 />
-                {[...reading.values.values()].map((point) => (
+                {(bars ? [] : [...reading.values.values()]).map((point) => (
                   <circle
                     key={point.id}
                     cx={geometry.x(point.time)}
                     cy={geometry.y(point.value)}
-                    r="3.25"
-                    style={{ color: seriesStyle(point.resourceId).color }}
+                    r="4"
+                    style={series.find((item) => item.id === point.resourceId)?.paint}
                   />
                 ))}
               </g>
             )}
           </svg>
+          {reading === undefined ? null : (
+            <div
+              className="trend-tip"
+              aria-hidden="true"
+              data-side={geometry.x(reading.time) > width / 2 ? 'before' : 'after'}
+              style={{
+                insetInlineStart: `${((geometry.x(reading.time) / width) * 100).toFixed(2)}%`,
+              }}
+            >
+              <span className="trend-tip__time">{formatTime(reading.timestamp)}</span>
+              {[...reading.values.values()]
+                .sort((left, right) => right.value - left.value)
+                .slice(0, tooltipRows)
+                .map((point) => (
+                  <span
+                    key={point.id}
+                    className="trend-tip__row"
+                    style={series.find((item) => item.id === point.resourceId)?.paint}
+                  >
+                    <i />
+                    <bdi>{nameOf(point.resourceId)}</bdi>
+                    <b>{formatCompactValue(point.value)}</b>
+                  </span>
+                ))}
+              {reading.values.size > tooltipRows ? (
+                <span className="trend-tip__more">
+                  +{formatNumber(reading.values.size - tooltipRows)}
+                </span>
+              ) : null}
+            </div>
+          )}
           <div className="trend-time-axis">
             <time dateTime={range.from} dir="auto" title={range.from}>
               {formatTime(range.from)}
@@ -408,73 +651,7 @@ export function MetricTrendPlot({
           ) : null}
         </div>
       </div>
-      <div className="trend-legend-heading" aria-hidden="true">
-        <span>{t('trend.resource')}</span>
-        <span>{t(reading === undefined ? 'trend.values.latest' : 'trend.values.atTime')}</span>
-      </div>
-      <ul className="trend-legend" aria-label={t('trend.resource')}>
-        {series.length > 1 ? (
-          <li>
-            <button
-              className="trend-all-series ui-focus-ring"
-              type="button"
-              aria-pressed={focused === undefined}
-              onClick={() => {
-                chooseSeries(null);
-              }}
-            >
-              {t('trend.allSeries')}
-            </button>
-          </li>
-        ) : null}
-        {series.map(({ id, paint, dash, latest }, index) => {
-          const point = reading === undefined ? latest : legendValues?.get(id);
-          const valueId = `${plotId}-resource-${String(index)}`;
-          const content = (
-            <>
-              <SeriesSwatch paint={paint} dash={dash} />
-              <TechnicalText title={id}>
-                {series.length === 1 ? id : compactResource(id)}
-              </TechnicalText>
-              <span id={valueId} className="sr-only">
-                {t(reading === undefined ? 'trend.values.latest' : 'trend.values.atTime')}
-                {'. '}
-                {point === undefined ? t('trend.values.missing') : formatValue(point.value)}
-              </span>
-              <span className="trend-legend-value" aria-hidden="true">
-                {point === undefined ? (
-                  <abbr title={t('trend.values.missing')}>—</abbr>
-                ) : (
-                  <data value={point.value} title={formatValue(point.value)}>
-                    {formatCompactValue(point.value)}
-                  </data>
-                )}
-              </span>
-            </>
-          );
-          return (
-            <li key={id}>
-              {series.length === 1 ? (
-                <span>{content}</span>
-              ) : (
-                <button
-                  className="ui-focus-ring"
-                  type="button"
-                  title={id}
-                  aria-label={id}
-                  aria-describedby={valueId}
-                  aria-pressed={focused?.id === id}
-                  onClick={() => {
-                    chooseSeries(focused?.id === id ? null : id);
-                  }}
-                >
-                  {content}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {options.legend ? legend : null}
     </div>
   );
 }

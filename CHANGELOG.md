@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+- Redesign the workspace with a pill header, a floating tool dock, soft cards,
+  the Urbanist typeface and one entrance motion. Language, right-to-left layout,
+  reduced motion and forced colors keep their behavior.
+- Add Mono, Pastel, Ocean and Sage color palettes under Preferences.
+- Add a panel editor to every metric chart: eight visualizations, four color
+  schemes, resource colors, line, fill, legend, calculation, decimals and
+  thresholds. Panels keep their look per account in the browser, and dashboard
+  panels can also be reordered by dragging.
+- Show resource names on charts, and read a metric window in up to six bounded
+  requests so a chart covers its selected range or stays marked as partial.
+- Add health, usage, load and memory share views to the overview.
+- Replace the logo with a three-layer stack whose top layer is the assistant's
+  face, across the header, sign-in, introduction, browser tab, installed app and
+  share artwork. [Artwork notes](docs/brand.md)
+
+## [2.0.0-alpha.8.38] - 2026-12-29
+
+- Use verified processor sibling pairs for balanced load tests and allocate
+  loopback ports dynamically for disposable browser fixtures.
+- Check English and Persian Markdown section links, including links within a page.
+- Update `golang.org/x/net` to v0.64.0 and refresh linked module notices.
+- Build the API, tools and database helper with Go 1.26.12 to address
+  four high-severity standard library findings. [Scan history](SECURITY.md)
+- Refresh Kerberos and BusyBox pins across the database and API images after
+  the previous revisions left the Alpine index. Keep image policy and
+  downgrade tests in step with the build.
+  [Hosted build failure](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52386225112)
+
+## [2.0.0-alpha.8.37] - 2026-12-07
+
+- Use named icons in the topology toolbar and pager, and for dashboard
+  visibility, panel width and reordering. Add an icon to the chart legend
+  reset while preserving its visible label.
+- Cover pressed states, layout persistence and keyboard access in hosted tests.
+  [Desktop workspace guide](docs/desktop-workspaces.md)
+
+## [2.0.0-alpha.8.36] - 2026-12-07
+
+- Use icon menus for language, theme, and account controls. Each menu keeps
+  names, the selected choice, and keyboard navigation.
+- Merge release guidance, refresh the bilingual user guides, and remove
+  duplicate screenshots and superseded planning files.
+  [Product review](docs/product-review.md)
+
 ## [2.0.0-alpha.8.35] - 2026-12-06
 
 - Refresh the web license inventory checksum after the `cross-spawn`

@@ -85,6 +85,20 @@ export function getPrimaryNavigationGroups(role: UserRole) {
   ] as const;
 }
 
+const dockRoutes: readonly NavigationItem['to'][] = ['/assistant', '/audit'];
+
+/** The header keeps observation pages in reach; the remaining pages live in the dock. */
+export function getHeaderNavigationGroups(role: UserRole) {
+  return getPrimaryNavigationGroups(role).map(({ labelKey, items }) => ({
+    labelKey,
+    items: items.filter((item): boolean => !dockRoutes.includes(item.to)),
+  }));
+}
+
+export function getDockNavigation(role: UserRole): readonly NavigationItem[] {
+  return getPrimaryNavigation(role).filter((item) => dockRoutes.includes(item.to));
+}
+
 export function getPrimaryNavigation(role: UserRole): readonly NavigationItem[] {
   return getPrimaryNavigationGroups(role).flatMap(({ items }): readonly NavigationItem[] => items);
 }

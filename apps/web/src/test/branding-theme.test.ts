@@ -23,6 +23,11 @@ function themeValues(pattern: RegExp): Record<string, string> {
   );
 }
 
+const paletteSource = readFileSync(
+  resolve(process.cwd(), '../../packages/ui/src/styles/palettes.css'),
+  'utf8',
+);
+
 function luminance(hex: string): number {
   if (!/^#[0-9a-f]{6}$/iu.test(hex)) throw new Error('Expected a palette color.');
   const channel = (start: number) => {
@@ -68,15 +73,48 @@ describe('brand palette and first paint', () => {
     }
   });
 
+  it.each(
+    ['pastel', 'ocean', 'sage'].flatMap((name) =>
+      (['light', 'dark'] as const).map((mode) => [name, mode] as const),
+    ),
+  )('keeps text, actions and tiles readable in the %s palette with %s', (name, mode) => {
+    const block = new RegExp(
+      `\\[data-palette='${name}'\\]\\[data-theme='${mode}'\\]\\s*\\{([^}]+)\\}`,
+      'u',
+    ).exec(paletteSource)?.[1];
+    const override = Object.fromEntries(
+      [...(block ?? '').matchAll(/(--sp-[\w-]+):\s*([^;]+);/gu)].map((match) => [
+        match[1] ?? '',
+        match[2] ?? '',
+      ]),
+    );
+    expect(Object.keys(override).length).toBeGreaterThan(10);
+    const palette: Record<string, string> = { ...(mode === 'light' ? light : dark), ...override };
+    const color = (token: string) => palette[token] ?? '';
+    for (const surface of ['--sp-bg', '--sp-surface', '--sp-surface-raised'])
+      for (const text of ['--sp-text', '--sp-text-muted', '--sp-text-subtle', '--sp-primary'])
+        expect(
+          contrast(color(text), color(surface)),
+          `${text} on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+    for (const tile of ['tile-1', 'tile-2', 'tile-3', 'tile-4', 'ink'])
+      expect(
+        contrast(color(`--sp-on-${tile}`), color(`--sp-${tile}`)),
+        tile,
+      ).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color('--sp-on-primary'), color('--sp-primary'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color('--sp-border-strong'), color('--sp-surface'))).toBeGreaterThanOrEqual(3);
+  });
+
   it('uses the same dark palette for an explicit or system preference', () => {
     expect(systemDark).toEqual(dark);
   });
 
   it.each([
-    ['light', true, 'light', '#edf3f9'],
-    ['dark', false, 'dark', '#080f20'],
-    ['system', true, 'dark', '#080f20'],
-    ['system', false, 'light', '#edf3f9'],
+    ['light', true, 'light', '#efefed'],
+    ['dark', false, 'dark', '#0b0b0b'],
+    ['system', true, 'dark', '#0b0b0b'],
+    ['system', false, 'light', '#efefed'],
   ])('resolves %s with system dark=%s before paint', (stored, systemDark, resolved, color) => {
     const root = { dataset: {} as Record<string, string>, style: { colorScheme: '' } };
     let metaColor = '';

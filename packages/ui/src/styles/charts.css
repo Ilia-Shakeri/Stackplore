@@ -1,0 +1,76 @@
+/* Chart color schemes. Slot order is checked for color-vision separation on each surface. */
+:root,
+[data-theme='light'] {
+  --chart-vivid-1: #257de0;
+  --chart-vivid-2: #f47230;
+  --chart-vivid-3: #00a383;
+  --chart-vivid-4: #c98500;
+  --chart-vivid-5: #e0588f;
+  --chart-vivid-6: #008a17;
+  --chart-vivid-7: #6a4ce2;
+  --chart-vivid-8: #dc3c3d;
+  --chart-lagoon-1: #0f6e9e;
+  --chart-lagoon-2: #e0643a;
+  --chart-lagoon-3: #17a2a2;
+  --chart-lagoon-4: #7a5cd6;
+  --chart-lagoon-5: #4b9b46;
+  --chart-lagoon-6: #c2418c;
+  --chart-lagoon-7: #2f6fde;
+  --chart-lagoon-8: #a8761a;
+  --chart-sunset-1: #d9480f;
+  --chart-sunset-2: #0088a8;
+  --chart-sunset-3: #d6336c;
+  --chart-sunset-4: #b87300;
+  --chart-sunset-5: #7b3fc9;
+  --chart-sunset-6: #a83232;
+  --chart-sunset-7: #1971c2;
+  --chart-sunset-8: #b0439f;
+  --chart-mono-1: #121212;
+  --chart-mono-2: #8e8e89;
+  --chart-mono-3: #4f4f4c;
+  --chart-mono-4: #a6a6a1;
+  --chart-mono-5: #2e2e2c;
+  --chart-mono-6: #7d7d78;
+  --chart-mono-7: #636360;
+  --chart-mono-8: #b4b4af;
+  --chart-neutral-1: #55555a;
+  --chart-neutral-2: #a0a09b;
+}
+
+[data-theme='dark'],
+[data-surface='ink'] {
+  --chart-vivid-1: #338ced;
+  --chart-vivid-2: #e76624;
+  --chart-vivid-3: #00a888;
+  --chart-vivid-4: #d28e05;
+  --chart-vivid-5: #e24d8b;
+  --chart-vivid-6: #0aac23;
+  --chart-vivid-7: #9887ef;
+  --chart-vivid-8: #eb6263;
+  --chart-lagoon-1: #3b9fd4;
+  --chart-lagoon-2: #e8764a;
+  --chart-lagoon-3: #1fb0a6;
+  --chart-lagoon-4: #9b83f0;
+  --chart-lagoon-5: #63ab4e;
+  --chart-lagoon-6: #dd6aa6;
+  --chart-lagoon-7: #5b8ff0;
+  --chart-lagoon-8: #c48a2c;
+  --chart-sunset-1: #e0662c;
+  --chart-sunset-2: #24a3b8;
+  --chart-sunset-3: #ea5f92;
+  --chart-sunset-4: #c78a1c;
+  --chart-sunset-5: #9f7bf0;
+  --chart-sunset-6: #e06060;
+  --chart-sunset-7: #4a94e6;
+  --chart-sunset-8: #cf6cc0;
+  --chart-mono-1: #ededeb;
+  --chart-mono-2: #8e8e8a;
+  --chart-mono-3: #c4c4bf;
+  --chart-mono-4: #6c6c68;
+  --chart-mono-5: #ffffff;
+  --chart-mono-6: #a9a9a5;
+  --chart-mono-7: #7c7c77;
+  --chart-mono-8: #d6d6d2;
+  --chart-neutral-1: #c9c9c4;
+  --chart-neutral-2: #74746f;
+}

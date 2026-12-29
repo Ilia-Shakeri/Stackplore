@@ -65,7 +65,7 @@ its SHA-256 entries identify the exact legal file bytes.
 The separate `stackplore-postgres` Linux amd64 image derives from the official
 PostgreSQL 17.11 Alpine image fixed in [database policy](deploy/postgres-image.json).
 It preserves that engine and entrypoint and rebuilds the unchanged `gosu` 1.19
-source with Go 1.26.10 to replace its vulnerable older standard library.
+source with Go 1.26.12 to replace its vulnerable older standard library.
 
 The [PostgreSQL COPYRIGHT](deploy/licenses/postgresql/COPYRIGHT) is an exact copy
 from [REL_17_11](https://github.com/postgres/postgres/blob/REL_17_11/COPYRIGHT),
@@ -114,15 +114,16 @@ source commit and hash; they are not represented as a file shipped in the 2024
 package. The supplement is bound to that exact package version and installed
 manifest hash. It does not permit a fallback for other missing license files.
 
-## Inter
+## Urbanist
 
-- Package: `@fontsource-variable/inter` version `5.3.0`
-- Package source: <https://www.npmjs.com/package/@fontsource-variable/inter>
-- Font source: <https://github.com/rsms/inter>
-- Copyright: Copyright 2016 The Inter Project Authors
+- Package: `@fontsource-variable/urbanist` version `5.3.0`
+- Package source:
+  <https://www.npmjs.com/package/@fontsource-variable/urbanist>
+- Font source: <https://github.com/coreyhu/Urbanist>
+- Copyright: Copyright 2021 The Urbanist Project Authors
 - License: SIL Open Font License, Version 1.1
 - License copy:
-  [apps/web/public/licenses/fonts/inter-OFL-1.1.txt](apps/web/public/licenses/fonts/inter-OFL-1.1.txt)
+  [apps/web/public/licenses/fonts/urbanist-OFL-1.1.txt](apps/web/public/licenses/fonts/urbanist-OFL-1.1.txt)
 
 ## Vazirmatn
 

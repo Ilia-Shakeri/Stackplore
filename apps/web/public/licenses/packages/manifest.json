@@ -6,7 +6,7 @@
     "packages/ui",
     "packages/api-client"
   ],
-  "lockfile_sha256": "759292bed34cf0a99fa50388a57966a01151ef1909e75daac21dc723baec8ca3",
+  "lockfile_sha256": "994723fbc68474b5289a911be37236b23cc962a1e56a15c8ae0237221ede0757",
   "packages": [
     {
       "identity": "@floating-ui/core@1.8.0",
@@ -73,18 +73,18 @@
       ]
     },
     {
-      "identity": "@fontsource-variable/inter@5.3.0",
-      "name": "@fontsource-variable/inter",
+      "identity": "@fontsource-variable/urbanist@5.3.0",
+      "name": "@fontsource-variable/urbanist",
       "version": "5.3.0",
       "declared_license": "OFL-1.1",
-      "package_json_sha256": "1075dffa0a9ec739bdee2af296b481d2867d305d41be9e0439ca3313d3ad1298",
+      "package_json_sha256": "36ea0273ededa82a63b43437b6cbfffbebc20f34b7db43008cd654c5725dc734",
       "legal_origin": "installed-package",
       "supplement": null,
       "files": [
         {
           "source": "LICENSE",
-          "path": "apps/web/public/licenses/packages/_fontsource-variable_inter-804d16d57c83/LICENSE",
-          "sha256": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345"
+          "path": "apps/web/public/licenses/packages/_fontsource-variable_urbanist-59c050f3be24/LICENSE",
+          "sha256": "d8c6282d9c21c49ecf65ed1f98e4eaefff8d6cd32e9725bb3c7360fe47d32f47"
         }
       ]
     },

@@ -274,7 +274,7 @@ mock برای صحت کد؛ پردازندهٔ واقعی برای کیفیت؛ 
 
 مرجع‌های محلی: [معماری](architecture.md)، [امنیت](security.md)، [تست](testing.md)،
 [قرارداد فعلی](../contracts/openapi.yaml)، [سیاست PostgreSQL](adr/0011-postgresql-primary-persistence.md)،
-[مرز نوشتن](adr/0006-read-only-and-guarded-mutations.md)، [نگه‌داری](observations.fa.md) و [انتشار](releasing.md).
+[مرز نوشتن](adr/0006-read-only-and-guarded-mutations.md)، [نگه‌داری](observations.fa.md) و [انتشار](operations/release.fa.md).
 
 ### رسید تاریخیِ بازبینی فقط‌طرح — ۲۰۲۶-۱۰-۱۹
 

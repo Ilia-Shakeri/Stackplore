@@ -5,6 +5,7 @@ import type {
   ProductResourcePage,
 } from '@stackplore/api-client';
 import { TechnicalText } from '@stackplore/ui';
+import type { CSSProperties } from 'react';
 import { useLocale } from '../../i18n';
 import { availabilityLabel, dataAllowed, resourceHref } from './exploration-ui';
 
@@ -41,7 +42,7 @@ export function OverviewInsights({
           </a>
         ))}
       </nav>
-      <section aria-labelledby="overview-environments">
+      <section className="insight-section" aria-labelledby="overview-environments">
         <h2 id="overview-environments">{t('insight.environments')}</h2>
         {dataAllowed(environments.availability) ? (
           <>
@@ -67,22 +68,22 @@ export function OverviewInsights({
           <p>{availabilityLabel(environments.availability, t)}</p>
         )}
       </section>
-      <section aria-labelledby="overview-consumers">
+      <section className="insight-section" aria-labelledby="overview-consumers">
         <h2 id="overview-consumers">{t('insight.consumers')}</h2>
         <p>{t('insight.loaded')}</p>
         {dataAllowed(metrics.availability) ? (
           <div className="trend-grid">
             {(['cpu.usage.cores', 'memory.usage.bytes'] as const).map((name) => (
-              <div key={name}>
+              <div className="insight-card" key={name}>
                 <h3>
                   {t(name === 'cpu.usage.cores' ? 'product.metric.cpu' : 'product.metric.memory')}
                 </h3>
-                <ol>
+                <ol className="insight-rank">
                   {metrics.items
                     .filter((item) => item.name === name)
                     .sort((a, b) => b.value - a.value || a.resource_id.localeCompare(b.resource_id))
                     .slice(0, 5)
-                    .map((item) => {
+                    .map((item, _, ranked) => {
                       const resource = names.get(item.resource_id);
                       return (
                         <li key={item.id}>
@@ -91,7 +92,6 @@ export function OverviewInsights({
                           ) : (
                             <a href={resourceHref(resource)}>{resource.name}</a>
                           )}
-                          :{' '}
                           <TechnicalText>
                             {formatNumber(
                               name === 'memory.usage.bytes' ? item.value / 1048576 : item.value,
@@ -103,6 +103,15 @@ export function OverviewInsights({
                                 : 'product.metric.cores',
                             )}
                           </TechnicalText>
+                          <span
+                            className="insight-rank__meter"
+                            aria-hidden="true"
+                            style={
+                              {
+                                '--share': item.value / (ranked[0]?.value || 1),
+                              } as CSSProperties
+                            }
+                          />
                         </li>
                       );
                     })}
@@ -120,13 +129,13 @@ export function OverviewInsights({
           <p role="status">{t('product.observation.partial')}</p>
         ) : null}
       </section>
-      <section aria-labelledby="overview-events">
+      <section className="insight-section" aria-labelledby="overview-events">
         <h2 id="overview-events">{t('insight.events')}</h2>
         {events === null ? (
           <p>{t('product.source.unavailable')}</p>
         ) : dataAllowed(events.availability) ? (
           <>
-            <ol>
+            <ol className="insight-events insight-card">
               {events.items.slice(0, 10).map((event) => (
                 <li key={event.id}>
                   <time dateTime={event.occurred_at}>
@@ -135,7 +144,10 @@ export function OverviewInsights({
                       timeStyle: 'short',
                     })}
                   </time>{' '}
-                  <span>{t(`explore.events.severity.${event.severity}`)}</span> {event.summary}
+                  <span className={`severity-chip severity-chip--${event.severity}`}>
+                    {t(`explore.events.severity.${event.severity}`)}
+                  </span>{' '}
+                  <span>{event.summary}</span>
                 </li>
               ))}
             </ol>

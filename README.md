@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/brand/stackplore-mark-192.webp" alt="Stackplore" width="88">
+<img src="apps/web/public/brand/stackplore-pwa-192.png" alt="Stackplore" width="88">
 
 # Stackplore
 
@@ -32,7 +32,7 @@ Docker and Kubernetes differ in collection coverage, permissions and supported a
 | Track | Version | Evidence |
 | --- | --- | --- |
 | Stable | [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3), database schema 17 | Independently verified public artifacts. [Release receipt](docs/evidence/1.0.3/README.md) |
-| Version 2 preview | [2.0.0-alpha.8.35](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.35), database schema 22 | Exact-tag browser, active Compose and Helm, package scans and signed files. [Release evidence](docs/evidence/2.0.0-alpha.8.35/README.md) |
+| Version 2 preview | [2.0.0-alpha.8.37](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.37), database schema 22 | Exact-tag browser, active Compose and Helm, package scans and signed files. [Release evidence](docs/evidence/2.0.0-alpha.8.37/README.md) |
 
 Stable version 2 acceptance remains open. On Intel Xeon 6975P-C, the 8.32 foreground-priority profile passed the active load threshold and the balanced profile exceeded it. Independent response review and a field pilot are pending. Each installation also needs its own provider-permission, alert-delivery, recovery and capacity checks. [Stable checklist](docs/v2/stable-release-checklist.md) · [Capacity and deployment evidence](docs/v2/stage9-preparation.md)
 
@@ -73,7 +73,7 @@ for the current version 2 chart preview.
 | Connect a source or configure alerts | [Source settings](docs/observations.md) · [Alerts and notifications](docs/alerts-notifications.md) · [Account and display settings](docs/settings.md) |
 | Run and support an installation | [Operator guides](docs/README.md#install-and-operate) · [Troubleshooting](docs/operations/troubleshooting.md) |
 | Build an integration or contribute | [Architecture](docs/architecture.md) · [HTTP contract](contracts/openapi.yaml) · [Contributing](CONTRIBUTING.md) |
-| Check release status or next work | [Changelog](CHANGELOG.md) · [Version 2 delivery ledger](docs/v2/implementation.md) · [Product review in Persian](docs/product-review.fa.md) |
+| Check release status or next work | [Changelog](CHANGELOG.md) · [Version 2 delivery ledger](docs/v2/implementation.md) · [Product review](docs/product-review.md) · [بازبینی فارسی](docs/product-review.fa.md) |
 
 ## Support and license
 

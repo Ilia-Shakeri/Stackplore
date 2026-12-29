@@ -15,7 +15,16 @@ remains historical evidence.
 
 ## Current compiler security patch
 
-Current source pins Go 1.26.10 for the application and rebuilt gosu 1.19.
+Current source pins Go 1.26.12 for the application and rebuilt gosu 1.19.
+The [December 28 package scan](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52389514372)
+flagged CVE-2026-97044, CVE-2026-97048, CVE-2026-97049 and CVE-2026-97053
+in the helper's 1.26.10 standard library. Both container builders use the
+same pinned Go image. Verify the extracted binaries and images on each release.
+
+The [subsequent native scan](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52390362233)
+also reported CVE-2026-97044 in `golang.org/x/net` v0.62.0. The candidate
+uses v0.64.0 and its required module versions. The earlier compiler patch
+addressed the following advisory.
 [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809), alias CVE-2026-111943,
 adds a crypto/x509 denylist for distrusted intermediate certificates; the
 [official advisory](https://raw.githubusercontent.com/golang/vulndb/master/data/osv/GO-2026-6809.json)

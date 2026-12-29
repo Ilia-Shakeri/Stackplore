@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { expect, test, type Page, type Route, type Response, type Request } from '@playwright/test';
 import axe from 'axe-core';
 
+import { captureHostedFrontend, chooseBrowserTheme } from './frontend-design-proof';
+
 // Real browser/client; closed synthetic private HTTP replies. No processor starts.
 export async function assistantJourney(
   page: Page,
@@ -208,16 +210,28 @@ export async function assistantJourney(
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const html = page.locator('html');
     const initialTheme = await html.getAttribute('data-theme-preference');
-    const themeControl = page.getByRole('banner').getByRole('combobox', {
-      name: locale === 'fa' ? 'پوسته' : 'Theme',
+    const panelHeading = panel.getByRole('heading', {
+      name: label('assistant.title'),
       exact: true,
     });
-    await panel
-      .getByRole('heading', { name: label('assistant.title'), exact: true })
-      .scrollIntoViewIfNeeded();
-    for (const theme of ['light', 'dark']) {
-      await themeControl.selectOption(theme);
+    for (const theme of ['light', 'dark'] as const) {
+      await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
+      await panelHeading.evaluate((heading) => {
+        heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      });
+      await expect
+        .poll(() =>
+          panel.evaluate((element) => {
+            const color = getComputedStyle(element).color;
+            const values = element.querySelectorAll('.assistant__range [data-ui-technical]');
+            return (
+              values.length > 0 &&
+              Array.from(values).every((value) => getComputedStyle(value).color === color)
+            );
+          }),
+        )
+        .toBe(true);
       await page.evaluate(axe.source);
       const violations = await panel.evaluate(async (element) => {
         const result = await window.axe.run(element, {
@@ -228,9 +242,30 @@ export async function assistantJourney(
         });
         return result.violations.map(({ id, nodes }) => ({
           id,
-          targets: nodes.map(({ target }) => target),
+          targets: nodes.map(({ target, any: checks }) => ({
+            target,
+            colors: checks.flatMap(({ data }) => {
+              if (typeof data !== 'object' || data === null) return [];
+              const { fgColor, bgColor, contrastRatio } = data as Record<string, unknown>;
+              if (
+                typeof fgColor !== 'string' ||
+                typeof bgColor !== 'string' ||
+                !/^#[\da-f]{6}$/iu.test(fgColor) ||
+                !/^#[\da-f]{6}$/iu.test(bgColor) ||
+                typeof contrastRatio !== 'number'
+              )
+                return [];
+              return [{ foreground: fgColor, background: bgColor, contrastRatio }];
+            }),
+          })),
         }));
       });
+      if (violations.length > 0 && captureHostedFrontend) {
+        await page.screenshot({
+          animations: 'disabled',
+          path: `../../.tmp/workspace-design/assistant-contrast-${locale}-${role}-${theme}.png`,
+        });
+      }
       expect(violations, `Assistant ${locale} ${role} ${theme} accessibility`).toEqual([]);
       await page.screenshot({
         animations: 'disabled',
@@ -238,7 +273,11 @@ export async function assistantJourney(
         path: test.info().outputPath(`assistant-${locale}-${role}-${theme}-desktop.png`),
       });
     }
-    await themeControl.selectOption(initialTheme ?? 'light');
+    await chooseBrowserTheme(
+      page,
+      locale,
+      initialTheme === 'dark' || initialTheme === 'system' ? initialTheme : 'light',
+    );
     // Keep one narrow-screen smoke check; the complete journey above is desktop.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(input).toBeVisible();

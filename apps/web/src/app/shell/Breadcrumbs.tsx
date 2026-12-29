@@ -17,7 +17,8 @@ export function Breadcrumbs() {
   const environment = readEnvironment(view.search);
   const breadcrumbs = getBreadcrumbs(pathname, t);
 
-  if (breadcrumbs.length === 0) {
+  // A top-level page already carries its name in the heading and the header.
+  if (breadcrumbs.length < 2) {
     return null;
   }
 

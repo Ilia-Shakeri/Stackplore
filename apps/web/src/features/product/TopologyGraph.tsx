@@ -1,5 +1,16 @@
 import type { ProductRelationship, ProductResource } from '@stackplore/api-client';
 import { sliceCodePoints } from '@stackplore/api-client';
+import { IconButton } from '@stackplore/ui';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Focus,
+  Maximize,
+  ZoomIn,
+  ZoomOut,
+} from '@stackplore/ui/icons';
 import {
   useEffect,
   useMemo,
@@ -30,6 +41,12 @@ interface TopologyGraphProps {
 }
 const groupingValues = ['scope', 'environment', 'kind', 'none'] as const;
 const neighborhoodValues = ['all', 'neighbors', 'upstream', 'downstream'] as const;
+const panControls = [
+  { direction: 'Left', Icon: ChevronLeft, x: -80, y: 0 },
+  { direction: 'Right', Icon: ChevronRight, x: 80, y: 0 },
+  { direction: 'Up', Icon: ChevronUp, x: 0, y: -80 },
+  { direction: 'Down', Icon: ChevronDown, x: 0, y: 80 },
+] as const;
 function readGrouping(value: string): TopologyGrouping {
   return groupingValues.find((candidate) => candidate === value) ?? 'scope';
 }
@@ -298,41 +315,54 @@ export function TopologyGraph({ relationships, resources }: TopologyGraphProps) 
           </select>
         </label>
         <div className="topology-tools__buttons">
-          <button
+          <IconButton
+            aria-label={t('product.topology.zoomIn')}
+            title={t('product.topology.zoomIn')}
+            variant="outline"
             onClick={() => {
               zoom(0.15);
             }}
-            type="button"
           >
-            {t('product.topology.zoomIn')}
-          </button>
-          <button
+            <ZoomIn aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            aria-label={t('product.topology.zoomOut')}
+            title={t('product.topology.zoomOut')}
+            variant="outline"
             onClick={() => {
               zoom(-0.15);
             }}
-            type="button"
           >
-            {t('product.topology.zoomOut')}
-          </button>
-          <button onClick={fit} type="button">
-            {t('product.topology.fit')}
-          </button>
-          <button onClick={fullscreen} type="button">
-            {t('product.topology.fullscreen')}
-          </button>
-          {(['Left', 'Right', 'Up', 'Down'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
+            <ZoomOut aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            aria-label={t('product.topology.fit')}
+            title={t('product.topology.fit')}
+            variant="outline"
+            onClick={fit}
+          >
+            <Focus aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            aria-label={t('product.topology.fullscreen')}
+            title={t('product.topology.fullscreen')}
+            variant="outline"
+            onClick={fullscreen}
+          >
+            <Maximize aria-hidden="true" />
+          </IconButton>
+          {panControls.map(({ direction, Icon, x, y }) => (
+            <IconButton
+              key={direction}
+              aria-label={t(`topology.pan${direction}`)}
+              title={t(`topology.pan${direction}`)}
+              variant="outline"
               onClick={() => {
-                setPan((point) => ({
-                  x: point.x + (value === 'Left' ? -80 : value === 'Right' ? 80 : 0),
-                  y: point.y + (value === 'Up' ? -80 : value === 'Down' ? 80 : 0),
-                }));
+                setPan((point) => ({ x: point.x + x, y: point.y + y }));
               }}
             >
-              {t(`topology.pan${value}`)}
-            </button>
+              <Icon aria-hidden="true" />
+            </IconButton>
           ))}
         </div>
       </div>

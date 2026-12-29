@@ -9,6 +9,31 @@ export const captureHostedFrontend =
 
 type Locale = 'en' | 'fa';
 type Theme = 'dark' | 'light';
+const themes = {
+  en: { dark: 'Dark', light: 'Light', system: 'System' },
+  fa: { dark: 'تیره', light: 'روشن', system: 'سامانه' },
+};
+
+export function themeMenuTrigger(page: Page, locale: Locale) {
+  return page.getByRole('banner').getByRole('button', {
+    name: locale === 'fa' ? 'پوسته' : 'Theme',
+    exact: true,
+  });
+}
+
+export async function chooseBrowserTheme(
+  page: Page,
+  locale: Locale,
+  theme: keyof (typeof themes)['en'],
+) {
+  const trigger = themeMenuTrigger(page, locale);
+  await trigger.click();
+  const menu = page.getByRole('menu');
+  await menu.getByRole('menuitemradio', { name: themes[locale][theme], exact: true }).click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+}
+
 type SignedView = 'setup' | 'login' | 'assistant-workspace' | 'preferences';
 
 export async function captureGuestFrontend(
@@ -65,10 +90,6 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
   const viewport = page.viewportSize();
   const html = page.locator('html');
   const currentTheme = await html.getAttribute('data-theme-preference');
-  const control = page.getByRole('banner').getByRole('combobox', {
-    name: locale === 'fa' ? 'پوسته' : 'Theme',
-    exact: true,
-  });
   await page.setViewportSize({ width: 1280, height: 960 });
   try {
     if (view === 'setup' || view === 'login') {
@@ -82,7 +103,7 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
       expect(formEmpty, 'Capture requires a blank authentication form.').toBe(true);
     }
     for (const theme of ['dark', 'light'] as const) {
-      await control.selectOption(theme);
+      await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
       await page.evaluate(() => {
         globalThis.scrollTo(0, 0);
@@ -95,7 +116,11 @@ export async function captureSignedFrontend(page: Page, view: SignedView, locale
       await auditFrontendPage(page, view, locale, theme);
     }
   } finally {
-    await control.selectOption(currentTheme ?? 'light');
+    await chooseBrowserTheme(
+      page,
+      locale,
+      currentTheme === 'dark' || currentTheme === 'system' ? currentTheme : 'light',
+    );
     if (viewport !== null) await page.setViewportSize(viewport);
   }
 }
@@ -120,15 +145,15 @@ export async function verifyHostedTopbarBounds(
           header.querySelectorAll('a, button, input, select'),
           (element) => element.getBoundingClientRect(),
         ).filter((box) => box.width > 0 && box.height > 0);
-        const current = header.querySelector('.breadcrumbs [aria-current="page"]');
-        const breadcrumbsFit =
+        const current = header.querySelector('.shell-tabs [aria-current]');
+        const activeTabFits =
           viewportWidth < 1024 ||
           (current !== null &&
             current.clientWidth > 0 &&
             current.scrollWidth <= current.clientWidth + 1);
 
         return (
-          breadcrumbsFit &&
+          activeTabFits &&
           interactive.every(
             (box) =>
               box.left >= frame.left - 1 &&
@@ -160,7 +185,7 @@ export async function verifyHostedTopbarBounds(
 
 export async function verifyHostedGlassFallback(page: Page, theme: string) {
   if (!captureHostedFrontend || page.viewportSize()?.width !== 1280) return undefined;
-  const topbar = page.locator('.app-topbar');
+  const topbar = page.locator('.shell-tabs');
   await expect(topbar).toBeVisible();
   await expect(topbar).not.toHaveCSS('backdrop-filter', 'none');
 

@@ -19,6 +19,13 @@
   root.dataset.themePreference = preference;
   root.style.colorScheme = resolved;
 
+  try {
+    const palette = globalThis.localStorage.getItem('stackplore.palette');
+    root.dataset.palette = ['pastel', 'ocean', 'sage'].includes(palette) ? palette : 'mono';
+  } catch {
+    root.dataset.palette = 'mono';
+  }
+
   const themeColor = globalThis.document.querySelector('meta[name="theme-color"]');
-  themeColor?.setAttribute('content', resolved === 'dark' ? '#080f20' : '#edf3f9');
+  themeColor?.setAttribute('content', resolved === 'dark' ? '#0b0b0b' : '#efefed');
 })();

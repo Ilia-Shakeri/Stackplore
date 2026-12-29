@@ -1,7 +1,7 @@
 import { Boxes, ExternalLink, Gauge, MessagesSquare } from '@stackplore/ui/icons';
 import { useLocale } from '../i18n';
 import { useExplorationView } from '../features/product/exploration-ui';
-import { WorkspaceNavigation, workspaceHref } from '../features/product/WorkspaceNavigation';
+import { workspaceHref } from '../features/product/WorkspaceNavigation';
 import { useProductSource } from '../features/product/product-context';
 
 const topics = ['start', 'monitoring', 'assistant', 'security'] as const;
@@ -17,7 +17,6 @@ export function HelpPage() {
         <h1>{t('route.help.title')}</h1>
         <p>{t('route.help.description')}</p>
       </header>
-      <WorkspaceNavigation current="help" />
       <div className="help-layout">
         <nav className="help-topics" aria-label={t('help.topics')}>
           {topics.map((item) => (

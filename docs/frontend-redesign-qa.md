@@ -23,9 +23,10 @@ The baseline browser workflow tested source
 [Retained baseline guest images](images/frontend-glass/before) ·
 [Baseline authenticated dashboard images](images/2.0.0-alpha.8.32)
 
-The nine retained guest PNGs were extracted from a ZIP whose SHA-256
+The nine baseline guest PNGs were extracted from a ZIP whose SHA-256
 matched the Actions artifact digest
 `cbd3f00a5ff3e98645410f000d320d005a54163aa92b1f189e6b834fcce4bb68`.
+Five baseline captures share identical bytes with the [retained preview images](images/2.0.0-alpha.8.19). The gallery reuses those files.
 
 Record the after commit, workflow run, artifact links and any capture
 differences with the published report. Compare screenshots at the same
@@ -43,10 +44,10 @@ uses the same signed-in synthetic scenario.
 
 | View | Before | After |
 | --- | --- | --- |
-| Overview, English, dark | [![Overview before](images/frontend-glass/before/overview-en-1280-dark.png)](images/frontend-glass/before/overview-en-1280-dark.png) | [![Overview after](images/frontend-glass/after/overview-en-1280-dark.png)](images/frontend-glass/after/overview-en-1280-dark.png) |
-| Topology, Persian, light | [![Persian topology before](images/frontend-glass/before/topology-fa-1280-light.png)](images/frontend-glass/before/topology-fa-1280-light.png) | [![Persian topology after](images/frontend-glass/after/topology-fa-1280-light.png)](images/frontend-glass/after/topology-fa-1280-light.png) |
+| Overview, English, dark | [![Overview before](images/2.0.0-alpha.8.19/overview-en-1280-dark.png)](images/2.0.0-alpha.8.19/overview-en-1280-dark.png) | [![Overview after](images/frontend-glass/after/overview-en-1280-dark.png)](images/frontend-glass/after/overview-en-1280-dark.png) |
+| Topology, Persian, light | [![Persian topology before](images/2.0.0-alpha.8.19/topology-fa-1280-light.png)](images/2.0.0-alpha.8.19/topology-fa-1280-light.png) | [![Persian topology after](images/frontend-glass/after/topology-fa-1280-light.png)](images/frontend-glass/after/topology-fa-1280-light.png) |
 | Dashboard, English, dark | [![Dashboard before](images/2.0.0-alpha.8.32/dashboard-en-1280-dark.png)](images/2.0.0-alpha.8.32/dashboard-en-1280-dark.png) | [![Dashboard after](images/frontend-glass/after/dashboard-en-1280-dark.png)](images/frontend-glass/after/dashboard-en-1280-dark.png) |
-| Command palette, English, dark | [![Command palette before](images/frontend-glass/before/command-palette-en-1280-dark.png)](images/frontend-glass/before/command-palette-en-1280-dark.png) | [![Command palette after](images/frontend-glass/after/command-palette-en-1280-dark.png)](images/frontend-glass/after/command-palette-en-1280-dark.png) |
+| Command palette, English, dark | [![Command palette before](images/2.0.0-alpha.8.19/command-palette-en-1280-dark.png)](images/2.0.0-alpha.8.19/command-palette-en-1280-dark.png) | [![Command palette after](images/frontend-glass/after/command-palette-en-1280-dark.png)](images/frontend-glass/after/command-palette-en-1280-dark.png) |
 
 Open the [retained after gallery](images/frontend-glass/after) for more
 English and Persian views, including [light dashboard](images/frontend-glass/after/dashboard-fa-1280-light.png),

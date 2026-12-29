@@ -26,7 +26,7 @@ if (
   !Array.isArray(manifest.outputs) ||
   manifest.outputs.length !== specifications.size ||
   !Array.isArray(manifest.sources) ||
-  manifest.sources.length !== 3
+  manifest.sources.length !== 1
 )
   fail();
 const files = await readdir(directory);
@@ -102,22 +102,15 @@ for (const entry of manifest.outputs) {
   }
   bytes += info.size;
 }
-const sourceBytes = manifest.sources.reduce((total, source) => {
-  if (
-    !Number.isSafeInteger(source.bytes) ||
-    source.bytes <= 0 ||
-    !/^[a-f0-9]{64}$/u.test(source.sha256)
-  )
-    fail();
-  return total + source.bytes;
-}, 0);
+const [source] = manifest.sources;
+if (source.name !== 'docs/brand/stackplore-mark.svg') fail();
+const artwork = await readFile(new URL(`../${source.name}`, import.meta.url));
 if (
-  bytes !== manifest.optimized_total_bytes ||
-  sourceBytes !== manifest.original_total_bytes ||
-  bytes > 600 * 1024 ||
-  bytes / sourceBytes > 0.2
+  artwork.length !== source.bytes ||
+  createHash('sha256').update(artwork).digest('hex') !== source.sha256
 )
   fail();
+if (bytes !== manifest.optimized_total_bytes || bytes > 200 * 1024) fail();
 process.stdout.write(
-  `Brand assets pass: ${seen.size} files, ${bytes} bytes, ${(100 * (1 - bytes / sourceBytes)).toFixed(1)}% smaller than the three sources.\n`,
+  `Brand assets pass: ${seen.size} files, ${bytes} bytes, rendered from ${source.name}.\n`,
 );

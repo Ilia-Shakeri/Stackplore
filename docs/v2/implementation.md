@@ -1,5 +1,10 @@
 # Version 2 implementation ledger
 
+> Published **2.0.0-alpha.8.37**, schema 22, at `60f737f`. The
+> [published Linux archive](../evidence/2.0.0-alpha.8.37/README.md) passed
+> independent startup. The next preview changes the image pins and Go
+> compiler after the [failed security trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52389514372).
+
 > Published **2.0.0-alpha.8.35**, schema 22, at `340927f`. The
 > redesign preview passed its eight exact-tag jobs and completed the
 > signed package and scan workflow. Its lockfile pins the patched

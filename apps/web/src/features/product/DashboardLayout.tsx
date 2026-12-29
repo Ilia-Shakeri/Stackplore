@@ -1,5 +1,14 @@
-import { Button } from '@stackplore/ui';
-import { Settings } from '@stackplore/ui/icons';
+import { Button, IconButton } from '@stackplore/ui';
+import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  GripHorizontal,
+  Maximize,
+  RotateCw,
+  Settings,
+} from '@stackplore/ui/icons';
 import { Children, useId, useState, type ReactNode } from 'react';
 import { useLocale } from '../../i18n';
 import { useOptionalAuthSnapshot } from '../auth/auth-context';
@@ -85,6 +94,17 @@ export function BrowserDashboardLayout({
       setSaved(false);
     }
   };
+  const [dragged, setDragged] = useState<number | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const drop = (onto: number) => {
+    const from = layout.findIndex((panel) => panel.id === dragged);
+    const to = layout.findIndex((panel) => panel.id === onto);
+    const panel = layout[from];
+    if (panel === undefined || to < 0 || from === to) return;
+    const next = layout.filter((item) => item !== panel);
+    next.splice(to, 0, panel);
+    update(next);
+  };
   const move = (index: number, direction: number) => {
     const next = [...layout];
     const target = index + direction;
@@ -115,58 +135,60 @@ export function BrowserDashboardLayout({
               <strong id={`${editorId}-${String(panel.id)}`}>
                 {t(titles[panel.id] ?? 'product.trend.cpu')}
               </strong>
-              <label>
-                <input
-                  type="checkbox"
-                  aria-describedby={`${editorId}-${String(panel.id)}`}
-                  checked={panel.visible}
-                  onChange={() => {
-                    update(
-                      layout.map((item) =>
-                        item.id === panel.id ? { ...item, visible: !item.visible } : item,
-                      ),
-                    );
-                  }}
-                />
-                {t('dashboard.visible')}
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  aria-describedby={`${editorId}-${String(panel.id)}`}
-                  checked={panel.wide}
-                  onChange={() => {
-                    update(
-                      layout.map((item) =>
-                        item.id === panel.id ? { ...item, wide: !item.wide } : item,
-                      ),
-                    );
-                  }}
-                />
-                {t('dashboard.wide')}
-              </label>
-              <Button
-                size="sm"
+              <IconButton
+                aria-label={t('dashboard.visible')}
+                aria-describedby={`${editorId}-${String(panel.id)}`}
+                aria-pressed={panel.visible}
+                title={t('dashboard.visible')}
+                variant={panel.visible ? 'secondary' : 'outline'}
+                onClick={() => {
+                  update(
+                    layout.map((item) =>
+                      item.id === panel.id ? { ...item, visible: !item.visible } : item,
+                    ),
+                  );
+                }}
+              >
+                {panel.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+              </IconButton>
+              <IconButton
+                aria-label={t('dashboard.wide')}
+                aria-describedby={`${editorId}-${String(panel.id)}`}
+                aria-pressed={panel.wide}
+                title={t('dashboard.wide')}
+                variant={panel.wide ? 'secondary' : 'outline'}
+                onClick={() => {
+                  update(
+                    layout.map((item) =>
+                      item.id === panel.id ? { ...item, wide: !item.wide } : item,
+                    ),
+                  );
+                }}
+              >
+                <Maximize aria-hidden="true" />
+              </IconButton>
+              <IconButton
                 variant="secondary"
                 disabled={index === 0}
                 onClick={() => {
                   move(index, -1);
                 }}
                 aria-label={`${t('dashboard.up')}: ${t(titles[panel.id] ?? 'product.trend.cpu')}`}
+                title={t('dashboard.up')}
               >
-                {t('dashboard.up')}
-              </Button>
-              <Button
-                size="sm"
+                <ChevronUp aria-hidden="true" />
+              </IconButton>
+              <IconButton
                 variant="secondary"
                 disabled={index === layout.length - 1}
                 onClick={() => {
                   move(index, 1);
                 }}
                 aria-label={`${t('dashboard.down')}: ${t(titles[panel.id] ?? 'product.trend.cpu')}`}
+                title={t('dashboard.down')}
               >
-                {t('dashboard.down')}
-              </Button>
+                <ChevronDown aria-hidden="true" />
+              </IconButton>
             </li>
           ))}
         </ul>
@@ -177,6 +199,7 @@ export function BrowserDashboardLayout({
             update(defaults());
           }}
         >
+          <RotateCw aria-hidden="true" />
           {t('dashboard.reset')}
         </Button>
       </details>
@@ -190,6 +213,7 @@ export function BrowserDashboardLayout({
               update(defaults());
             }}
           >
+            <RotateCw aria-hidden="true" />
             {t('dashboard.restore')}
           </Button>
         </div>
@@ -199,7 +223,41 @@ export function BrowserDashboardLayout({
           <div
             key={panel.id}
             className={panel.wide ? 'dashboard-panel dashboard-panel--wide' : 'dashboard-panel'}
+            data-dragged={dragged === panel.id || undefined}
+            data-drop={(target === panel.id && dragged !== panel.id) || undefined}
+            onDragOver={(event) => {
+              if (dragged === null) return;
+              event.preventDefault();
+              setTarget(panel.id);
+            }}
+            onDrop={(event) => {
+              if (dragged === null) return;
+              event.preventDefault();
+              drop(panel.id);
+              setDragged(null);
+              setTarget(null);
+            }}
           >
+            {/* The customize list offers the same reordering with buttons. */}
+            <span
+              className="dashboard-panel__grip"
+              aria-hidden="true"
+              title={t('panel.move')}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', '');
+                const card = event.currentTarget.parentElement;
+                if (card !== null) event.dataTransfer.setDragImage(card, 24, 24);
+                setDragged(panel.id);
+              }}
+              onDragEnd={() => {
+                setDragged(null);
+                setTarget(null);
+              }}
+            >
+              <GripHorizontal />
+            </span>
             {panels[panel.id]}
           </div>
         ))}

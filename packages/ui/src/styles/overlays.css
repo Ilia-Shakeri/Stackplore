@@ -352,7 +352,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ui-dialog[data-state='open'],
-  .ui-drawer[data-state='open'] {
+  .ui-drawer[data-state='open'],
+  .ui-dropdown__content[data-state='open'] {
     animation: none;
   }
 }

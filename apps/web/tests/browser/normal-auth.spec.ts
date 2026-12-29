@@ -12,6 +12,8 @@ import {
   auditFrontendPage,
   captureHostedFrontend,
   captureSignedFrontend,
+  chooseBrowserTheme,
+  themeMenuTrigger,
   verifyHostedTopbarBounds,
 } from './frontend-design-proof';
 
@@ -62,17 +64,19 @@ async function logout(page: Page) {
 }
 
 async function verifyThemeControl(page: Page) {
-  const theme = page.getByRole('combobox', {
-    name: locale === 'fa' ? 'پوسته' : 'Theme',
-    exact: true,
-  });
-  await theme.selectOption('dark');
+  const trigger = themeMenuTrigger(page, locale);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitemradio', { checked: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await chooseBrowserTheme(page, locale, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await theme.selectOption('light');
+  await chooseBrowserTheme(page, locale, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await theme.selectOption('system');
+  await chooseBrowserTheme(page, locale, 'system');
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
-  await theme.selectOption('light');
+  await chooseBrowserTheme(page, locale, 'light');
 }
 
 test(`normal ${locale}: setup, recent authentication, role boundaries, history and logout`, async ({
@@ -113,13 +117,21 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     const dashboard = page.getByRole('region', { name: label('dashboard.title'), exact: true });
     await expect(dashboard).toBeVisible();
     await dashboard.getByText(label('dashboard.customize'), { exact: true }).click();
-    const visibility = dashboard.getByLabel(label('dashboard.visible'), { exact: true });
+    const visibility = dashboard.getByRole('button', {
+      name: label('dashboard.visible'),
+      exact: true,
+    });
+    const width = dashboard.getByRole('button', { name: label('dashboard.wide'), exact: true });
     await expect(visibility).toHaveCount(5);
     await expect(visibility.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
-    await expect(
-      dashboard.getByLabel(label('dashboard.wide'), { exact: true }).first(),
-    ).toHaveAccessibleDescription(label('product.trend.cpu'));
-    await visibility.first().uncheck();
+    await expect(width.first()).toHaveAccessibleDescription(label('product.trend.cpu'));
+    await expect(width.first()).toHaveAttribute('aria-pressed', 'false');
+    await width.first().press('Space');
+    await expect(width.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(dashboard.locator('.dashboard-panel--wide')).toHaveCount(1);
+    await expect(visibility.first()).toHaveAttribute('aria-pressed', 'true');
+    await visibility.first().press('Space');
+    await expect(visibility.first()).toHaveAttribute('aria-pressed', 'false');
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(4);
     await dashboard.getByRole('button', { name: label('dashboard.reset'), exact: true }).click();
     await expect(dashboard.locator('.dashboard-panel')).toHaveCount(5);
@@ -139,11 +151,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await expect(resource).toHaveAttribute('aria-pressed', 'true');
     await expect(trend.locator('.trend-plot-svg g[data-resource-id]')).toHaveCount(1);
     await trend.getByRole('button', { name: label('trend.allSeries'), exact: true }).press('Enter');
-    const theme = page.getByRole('combobox', {
-      name: locale === 'fa' ? 'پوسته' : 'Theme',
-      exact: true,
-    });
-    await theme.selectOption('dark');
+    await chooseBrowserTheme(page, locale, 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(trend.locator('.trend-plot-scale')).toBeVisible();
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'dark');
@@ -155,7 +163,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
       animations: 'disabled',
       fullPage: true,
     });
-    await theme.selectOption('light');
+    await chooseBrowserTheme(page, locale, 'light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'light');
     await page.evaluate(() => {
@@ -286,6 +294,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     ).toBe(true);
     if (captureHostedFrontend) {
       await page.goto('/settings/preferences');
+      await verifyHostedTopbarBounds(page, label('auth.userMenu.open'), 'Browser Administrator');
       await captureSignedFrontend(page, 'preferences', locale);
     }
 

@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-<img src="apps/web/public/brand/stackplore-mark-192.webp" alt="Stackplore" width="88">
+<img src="apps/web/public/brand/stackplore-pwa-192.png" alt="Stackplore" width="88">
 
 # Stackplore
 
@@ -30,7 +30,7 @@ Stackplore فهرست منابع Docker و Kubernetes، نقشهٔ ارتباط�
 | مسیر | نسخه | شاهد |
 | --- | --- | --- |
 | پایدار | [۱٫۰٫۳](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3)، طرح پایگاه دادهٔ ۱۷ | صحت فایل‌های عمومی مستقل بررسی شده است. [رسید انتشار](docs/evidence/1.0.3/README.md) |
-| پیش‌نمایش نسخهٔ ۲ | [۲٫۰٫۰ آزمایشی ۸٫۳۵](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.35)، طرح ۲۲ | تست مرورگر، نصب فعال Compose و Helm، و اسکن بسته‌ها پاس شدند. فایل‌های انتشار امضا دارند. [رسید انتشار](docs/evidence/2.0.0-alpha.8.35/README.md) |
+| پیش‌نمایش نسخهٔ ۲ | [۲٫۰٫۰ آزمایشی ۸٫۳۷](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.37)، طرح ۲۲ | تست مرورگر، نصب فعال Compose و Helm، و اسکن بسته‌ها پاس شدند. فایل‌های انتشار امضا دارند. [رسید انتشار](docs/evidence/2.0.0-alpha.8.37/README.md) |
 
 پذیرش نسخهٔ ۲ پایدار هنوز باز است. در آزمون ۸٫۳۲ روی Intel Xeon 6975P-C، تخصیص با اولویت درخواست از سقف بار عبور نکرد. تخصیص متوازن از سقف گذشت. ارزیابی مستقل پاسخ و پایلوت هم بازند. در هر نصب باید مجوز منبع، تحویل اعلان، بازیابی و ظرفیت همان محیط جداگانه بررسی شوند. [چک‌لیست نسخهٔ پایدار](docs/v2/stable-release-checklist.md) · [شواهد بار و استقرار](docs/v2/stage9-preparation.md)
 

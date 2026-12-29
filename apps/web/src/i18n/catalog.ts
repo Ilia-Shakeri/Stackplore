@@ -8,6 +8,8 @@ import topologyEn from '../features/product/topology.messages.en.json';
 import topologyFa from '../features/product/topology.messages.fa.json';
 import trendEn from '../features/product/trend.messages.en.json';
 import trendFa from '../features/product/trend.messages.fa.json';
+import panelEn from '../features/product/panel.messages.en.json';
+import panelFa from '../features/product/panel.messages.fa.json';
 import workspaceEn from '../features/product/workspace.messages.en.json';
 import workspaceFa from '../features/product/workspace.messages.fa.json';
 import explorationEn from '../features/product/exploration.messages.en.json';
@@ -51,6 +53,7 @@ const enCatalog = {
   ...authEn,
   ...topologyEn,
   ...trendEn,
+  ...panelEn,
   ...explorationEn,
   ...rulesEn,
   ...usersEn,
@@ -83,6 +86,7 @@ const faCatalog = {
   ...authFa,
   ...topologyFa,
   ...trendFa,
+  ...panelFa,
   ...explorationFa,
   ...rulesFa,
   ...usersFa,

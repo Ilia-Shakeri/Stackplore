@@ -1,7 +1,7 @@
 # Desktop workspaces
 
 The version 2 preview separates tasks into pages. This guide covers the
-2.0.0-alpha.8.35 interface on schema 22. Use the backup and rollback
+2.0.0-alpha.8.37 interface on schema 22. Use the backup and rollback
 procedure when upgrading an earlier installation. The stable checklist
 tracks capacity, independent quality review and the operator pilot.
 [Upgrade and rollback](operations/upgrade-rollback.md) · [Stable checklist](v2/stable-release-checklist.md)
@@ -28,6 +28,9 @@ settings pages. Monitoring puts the selected source beside the time range
 and gives each metric a labeled icon tab. Select a series in the legend
 or move the sample control by keyboard. The legend preserves every
 resource's exact observation at the selected timestamp.
+The dashboard editor uses labeled eye and width icons with a pressed state.
+The arrow icons move panels earlier or later. The topology toolbar has
+separate controls for zoom, fit, full screen and each pan direction.
 [Illustrated workflow](user-guide.md#monitor-and-customize) · [Design evidence](frontend-redesign-qa.md)
 
 ## Smart Assistant

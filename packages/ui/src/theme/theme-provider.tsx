@@ -100,7 +100,7 @@ export function ThemeProvider({
       themeColor.name = 'theme-color';
       document.head.append(themeColor);
     }
-    themeColor.content = resolvedTheme === 'dark' ? '#080f20' : '#edf3f9';
+    themeColor.content = resolvedTheme === 'dark' ? '#0b0b0b' : '#efefed';
   }, [resolvedTheme, theme]);
 
   const setTheme = useCallback(
