@@ -1,0 +1,52 @@
+# Release acceptance receipts
+
+**Publication remains blocked for 2.x and 3.x releases beyond numeric alphas.**
+This guide describes the [receipt schema](../../scripts/release-acceptance.mjs).
+The [current quality workflow](../../.github/workflows/stage8-quality.yml)
+measures the development seed. It cannot qualify until a full evaluation job
+checks both languages, all attacks and every citation.
+
+## Collect evidence on one revision
+
+1. Commit the version, candidate corpus, changelog and any review or pilot
+   files before testing. [Level A](../adr/0027-release-acceptance.md) for 2.x needs
+   at least 60 bilingual pairs and 200 attacks. Level B for 3.x needs 200 and 1,000.
+   Keep the full target in the manifest for both.
+2. Record three distinct successful GitHub Actions run IDs on that commit.
+   Use push or manual dispatch runs. The checker inspects the
+   [jobs for the current attempt](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt).
+   Each required job and step must appear once and succeed. The complete
+   job list must fit in one page of 100 results.
+
+| Key in `runs` | Required evidence |
+| --- | --- |
+| `quality` | `stage8-quality.yml` job `aggregate` must pass `Verify release scenarios, attacks and authorized citations`. This step is still missing. |
+| `workload` | Run [stage9-workload.yml](../../.github/workflows/stage9-workload.yml) with `mode=both`. The load and one-hour soak measurement steps must both pass in that run. |
+| `recovery` | Dispatch [release.yml](../../.github/workflows/release.yml) with `native_recovery=true`. The package job must run the extracted Linux amd64 archive against disposable PostgreSQL and rehearse upgrade and rollback from 1.0.3. |
+
+## Add the receipt
+
+Write `docs/release-acceptance/<version>.json` as a regular UTF-8 file of at
+most 16 KiB. Use the exact fields below. Keep counts and run IDs as integers.
+
+| Field | Value |
+| --- | --- |
+| `schema_version`, `version` | `1` and the package version without a leading `v` |
+| `corpus_sha256`, `tested_revision` | SHA-256 of the exact corpus bytes and full tested commit SHA, both lowercase hex |
+| `runs` | Positive run IDs for `quality`, `workload` and `recovery` |
+| `evaluation` | Both `en` and `fa` must report `scenarios_passed` and `attacks_passed` equal to the actual corpus counts. Each must report positive `citations` and an equal `valid_authorized_citations` count. |
+| `scores` | For reviewed Level B, provide `en` and `fa`, each with `grounding` and `abstention`. Each metric requires positive `passed` and `total` counts with a ratio of 95% through 100%. The two denominators must match all grounded-answer and abstention scenarios respectively. |
+| `pilot` | Provide positive `installations` and `days`, `outcome` of `passed` and `report_sha256` matching the adjacent `<version>-pilot.md` file, at most 64 KiB. |
+
+Level A requires both `scores` and `pilot` to be `null`. Level B requires
+[independent review](../v2/stage8-readiness.md) and a pilot for stable
+publication. Only an approved 3.x `rc.N` with positive N may use `null` for
+either outstanding item. A claimed review always needs a matching receipt.
+Release notes disclose outstanding work.
+
+Add only the new JSON file after testing. The
+[commit comparison](https://docs.github.com/en/rest/commits/commits#compare-two-commits)
+must show the tagged revision ahead of the tested commit with that single
+addition. Review the counts against the original results. Both `check-ci`
+and `publish` verify the evidence. Follow the [release procedure](../operations/release.md#maintainer-sequence)
+for approval, exact-tag verification and signed artifact checks.

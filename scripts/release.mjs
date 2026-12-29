@@ -4,7 +4,7 @@ import { lstat, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import process from 'node:process';
 import { releaseNotes } from './release-notes.mjs';
-import { checkCorpus } from './check-v2-corpus.mjs';
+import { readAcceptance, verifyAcceptanceRuns } from './release-acceptance.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
   checkDatabaseImageMetadata,
@@ -63,7 +63,7 @@ const assertTag = () => {
   }
 };
 
-const awaitVerification = async () => {
+const awaitVerification = async (proof) => {
   assertTag();
   const signal = globalThis.AbortSignal.timeout(30 * 60_000);
   let reference = (await request(`git/ref/tags/${encodeURIComponent(refName)}`, { signal })).object;
@@ -108,6 +108,7 @@ const awaitVerification = async () => {
       ) {
         throw new Error('A required exact-tag verification job did not pass.');
       }
+      await verifyAcceptanceRuns(proof, revision, request);
       process.stdout.write(`Exact-tag verification passed: ${run.html_url}\n`);
       return run;
     }
@@ -138,10 +139,8 @@ const readDatabaseDocument = async (name, maximum) => {
 };
 
 if (command === 'check-ci') {
-  if (version.startsWith('2.') && !/^2\.\d+\.\d+-alpha\.[0-9]+(?:\.[0-9]+)*$/u.test(version)) {
-    await checkCorpus(process.cwd(), { release: true });
-  }
-  await awaitVerification();
+  assertTag();
+  await awaitVerification(await readAcceptance(process.cwd(), version));
 } else if (command === 'metadata') {
   const database = checkDatabasePin(
     JSON.parse(await readFile('deploy/postgres-image.json', 'utf8')),
@@ -195,9 +194,7 @@ if (command === 'check-ci') {
   await writeFile(join(releaseDirectory, 'SHA256SUMS'), `${lines.join('\n')}\n`);
 } else if (command === 'publish') {
   assertTag();
-  if (version.startsWith('2.') && !/^2\.\d+\.\d+-alpha\.[0-9]+(?:\.[0-9]+)*$/u.test(version)) {
-    await checkCorpus(process.cwd(), { release: true });
-  }
+  const proof = await readAcceptance(process.cwd(), version);
   const names = await files();
   const targets = ['linux_amd64', 'linux_arm64', 'windows_amd64', 'darwin_amd64', 'darwin_arm64'];
   const expected = [
@@ -266,9 +263,16 @@ if (command === 'check-ci') {
   checkReleaseScan(databaseScan, databaseSbom, { database: true });
   checkDatabaseScanIdentity(databaseScan, database);
   checkDatabaseSbomIdentity(databaseSbom, database, databaseScan);
-  const verified = await awaitVerification();
+  const verified = await awaitVerification(proof);
   const changelog = await readFile('CHANGELOG.md', 'utf8');
-  const notes = releaseNotes(changelog, version, repository, revision);
+  const notes = [
+    releaseNotes(changelog, version, repository, revision),
+    proof.disclosure,
+    proof.path &&
+      `[Acceptance evidence](https://github.com/${repository}/blob/${revision}/${proof.path})`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   // Existing releases are never replaced, and partial uploads stay drafts for review.
   const releases = await request('releases?per_page=100');
   if (releases.some((release) => release.tag_name === refName))
@@ -318,7 +322,7 @@ if (command === 'check-ci') {
     if (!upload.ok) throw new Error(`Release upload failed (${upload.status}); draft retained.`);
   }
   // Keep a moved tag or a newly failed gate from publishing already uploaded assets.
-  await awaitVerification();
+  await awaitVerification(proof);
   await request(`releases/${release.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

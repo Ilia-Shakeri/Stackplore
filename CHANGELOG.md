@@ -1,6 +1,18 @@
 # Changelog
 
-## [2.0.0-alpha.8.39] - 2026-12-29
+## [2.0.0-alpha.8.41] - 2026-12-29
+
+- Apply [two release levels](docs/adr/0027-release-acceptance.md). Check the
+  source, bilingual results and required hosted jobs before publication.
+  Version 3 stable also needs independent reviews and a field pilot. The
+  current seed has 12 pairs and 18 attacks. Full evaluation is still open.
+- Show the old 10% comparison alongside the absolute 2.x fixture verdict.
+  The balanced profile failed at 38 to 49 ms on Intel and 30 to 43 ms on AMD.
+  Keep both results visible. Neither runner establishes production capacity.
+- Include the unpublished theme, layout and processor fixes from 8.38 and
+  8.39. Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.39] - Unreleased
 
 - Switch text, forms and backgrounds together when reduced motion is enabled.
   Keep the workspace gradients still so the browser can idle during a local

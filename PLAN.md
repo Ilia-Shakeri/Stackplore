@@ -2,16 +2,15 @@
 
 **Current milestone** — 2.0.0, schema 22. Stable [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3)
 and [preview 8.37](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.37)
-are published. Preview 8.38 is untagged. Start with the first open item below.
+are published. Previews 8.38–8.40 are untagged. Start with the first open item below.
 Read the [brief](docs/v3-brief.md), [rules](AGENTS.md) and [release policy](docs/adr/0026-integration-releases.md).
 
-## Current increment · 2.0.0-alpha.8.39
+## Current increment · 2.0.0-alpha.8.41
 
-- Base `origin/main` at `d0913b3`. Integrate `fix/preview-ci` into `v2/next` only after review and green checks.
-- [Main verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52491966120) failed in two jobs. Both languages showed dark text on dark backgrounds after a reduced-motion theme change. Both incident calls closed at 39,998 ms after seven successful reads. [Baseline check](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52497371311).
-- Make reduced-motion theme changes immediate and stop the full-screen background from animating continuously. Preserve gradients, focus feedback, entry motion and the 40-second deadline. Check both locales and themes, especially inherited form colors and the real desktop journeys.
-- Local checks passed on Node 24.18.0 with the frozen lockfile. Six focused web suites passed (111 tests), as did `test:release` (71), changed-file formatting, `lint:web`, `typecheck`, `check:locales`, `check:contracts`, `check:docs`, `check:version` and `check:runtime-images`. Full hosted checks remain open.
-- Require focused checks, eight verification jobs, integration checks, exact tag, publication and a disposable install. Compare live timings with the failing receipt. Keep failures visible.
+- [Main verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52491966120) failed contrast and processor deadlines. [PR 5](https://github.com/Ilia-Shakeri/Stackplore/pull/5) fixed both on `v2/next` with [8/8 green](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480924) at `667d9a3`. All 12 journeys passed. Incident calls took 14.8–16.0 s against the unchanged 40 s limit. Main remains unchanged.
+- [PR 6](https://github.com/Ilia-Shakeri/Stackplore/pull/6) removed one inventory read and passed [8/8](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52506919529), including real PostgreSQL. Hold that branch separately. The balanced workload failed its former 10% limit on [Intel](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480901) and [AMD](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52506918015). No speedup established.
+- Apply [ADR-0027](docs/adr/0027-release-acceptance.md) in `fix/release-acceptance`. Inspect false positives, mismatched revisions and partial runs. Require focused tests, eight verification jobs, fresh workload and soak, exact-tag checks, publication and disposable installation. Reconcile PR 6 with the tested policy before integrating it.
+- Local `pnpm run test:release` passed 75/75. `test:v2-corpus` suites plus the workload summary passed 60/61. Windows denied symlink creation in the unchanged link test. Verify that case on Linux. Formatting, `lint:web`, `typecheck`, `go vet ./...`, versions, images, docs, locales and contracts passed.
 
 ## Increments
 
@@ -19,7 +18,7 @@ All items after the current one are pending. Split large changes into separately
 
 | Milestone | Increments |
 | --- | --- |
-| **2.0.0** | **In progress** — browser contrast and processor timeouts from main · **Pending** — acceptance levels and release gate · larger evaluation set · install, upgrade and restore tests · release candidate · stable |
+| **2.0.0** | **Verified on integration** — browser contrast and processor timeouts · **In progress** — acceptance levels and release gate · **Pending** — larger evaluation set · install, upgrade and restore tests · release candidate · stable |
 | **2.1.0** | Evidence and image cleanup · docs and rule cleanup · code and script cleanup · new docs structure · encrypted secrets · provider interface and Chat Completions-compatible adapter · Ollama and other local servers · GPT API, Anthropic and Gemini · settings screen and data permissions · resource check · README and pictures · stable |
 | **2.2.0** | Channel framework and email · Telegram, Slack and Discord · combined rules, templates and preview · grouping and incidents · silences and maintenance · escalation and on-call · other channels and tickets · API tokens and docs · webhooks in and out · stable |
 | **2.3.0** | Agent identity and transport · host collectors · agent packages · website and certificate checks · exporter framework · PostgreSQL and MySQL · Redis and Nginx · more inputs · joined topology and templates · status page · stable |
@@ -29,6 +28,6 @@ All items after the current one are pending. Split large changes into separately
 
 ## Open gates and decisions
 
-- The balanced profile missed the 10% relative limit. Preserve that result. The next increment must define both acceptance levels and close the version 3 gate before changing release criteria.
-- Expand the development set from 12 pairs and 18 attacks. Prove install, 1.0.3 upgrade, backup, restore and rollback. Replace obsolete README images.
+- Keep reporting the 10% comparison. Use the existing absolute 2.x fixture limits for new runs only. Neither the load fixture nor the smoke journeys prove reference-scale performance.
+- Expand from 12 pairs and 18 attacks to 60 and 200. Run real evaluations in bounded shards. Reconcile both languages, attacks, assertions and authorized citations with the generated [receipt](docs/release-acceptance/README.md). The seed-only workflow cannot qualify. Prove install, 1.0.3 upgrade, backup, restore and rollback. Replace obsolete README images.
 - No decision needed now. Ask ilia before a candidate, main merge or stable tag. Raise independent review and field pilots when 2.4 starts. Keep planned features separate from published behavior.

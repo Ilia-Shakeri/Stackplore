@@ -1,18 +1,29 @@
 # Version 2 release acceptance
 
-Use the [version 2 roadmap](../roadmap-v2.md) for thresholds and supported
-scope. This checklist records the evidence needed to publish a release
-candidate and to accept stable 2.0. Maintainer execution uses GitHub Actions.
-Record the source SHA on every result. For downloaded assets, also record
-the tag, release ID and SHA-256 of the tested archive.
+Apply [Level A](../adr/0027-release-acceptance.md) to 2.x candidates and
+stable releases. Bind each result to its source SHA, version and corpus digest
+where applicable. For downloads, record the tag, release ID and archive SHA-256.
+Obtain [explicit approval](../adr/0026-integration-releases.md) before a
+candidate, a merge to `main` or a stable release. Record outstanding
+independent review and pilot work in every 2.x release note.
+
+For the 2.x workload, use the [absolute limits](stage9-preparation.md#current-workload-rule)
+and publish the off, idle and active p95 values. The balanced profile missed
+the former 10% limit on both [Intel](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480901)
+and [AMD](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52506918015).
+The earlier measurements below keep their original verdicts.
+
+Stable 3.0 also requires Level B, with 200 pairs, 1,000 adversarial cases,
+a sealed holdout, two independent reviewers, at least 95% grounding and 95%
+correct abstention per language, and a real pilot. These checks remain open.
 
 | Evidence | Work to verify | Current status |
 | --- | --- | --- |
-| Quality and security | Match the reviewed corpus to its digest. Run three held-out passes per supported pinned profile. Report authorization, grounding, abstention and security outcomes against the roadmap thresholds. Review telemetry and new policy/runtime coverage. | The public development corpus has 12 paired cases and 18 adversarial cases. The independent scored corpus and sealed holdout are pending. |
+| Quality and security | Require at least 60 distinct English/Persian pairs and 200 adversarial cases. Verify every automated case, every security-critical check and the validity and authorization of every citation. Review telemetry and new policy/runtime coverage. | The original public development set of 12 pairs and 18 adversarial cases falls short. See [evaluation requirements](stage8-readiness.md). |
 | Installed app | Test native, Compose and Helm with the feature off and on. Record engine/profile, access restrictions, provider coverage, quotas, stop switch and graceful cleanup. | Hosted Compose and Helm passed with the feature off and with the profile enabled during a processor outage at `6014a27`. Real processing passed outside the installed containers. Hosted Compose and Helm both passed active processing at 3509352. The alpha.8.17 jobs passed both installations with fully qualified processor image references. Both active installation checks passed again on the [alpha.8.19 tag](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/46888524103). Earlier Helm lookup failures remain in the Stage 9 record. Pilot evidence is pending. |
 | Upgrade and recovery | Verify the matching archive and backup, each interrupted upgrade boundary, rollback to a separate target and current-schema restore. Check the expected restore generation and old-session revocation. | The branch-built Linux archive at `3472da6` passed the interruption before migration 18 commit, upgrade, rollback and schema 22 restore. The alpha.8.12 branch-built Linux archive repeated the migration 18 and schema 22 checks successfully. The alpha.8.17 Linux amd64 rehearsal passed every pending pre-commit boundary from migration 18 through 22, plus upgrade, rollback and current-schema restore. The published archive digest matches the rehearsal archive. |
 | Load and lifecycle | Match CPU allocation, database and workload for the off/on comparison. Record p95, waits and memory. Complete the 60-minute test and 100 real cancel/reconnect/restart cycles. | At `3472da6`, the one-hour read/interface soak and 100 real transport cycles passed. The alpha.8.5 tag at `6014a27` measured 32/57 ms off/on, outside the limit. An alpha.8.6 run at eda5601 measured 47/70 ms with disjoint CPU sets and also missed the limit. Alpha.8.10 measured 44/60 ms and alpha.8.13 measured 28/36 ms. Both missed the ceiling. The alpha.8.16 attempt measured 25/36 ms and also missed the ceiling. Bilingual browser reconnect passed at dab57a7. The alpha.8.6 one-hour rerun completed 100 interface cycles and all 8,000 reads. The alpha.8.11 hosted matrix passed all 100 cancellation, replay, graceful restart and abrupt restart cycles. Both alpha.8.18 load attempts lacked a complete result after the Persian deadline. The alpha.8.19 lifecycle rerun passed 100/100, and its separate one-hour read and interface soak completed 100 cycles, 8,000 reads and 200 health checks. Its worst per-cycle read p95 was 191 ms. Its three-core load measurements were 105/66 ms on AMD and 54/84 ms on Intel. The Intel run missed the 10% ceiling. API-only p95 increased in both runs. See the [capacity receipts](../evidence/2.0.0-alpha.8.19/README.md). See the Stage 9 evidence for exact timings. |
-| Pilot | Record the opted-in environment, supported providers, profile settings, limits, both desktop languages, recovery and operator sign-off. | No opted-in pilot or sign-off is available. |
+| Pilot for stable 3.0 | Record the opted-in environment, supported providers, profile settings, limits, both desktop languages, recovery and operator sign-off. | No opted-in pilot or sign-off is available. |
 | Release candidate and stable | Freeze support scope and operational docs. Verify CI, signed provenance, vulnerabilities and licenses for each source. Test the actual stable downloads independently, including native recovery on the declared platforms. | Hosted verifiers passed against the published alpha.8.19 Linux amd64 archive and PostgreSQL image, including checksums, provenance and native startup in guest and normal modes. See the [release evidence](../evidence/2.0.0-alpha.8.19/README.md). Release candidate and stable artifact acceptance are pending. |
 
 ## December 5 follow-up
@@ -55,9 +66,9 @@ keeping the 6975P-C repeat open. [Full receipt](../evidence/2.0.0-alpha.8.28/REA
 The one-thread `read-priority` experiment at `25c5278` passed the specified
 feature-off/active capacity gate on Intel Xeon 6975P-C. End-to-end p95 was
 29 ms off and 27 ms busy with full overlap. The separate enabled-idle
-diagnostic measured 24/27 ms and exceeded 10 percent. Acceptance still
-requires the supported installation profile and the independent quality
-and pilot evidence. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
+diagnostic measured 24/27 ms and exceeded 10 percent. At that checkpoint
+the supported installation profile, independent review and pilot were
+outstanding. [Exact receipt](../evidence/2.0.0-alpha.8.31/README.md).
 
 Both new one-hour soak jobs passed. On `583f97b` and `307c98d`, each
 completed 100 cycles, 8,000 reads and 200 health checks with the application,
@@ -132,8 +143,15 @@ artifact receipts attached to their original versions.
 
 ## فارسی
 
-برای پذیرش نسخهٔ پایدار، رسید هر تست باید به شناسهٔ همان کد و در صورت
-دانلود، هش همان فایل وصل باشد. جدول بالا وضعیت سنجشِ مستقل، نصب، ارتقا،
+طبق [تصمیم ۲۷](../adr/0027-release-acceptance.md)، سطح A برای نسخه‌های ۲
+دست‌کم ۶۰ جفت سناریو، ۲۰۰ آزمون خصمانه، قبولی همهٔ آزمون‌های خودکار و
+امنیتی بحرانی و استنادهای معتبر و مجاز می‌خواهد. حدهای مطلق بار ملاک‌اند.
+شکست پروفایل متوازن در برابر سقف قبلی ۱۰٪ باید در گزارش بماند. در یادداشت
+انتشار بنویسید که داوری مستقل و اجرای آزمایشی واقعی هنوز انجام نشده‌اند.
+این دو شرط برای انتشار پایدار ۳٫۰ لازم‌اند.
+
+رسید هر آزمون را به شناسهٔ کد و هش فایل دریافت‌شده پیوند دهید.
+جدول بالا وضعیت ارزیابی، نصب، ارتقا،
 بار، دوام و پایلوت را نشان می‌دهد. برای فایلِ پایدار، امضا و هش را طبق
 [راهنمای انتشار](../operations/release.fa.md) بررسی کنید و تستِ اجرا و
 بازیابی را روی همان فایلِ دانلودشده ثبت کنید. پذیرش پایلوت به محیط
