@@ -51,6 +51,9 @@ or release. Implementation and source-bound proof remain in the active plan.
 [ADR-0026](0026-integration-releases.md) defines integration branches, alpha
 publication and maintainer approval for candidates, main and stable releases.
 
+[ADR-0027](0027-release-acceptance.md) sets the technical floor for 2.x and
+independent evaluation and pilot requirements for stable 3.x.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

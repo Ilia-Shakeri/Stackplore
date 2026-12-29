@@ -20,7 +20,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { summarizeSeedEvaluation, seedEvaluationOutputTokens } from './seed-evaluation.mjs';
 import { checkCorpus } from './check-v2-corpus.mjs';
-import { validateFeatureLoad, validateSoak, validateWorkload } from './stage9-workload.mjs';
+import {
+  evaluateLoad,
+  validateSoak,
+  validateWorkload,
+  workloadPolicy,
+} from './stage9-workload.mjs';
 import { workloadCPUSet, assertCPUSet, workloadCPUEnvironment } from './stage9-cpu.mjs';
 
 const archiveHash = 'ef0db60597825a63534a536bd60d3c290cf82631b2a48461278dc2c9eb436c25';
@@ -977,9 +982,19 @@ async function main() {
       )
         throw new Error('hosted_processor.browser_failed');
       if (workload === 'true') {
+        const source = process.env.GITHUB_SHA;
+        const version = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8')).version;
+        workloadPolicy(version);
+        const soak = process.env.SP_STAGE9_SOAK === 'true';
+        if (!soak)
+          report.workload_absolute = {
+            source_revision: source,
+            version,
+            status: 'failed',
+            release_accepted: false,
+          };
         const load = await metadata('hosted-load.json');
         const observed = await metadata('hosted-inference-normal-en.json');
-        report.workload = validateWorkload(load, observed, process.env.GITHUB_SHA);
         const resources = await metadata('hosted-resources.json');
         if (resources.status !== 'passed') throw new Error('hosted_processor.workload_resources');
         report.workload_resources = {
@@ -987,18 +1002,26 @@ async function main() {
           samples: resources.samples,
           last_elapsed_ms: resources.last_elapsed_ms,
         };
-        if (process.env.SP_STAGE9_SOAK === 'true') {
-          report.soak = validateSoak(await metadata('hosted-soak.json'), process.env.GITHUB_SHA);
+        if (soak) {
+          report.workload = validateWorkload(load, observed, source);
+          report.soak = validateSoak(await metadata('hosted-soak.json'), source);
         } else {
-          const baseline = await metadata('hosted-feature-off.json');
-          report.feature_comparison = validateFeatureLoad(
-            baseline,
+          const gate = evaluateLoad({
+            version,
+            source,
+            baseline: await metadata('hosted-feature-off.json'),
             load,
-            observed,
-            process.env.GITHUB_SHA,
-          );
-          if (report.feature_comparison.status !== 'passed')
-            throw new Error('hosted_processor.workload_regression');
+            inference: observed,
+            resources,
+            serverOff: await metadata('hosted-server-timing-off.json'),
+            serverOn: await metadata('hosted-server-timing-on.json'),
+          });
+          report.workload = gate.workload;
+          report.feature_comparison = gate.feature_comparison;
+          report.workload_absolute = gate.workload_absolute;
+          if (gate.workload_absolute.status !== 'passed')
+            throw new Error('hosted_processor.workload_absolute');
+          if (gate.status !== 'passed') throw new Error('hosted_processor.workload_regression');
         }
       }
       await measure();

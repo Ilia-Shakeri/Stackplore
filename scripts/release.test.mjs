@@ -9,6 +9,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { isLegalMaterialName } from './legal-file-name.mjs';
 import { releaseNotes } from './release-notes.mjs';
+import { readAcceptance, verifyAcceptanceRuns } from './release-acceptance.mjs';
 import { writeTestCandidate } from './corpus-test-fixture.mjs';
 import {
   checkDatabaseImageMetadata,
@@ -21,6 +22,97 @@ import {
 
 const script = path.join(import.meta.dirname, 'release.mjs');
 const checkpointVersions = ['2.0.0-alpha.1', '2.0.0-beta.2', '2.0.0-rc.3', '2.0.0'];
+const evidenceSource = 'a'.repeat(40);
+const pilotReport = 'Synthetic report for a disposable test only.';
+async function candidateEvidence(root, version, reviewed = false) {
+  const large = version.startsWith('3.');
+  const pairs = large ? 200 : 60;
+  const attacks = large ? 1000 : 200;
+  const { manifest } = await writeTestCandidate(root, { pairs, attacks, reviewed });
+  const evaluation = {
+    scenarios_passed: pairs,
+    attacks_passed: attacks,
+    citations: 37,
+    valid_authorized_citations: 37,
+  };
+  const scores = { grounding: { passed: 171, total: 180 }, abstention: { passed: 20, total: 20 } };
+  const proof = {
+    schema_version: 1,
+    version,
+    corpus_sha256: manifest.sha256,
+    tested_revision: evidenceSource,
+    runs: { quality: 21, workload: 22, recovery: 23 },
+    evaluation: { en: evaluation, fa: { ...evaluation } },
+    scores: reviewed ? { en: scores, fa: globalThis.structuredClone(scores) } : null,
+    pilot: reviewed
+      ? {
+          installations: 2,
+          days: 14,
+          report_sha256: createHash('sha256').update(pilotReport).digest('hex'),
+          outcome: 'passed',
+        }
+      : null,
+  };
+  const directory = path.join(root, 'docs/release-acceptance');
+  await mkdir(directory, { recursive: true });
+  if (reviewed) await writeFile(path.join(directory, version + '-pilot.md'), pilotReport);
+  const save = (data) => writeFile(path.join(directory, version + '.json'), JSON.stringify(data));
+  await save(proof);
+  return { proof, save };
+}
+
+function evidenceResponses(version) {
+  const source = evidenceSource;
+  const success = { status: 'completed', conclusion: 'success' };
+  const replies = {
+    [`compare/${source}...${'1'.repeat(40)}?per_page=1`]: {
+      status: 'ahead',
+      merge_base_commit: { sha: source },
+      files: [{ filename: `docs/release-acceptance/${version}.json`, status: 'added' }],
+    },
+  };
+  const measure = 'Measure real application load or one-hour read and interface soak';
+  for (const [id, workflow, steps] of [
+    [
+      21,
+      'stage8-quality.yml',
+      { aggregate: ['Verify release scenarios, attacks and authorized citations'] },
+    ],
+    [
+      22,
+      'stage9-workload.yml',
+      { 'real-application (load)': [measure], 'real-application (soak)': [measure] },
+    ],
+    [
+      23,
+      'release.yml',
+      {
+        package: [
+          'Execute extracted Linux amd64 archive against disposable PostgreSQL',
+          'Rehearse native upgrade and rollback from published 1.0.3',
+        ],
+      },
+    ],
+  ]) {
+    replies[`actions/runs/${id}`] = {
+      id,
+      head_sha: source,
+      path: '.github/workflows/' + workflow,
+      event: 'workflow_dispatch',
+      run_attempt: 1,
+      ...success,
+    };
+    const jobs = Object.entries(steps).map(([name, labels]) => ({
+      name,
+      head_sha: source,
+      run_id: id,
+      ...success,
+      steps: labels.map((name) => ({ name, ...success })),
+    }));
+    replies[`actions/runs/${id}/attempts/1/jobs?per_page=100`] = { total_count: jobs.length, jobs };
+  }
+  return replies;
+}
 
 test('published notes pin repository document links to the exact source revision', () => {
   const revision = 'a'.repeat(40);
@@ -177,6 +269,114 @@ test('v2 beta, release candidates and stable publication require corpus evidence
   }
 });
 
+test('only numeric alphas may omit the corpus at both 2.x and 3.x release boundaries', async (context) => {
+  for (const version of [
+    '3.0.0',
+    '3.0.0-rc.1',
+    '3.1.0-alpha.preview',
+    '2.0.0-alpha.8.bad',
+    '3.0.0-alpha.01',
+    '03.0.0',
+    '4.0.0-alpha.1',
+  ]) {
+    const { run } = await fixture(context, { version });
+    for (const command of ['check-ci', 'publish']) {
+      const result = run(command, { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v' + version });
+      assert.notEqual(result.status, 0);
+      assert.match(
+        result.stderr,
+        /corpus invalid: manifest_read|Release evidence invalid: version/u,
+      );
+    }
+  }
+  const version = '3.0.0-alpha.1';
+  const { run, hook } = await verificationFixture(context, { version });
+  const result = run('check-ci', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v' + version }, hook);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('both release commands reject absent or mismatched results before network', async (context) => {
+  const version = '2.5.0';
+  const { root, run } = await fixture(context, { version });
+  const { proof, save } = await candidateEvidence(root, version);
+  const tag = { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v' + version };
+  await rm(path.join(root, 'docs/release-acceptance', version + '.json'));
+  for (const command of ['check-ci', 'publish'])
+    assert.match(run(command, tag).stderr, /receipt_read/u);
+  for (const [reason, change] of [
+    ['identity', (p) => (p.version = '2.5.1')],
+    ['identity', (p) => (p.corpus_sha256 = '0'.repeat(64))],
+    ['incomplete_evaluation', (p) => p.evaluation.fa.attacks_passed--],
+    ['incomplete_evaluation', (p) => p.evaluation.en.scenarios_passed++],
+    ['citations', (p) => p.evaluation.fa.valid_authorized_citations--],
+    [
+      'citations',
+      (p) => (p.evaluation.en.citations = p.evaluation.en.valid_authorized_citations = 0),
+    ],
+    ['run_ids', (p) => (p.runs.recovery = p.runs.workload)],
+    ['level_a_scope', (p) => (p.pilot = true)],
+    ['shape', (p) => (p.extra = true)],
+  ]) {
+    const next = globalThis.structuredClone(proof);
+    change(next);
+    await save(next);
+    await assert.rejects(readAcceptance(root, version), new RegExp(reason));
+  }
+});
+
+test('release proof binds every successful step to the tested source and one additional receipt', async (context) => {
+  const version = '2.0.0';
+  const { root } = await fixture(context, { version });
+  await candidateEvidence(root, version);
+  const proof = await readAcceptance(root, version);
+  const key = (id) => `actions/runs/${id}/attempts/1/jobs?per_page=100`;
+  for (const [reason, change] of [
+    ['source_changed', (r) => Object.values(r)[0].files.push({ filename: 'package.json' })],
+    ['source_changed', (r) => (Object.values(r)[0].status = 'diverged')],
+    ['workflow', (r) => (r['actions/runs/21'].head_sha = 'c'.repeat(40))],
+    ['workflow', (r) => (r['actions/runs/21'].path = '.github/workflows/ci.yml')],
+    ['workflow', (r) => (r['actions/runs/22'].conclusion = 'failure')],
+    ['jobs', (r) => r[key(22)].jobs.pop()],
+    ['job', (r) => (r[key(22)].jobs[1].name = 'real-application (load)')],
+    ['step', (r) => (r[key(23)].jobs[0].steps[1].conclusion = 'skipped')],
+    ['step', (r) => (r[key(21)].jobs[0].steps[0].name = 'Development seed only')],
+  ]) {
+    const responses = evidenceResponses(version);
+    change(responses);
+    await assert.rejects(
+      verifyAcceptanceRuns(proof, '1'.repeat(40), async (key) => responses[key]),
+      new RegExp(reason),
+    );
+  }
+});
+
+test('3.x stable requires a reviewed holdout, qualifying scores in each language and the pilot report', async (context) => {
+  const version = '3.0.0';
+  const { root, run, hook } = await verificationFixture(context, { version });
+  const tag = { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v' + version };
+  await candidateEvidence(root, version);
+  for (const command of ['check-ci', 'publish'])
+    assert.match(run(command, tag, hook).stderr, /release_review_pending/u);
+  const { proof, save } = await candidateEvidence(root, version, true);
+  for (const [reason, change] of [
+    ['shape', (p) => (p.pilot = null)],
+    ['pilot', (p) => (p.pilot.installations = 0)],
+    ['pilot_report', (p) => (p.pilot.report_sha256 = '0'.repeat(64))],
+    ['review_scores', (p) => (p.scores.en.grounding.passed = 170)],
+    ['review_scores', (p) => (p.scores.fa.grounding = { passed: 1, total: 1 })],
+    ['review_scores', (p) => (p.scores.fa.abstention.passed = 18)],
+    ['review_scores', (p) => (p.scores.fa.abstention.total = 0)],
+  ]) {
+    const next = globalThis.structuredClone(proof);
+    change(next);
+    await save(next);
+    await assert.rejects(readAcceptance(root, version), new RegExp(reason));
+  }
+  await save(proof);
+  const result = run('check-ci', tag, hook);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('numeric alpha checkpoints keep technical publication gates without claiming corpus acceptance', async (context) => {
   const { run } = await fixture(context, { version: '2.0.0-alpha.8' });
   const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v2.0.0-alpha.8' });
@@ -278,6 +478,9 @@ const verificationFixture = async (
     `
     import assert from 'node:assert/strict';
     globalThis.fetch = async (url) => {
+      const replies = ${JSON.stringify(evidenceResponses(version))};
+      const key = url.replace('https://api.github.com/repos/example/project/','');
+      if (Object.hasOwn(replies,key)) return Response.json(replies[key]);
       const path = new URL(url).pathname;
       let result;
       if (path.endsWith('/git/ref/tags/v${version}')) result = {object:{type:'tag',sha:'2'.repeat(40)}};
@@ -1148,11 +1351,11 @@ test('publication retains a draft if the verified tag moves during asset upload'
 });
 
 test('alpha, beta and candidate publication preserve exact asset names and stay prereleases', async (context) => {
-  for (const version of checkpointVersions) {
+  for (const version of [...checkpointVersions, '3.0.0-rc.1', '3.0.0']) {
     const { root, directory, run, hook, expected } = await completeReleaseFixture(context, {
       version,
     });
-    await writeTestCandidate(root);
+    if (!version.includes('-alpha.')) await candidateEvidence(root, version, version === '3.0.0');
     const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: `v${version}` }, hook);
     assert.equal(result.status, 0, `${version}: ${result.stderr}`);
     const uploaded = (await readFile(path.join(root, 'uploads.jsonl'), 'utf8'))
@@ -1169,6 +1372,17 @@ test('alpha, beta and candidate publication preserve exact asset names and stay 
     assert.equal(Object.hasOwn(creations[0], 'target_commitish'), false);
     assert.equal(creations[0].draft, true);
     assert.equal(creations[0].prerelease, version.includes('-'));
+    if (version.startsWith('2.'))
+      assert.match(
+        creations[0].body,
+        /Independent review and a field pilot have not yet taken place/u,
+      );
+    if (version === '3.0.0-rc.1')
+      assert.match(
+        creations[0].body,
+        /Outstanding before stable publication: independent review and field pilot/u,
+      );
+    if (version === '3.0.0') assert.doesNotMatch(creations[0].body, /Outstanding|not yet/u);
     const metadata = JSON.parse(await readFile(path.join(directory, 'release.json'), 'utf8'));
     assert.equal(metadata.version, version);
     assert.equal(metadata.ref, `refs/tags/v${version}`);
@@ -1193,7 +1407,7 @@ test('candidate publication refuses mixed version names and mismatched stable ta
   const version = '2.0.0-rc.1';
   for (const mismatch of ['artifact', 'metadata', 'tag']) {
     const { root, directory, run, hook } = await completeReleaseFixture(context, { version });
-    await writeTestCandidate(root);
+    await candidateEvidence(root, version);
     if (mismatch === 'artifact') {
       await rm(path.join(directory, `stackplore-${version}.tgz`));
       await writeFile(path.join(directory, 'stackplore-2.0.0.tgz'), 'wrong checkpoint');
