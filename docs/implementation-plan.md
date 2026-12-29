@@ -1,5 +1,35 @@
 # Stackplore active implementation evidence
 
+## December 29, 2026 · Preview 8.38 handoff
+
+The last code revision is [`2d9e0d5`](https://github.com/Ilia-Shakeri/Stackplore/commit/2d9e0d524e3b1b29d76199c5f4aa5c149e41ad40)
+on `v2/runbooks-prep`, schema 22. This is an untagged candidate.
+[8.37](evidence/2.0.0-alpha.8.37/README.md) remains the published preview.
+See the [desktop guide](desktop-workspaces.md), [release changes](../CHANGELOG.md)
+and [dependency corrections](../SECURITY.md).
+
+| Revision | GitHub Actions evidence | Result at handoff |
+| --- | --- | --- |
+| `ca0afef` | [Verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473751323) · [Lifecycle](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473956113) | Eight jobs passed, including desktop, active Compose and Helm. All 100 recovery cycles passed. |
+| `1d1d9e2` | [Development quality](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52476598202) · [Balanced load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52476603253) | 72/72 structurally complete, zero rejected. AMD EPYC 9V74 end-to-end p95 was 43 ms off, 34 ms idle and 32 ms active. All 80 active reads overlapped generation. |
+| `2d9e0d5` | [Package trial](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52477299396) | Scans, signing and eight Linux amd64 recovery checks passed, including five interrupted migrations. No public release. |
+| `2d9e0d5` | [Lifecycle](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52477342705) · [Repeat](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52478879763) | Shard 9 stopped in the cancellation phase of cycle 87 with an unexpected HTTP status. The receipt does not identify the status or request. Repeat result pending at handoff. |
+| `2d9e0d5` | [Verification](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52477297368) · [Evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52479192127) · [Load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52477303678) · [Soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52477339016) | Seven verification jobs passed. Final browser result, evaluation, load and one-hour soak were pending at handoff. Use the linked runs for later results. |
+
+The newest trial archive SHA-256 for Linux amd64 is
+`ced4d5d78c2bb16e9a30bc3e36439b05598c843792951eb68635005d38fc6a9a`.
+The [stable checklist](v2/stable-release-checklist.md) still requires
+repeatable capacity on supported hardware, independent review, a sealed
+holdout, an opted-in field pilot and verification of actual release assets.
+
+### وضعیت تحویل
+
+کد `2d9e0d5` نامزد پیش‌نمایش ۸٫۳۸ است. اسکن، امضا و بازیابی بستهٔ آزمایشی
+موفق بود. خطای لغو در چرخهٔ ۸۷ ثبت شد. در زمان تحویل، نتیجهٔ تکرار آزمون
+و سنجش‌های نهایی هنوز قطعی نبود. نتیجهٔ ۷۲ از ۷۲ روی `1d1d9e2` مربوط به
+ساختار پاسخ‌هاست. ارزیابی انسانی مستقل، پایلوت و پذیرش نسخهٔ پایدار باقی است.
+[راهنمای دسکتاپ](desktop-workspaces.fa.md) · [نقشهٔ راه](roadmap-v2.fa.md)
+
 **2026-12-29 — runtime checks.** At `ca0afef`, Actions ran
 `stage9-workload` with `mode=load` and `cpu_profile=balanced`,
 `stage9-lifecycle` with `real_runtime=true` and `release` with

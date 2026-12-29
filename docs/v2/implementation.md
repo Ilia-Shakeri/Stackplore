@@ -1,5 +1,10 @@
 # Version 2 implementation ledger
 
+**December 29, 2026.** Preview 8.38 is an untagged candidate at `2d9e0d5`.
+[Handoff and run links](../implementation-plan.md) include the passing
+package trial and the failed cancellation cycle. The published baseline
+remains 8.37.
+
 > Published **2.0.0-alpha.8.37**, schema 22, at `60f737f`. The
 > [published Linux archive](../evidence/2.0.0-alpha.8.37/README.md) passed
 > independent startup. The next preview changes the image pins and Go

@@ -1,6 +1,8 @@
 # Changelog
 
-## [2.0.0-alpha.8.38] - 2026-12-29
+## [2.0.0-alpha.8.38] - Unreleased
+
+[December 29 handoff and validation results](docs/implementation-plan.md)
 
 - Shorten the desktop monitoring header and use the singular CPU unit at one core.
 - Require structurally complete development passes in the quality workflow.

@@ -69,7 +69,9 @@ uncertain result. All three involved Persian responses to the same public
 Kubernetes scenario. A [second measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52474477107)
 at `ca0afef` recorded 70 of 72, with one uncertain and one limited response
 in the same scenario. The following revision restores the concise,
-nonrepeating instruction for all Persian questions. Aggregation requires three disjoint pass
+nonrepeating instruction for all Persian questions. The [corrected run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52476598202)
+at `1d1d9e2` completed all 72 observations with no rejections. This establishes
+structural completion on the public seed only. Aggregation requires three disjoint pass
 IDs, the same exact source/profile pins, owned cleanup and complete observations.
 Runner measurements remain separate when hardware differs; this is not a
 same-hardware capacity comparison. Neither the three repeated passes nor the
