@@ -1,7 +1,7 @@
 # Desktop workspaces
 
 The version 2 preview separates tasks into pages. This guide covers the
-2.0.0-alpha.8.37 interface on schema 22. Use the backup and rollback
+2.0.0-alpha.8.38 candidate interface on schema 22. Use the backup and rollback
 procedure when upgrading an earlier installation. The stable checklist
 tracks capacity, independent quality review and the operator pilot.
 [Upgrade and rollback](operations/upgrade-rollback.md) · [Stable checklist](v2/stable-release-checklist.md)
@@ -32,6 +32,26 @@ The dashboard editor uses labeled eye and width icons with a pressed state.
 The arrow icons move panels earlier or later. The topology toolbar has
 separate controls for zoom, fit, full screen and each pan direction.
 [Illustrated workflow](user-guide.md#monitor-and-customize) · [Design evidence](frontend-redesign-qa.md)
+
+### Take a layout to a second browser
+
+1. Open **Monitoring → My dashboard → Customize dashboard**. Select
+   **Layout code** and copy the whole value. Save a copy of the destination
+   layout first if you want to restore it later.
+2. Open the same editor in the other browser. Paste the code and select
+   the check mark or press Enter. The X discards edits before applying.
+3. Check panel order, visibility and width. A code can hide every panel.
+   Use **Restore panels** to recover. If storage is blocked, copy the new
+   code before leaving the page.
+
+The code contains five panel IDs and two flags per panel. It carries no
+account, source, time range, access rights or observations. No background
+sync runs. Each browser retains its own changes.
+
+Repeated chart colors use distinct stroke patterns for up to ten traces per
+color. In forced colors there are ten patterns total. Select a resource to
+isolate it. Topology lists use extra columns when space permits, with the
+same reading order and 50-item pages.
 
 ## Smart Assistant
 

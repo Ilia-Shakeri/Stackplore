@@ -6,6 +6,15 @@ release gates, and the documentation and asset inventory. The baseline is
 the published 8.35 preview and its hosted receipts. Findings marked as
 release gates require evidence from the intended deployment.
 
+## December 29 follow-up
+
+Preview 8.38 adds explicit [layout transfer](desktop-workspaces.md#take-a-layout-to-a-second-browser)
+between browsers. The code only carries panel preferences. Account sync and
+conflict handling remain out of scope. Chart legends now match repeated-color
+strokes and retain them during focus. The topology list uses the available
+width without changing its page limit. See [Stage 9](v2/stage9-preparation.md)
+for both timed-out processor attempts and the separate passing soak.
+
 ## Release decision
 
 Keep 1.0.3 as the stable line and 2.x as a preview. The preview already

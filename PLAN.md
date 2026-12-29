@@ -1,5 +1,13 @@
 # Stackplore delivery plan
 
+**December 29, 2026.** Active branch `v2/runbooks-prep`, schema 22.
+[Published 8.37](docs/evidence/2.0.0-alpha.8.37/README.md) is the baseline
+for preview 8.38. Start with the [active implementation record](docs/implementation-plan.md)
+and [release gates](docs/v2/stable-release-checklist.md). Earlier entries
+below describe their own revisions and worktrees.
+
+## Historical implementation record
+
 **2026-11-01 execution rule:** local reads, edits and lightweight Git only;
 tests, services, builds, installs and scans use Actions. Desktop comes first.
 Published **2.0.0-alpha.5**, schema **18**, is immutable at

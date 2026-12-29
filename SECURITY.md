@@ -1,6 +1,13 @@
 # Security Policy
 
-## Current dependency correction
+## Web dependency correction
+
+The [December 28 source scan](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52392320031)
+reported CVE-2026-133245 in parse5 8.0.1 and CVE-2026-140097 in Vite 8.1.6.
+The preview pins parse5 8.1.1 with entities 9.0.0 and Vite 8.1.7 with
+Rolldown 1.1.7. The release scan still includes development dependencies.
+
+## Earlier dependency correction
 
 Current development retains exact dependency/tool pins and strict source,
 database, application-image and native-archive scans. On 2026-11-08, source

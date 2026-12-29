@@ -60,7 +60,7 @@ interface PlotProps {
   readonly start: bigint;
   readonly end: bigint;
   readonly title: string;
-  readonly unit: string;
+  readonly unitFor: (value: number) => string;
   readonly formatDate: ReturnType<typeof useLocale>['formatDate'];
   readonly formatNumber: ReturnType<typeof useLocale>['formatNumber'];
   readonly formatValue: (value: number) => string;
@@ -75,7 +75,7 @@ export function MetricTrendPlot({
   start,
   end,
   title,
-  unit,
+  unitFor,
   formatDate,
   formatNumber,
   formatValue,
@@ -348,7 +348,7 @@ export function MetricTrendPlot({
           {(height > 140 ? [1, 0.75, 0.5, 0.25, 0] : [1, 0.5, 0]).map((fraction) => (
             <span key={fraction} dir="auto">
               {formatCompactValue(maximum * fraction)}
-              {fraction === 1 ? ` ${unit}` : null}
+              {fraction === 1 ? ` ${unitFor(maximum)}` : null}
             </span>
           ))}
         </div>

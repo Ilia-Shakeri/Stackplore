@@ -54,6 +54,8 @@ A normal signed-in installation can also expose a synthetic **Demo** source. Sel
 
 *Topology of the synthetic checkout scenario in the `v2.0.0-alpha.8.33` guest check at 1280 pixels, light theme.*
 
+### Quick navigation
+
 Use **Ctrl+K** or **Command+K** to find a page by name or path. Use the arrow keys and **Enter** to open it, or **Escape** to close the palette. Supported source and view filters appear in the URL. Share links through a private channel when they include internal resource identifiers.
 
 ![Command palette with a page search box and a list of destinations](images/frontend-glass/after/command-palette-en-1280-dark.png)
@@ -68,6 +70,7 @@ Events apply text, severity and environment filters before paging. Log display f
 2. Use the chart and its data table together. Each line refers to one resource and its actual observation times. Restart and network values are counters in their displayed units. **Insights** (`/insights`) ranks consumers within the loaded observations. Use the matching full workspace for more rows.
 3. Choose **My dashboard** (`/monitoring?monitor=dashboard`), then **Customize dashboard**. Toggle **Show panel**, set **Full width**, or use **Move earlier** and **Move later**. **Reset layout** restores the defaults. If all panels are hidden, choose **Restore panels**. Drag the handle at the top of a panel to move it. The pencil button opens **Edit panel**, where a live preview shows the visualization, colors, line style, calculation, decimals and thresholds before you save.
 4. From `v2.0.0-alpha.8.22`, a live refresh within the same account, source and time range keeps the editor and keyboard focus in place. Layouts use browser storage for the current account, with separate guest storage. They contain layout choices and stay on that browser. If storage is blocked, the changes last for the visit and Stackplore shows a save notice.
+5. In preview 8.38, copy **Layout code** to move a layout to another browser. Paste the code in its editor and select the check mark. [What moves with the layout](desktop-workspaces.md#take-a-layout-to-a-second-browser)
 
 <details>
 <summary>Show the English dashboard in both themes</summary>

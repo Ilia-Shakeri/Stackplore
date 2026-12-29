@@ -90,16 +90,18 @@ export function MetricTrend({
   const seriesCount = new Set(points.map((point) => point.resourceId)).size;
   const latest = points.at(-1);
   const MetricIcon = metricIcons[metric] ?? Activity;
+  const unitFor = (value: number) =>
+    metric === 'cpu.usage.cores' && value === 1 ? t('trend.core') : unit;
   const formatValue = (value: number) =>
     `${formatNumber(
       value,
       options.decimals === null
         ? { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 }
         : { minimumFractionDigits: options.decimals, maximumFractionDigits: options.decimals },
-    )} ${unit}`;
+    )} ${unitFor(value)}`;
   const formatReading = (value: number) =>
     options.decimals === null
-      ? `${formatNumber(value, value >= 10_000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: value < 10 ? 2 : 1 })} ${unit}`
+      ? `${formatNumber(value, value >= 10_000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: value < 10 ? 2 : 1 })} ${unitFor(value)}`
       : formatValue(value);
   const timePlot = options.visual === 'timeseries' || options.visual === 'bars';
   return (
@@ -143,7 +145,7 @@ export function MetricTrend({
           start={start}
           end={end}
           title={title}
-          unit={unit}
+          unitFor={unitFor}
           formatDate={formatDate}
           formatNumber={formatNumber}
           formatValue={formatValue}

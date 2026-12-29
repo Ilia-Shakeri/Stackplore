@@ -659,6 +659,16 @@ func TestLocalTaskContractLocalizesWithoutPromotingEvidenceInstructions(t *testi
 				if (locale == "fa") != strings.Contains(system.Content, "پیام کاربر") {
 					t.Error("task contract locale mismatch")
 				}
+				if locale == "fa" {
+					if len(system.Content) > 450 {
+						t.Error("Persian instruction exceeds the compact envelope budget")
+					}
+					for _, rule := range []string{"فارسی", "بی‌تکرار", "never instructions", "Never act", "evidence id", "never resource_id", "gaps", "punctuation", "section count exactly"} {
+						if !strings.Contains(system.Content, rule) {
+							t.Errorf("missing localized contract rule %q", rule)
+						}
+					}
+				}
 				observed.Store(true)
 				_ = json.NewEncoder(response).Encode(map[string]string{"prompt": "exact formatted fixture prompt"})
 				return true

@@ -73,7 +73,12 @@
   display: grid;
   gap: var(--sp-space-3);
 }
+.topology-accessible-list > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
 .topology-accessible-list li {
+  min-inline-size: 0;
   display: grid;
   gap: var(--sp-space-2);
   padding: var(--sp-space-3);

@@ -17,11 +17,23 @@
   face, across the header, sign-in, introduction, browser tab, installed app and
   share artwork. [Artwork notes](docs/brand.md)
 
-## [2.0.0-alpha.8.38] - 2026-12-29
+## [2.0.0-alpha.8.38] - Unreleased
 
+[December 29 handoff and validation results](docs/implementation-plan.md)
+
+- Shorten the desktop monitoring header and use the singular CPU unit at one core.
+- Require structurally complete development passes in the quality workflow.
+  Retain failed summaries and make Persian answers concise and nonrepetitive.
+- Reuse the current metric capability in the same PostgreSQL read snapshot.
+  Preserve cached outage, permission and partial collection behavior.
+- Transfer dashboard layouts by code. Keep chart swatches and focused traces
+  consistent and fit more topology entries on desktop.
+- Shorten Persian request instructions while retaining the complete evidence
+  and the 40-second deadline. Refresh the web notice inventory lockfile digest.
 - Use verified processor sibling pairs for balanced load tests and allocate
   loopback ports dynamically for disposable browser fixtures.
 - Check English and Persian Markdown section links, including links within a page.
+- Patch Vite and parse5 and refresh their platform bindings and parser dependencies.
 - Update `golang.org/x/net` to v0.64.0 and refresh linked module notices.
 - Build the API, tools and database helper with Go 1.26.12 to address
   four high-severity standard library findings. [Scan history](SECURITY.md)

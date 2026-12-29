@@ -1017,12 +1017,15 @@ functionality before implementation and validation.
 
 ## 15. Smart Assistant and Smart Analysis — accepted version 2 design
 
-Status: **accepted for implementation, not shipped**, 2026-10-19. Follow
+The read-only workflow is available in version 2 previews. The
+[stable checklist](docs/v2/stable-release-checklist.md) tracks adoption
+and quality criteria that remain open. The design accepted on October 19,
+2026 follows
 [ADR-0014](docs/adr/0014-read-only-helper-scope-and-boundaries.md),
 [ADR-0015](docs/adr/0015-helper-durable-runtime-and-volatile-context.md),
 [ADR-0016](docs/adr/0016-helper-authority-and-egress-policy.md), and the
 [stage ledger](docs/v2/implementation.md). Existing section 1–14 acceptance
-remains the stable 1.0 baseline; this section adds the future 2.0 boundary.
+remains the stable 1.0 baseline. This section defines the 2.0 boundary.
 
 The helper starts only on an authenticated user's request. It explains scoped
 observations, cites server-issued evidence, identifies missing data, performs

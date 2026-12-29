@@ -101,7 +101,7 @@ jobs:
           node --input-type=module <<'NODE'
           import {readFile,lstat,writeFile} from 'node:fs/promises';
           import process from 'node:process';
-          import {combineSeedEvaluations} from './scripts/combine-seed-evaluations.mjs';
+          import {combineSeedEvaluations, requireStructuralCompletion} from './scripts/combine-seed-evaluations.mjs';
           import {assertHostedProcessorEnvironment} from './scripts/check-hosted-processor-linux.mjs';
           assertHostedProcessorEnvironment(process.platform,process.env);
           const parts=[];
@@ -115,8 +115,10 @@ jobs:
           const bytes=await readFile('tests/fixtures/assistant/corpus.seed.json');
           const summary=combineSeedEvaluations(manifest,bytes,parts,process.env.GITHUB_SHA);
           await writeFile('.tmp/stage8-evaluation-summary.json',JSON.stringify(summary,null,2)+'\n',{flag:'wx',mode:0o600});
+          requireStructuralCompletion(summary);
           NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: stage8-evaluation-summary
           path: .tmp/stage8-evaluation-summary.json
