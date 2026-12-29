@@ -6,7 +6,10 @@ test('tracks repeated headings, punctuation and explicit anchors', () => {
   const anchors = markdownAnchors(
     '## 9.5 Accessibility\n# Setup\n## Setup\n## Setup-1\n<a id="old-setup"></a>',
   );
-  assert.deepEqual([...anchors], ['95-accessibility', 'setup', 'setup-1', 'setup-1-1', 'old-setup']);
+  assert.deepEqual(
+    [...anchors],
+    ['95-accessibility', 'setup', 'setup-1', 'setup-1-1', 'old-setup'],
+  );
   assert.equal(anchors.has('renamed'), false);
 });
 
