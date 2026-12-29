@@ -135,48 +135,64 @@ export async function verifyHostedTopbarBounds(
   const topbar = page.locator('.app-topbar');
   const account = topbar.getByRole('button', { name: accountMenuLabel, exact: true });
 
+  const search = topbar.getByRole('searchbox');
+  // Header parts animate to their new size, so measure only once every transition has ended.
+  const controlsFit = async (width: number) => {
+    await page.evaluate(async () => {
+      const running = document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition);
+      await Promise.allSettled(running.map((animation) => animation.finished));
+    });
+    return topbar.evaluate((header, viewportWidth) => {
+      const frame = header.getBoundingClientRect();
+      const interactive = Array.from(
+        header.querySelectorAll('a, button, input, select'),
+        (element) => element.getBoundingClientRect(),
+      ).filter((box) => box.width > 0 && box.height > 0);
+      // Workspace pages are marked in the header tabs, and settings pages in the dock.
+      const current = document.querySelector(
+        '.shell-tabs [aria-current], .app-dock [aria-current]',
+      );
+      const activeItemFits =
+        viewportWidth < 1024 ||
+        (current !== null &&
+          current.clientWidth > 0 &&
+          current.scrollWidth <= current.clientWidth + 1);
+
+      return (
+        activeItemFits &&
+        interactive.every(
+          (box) =>
+            box.left >= frame.left - 1 &&
+            box.right <= frame.right + 1 &&
+            box.top >= frame.top - 1 &&
+            box.bottom <= frame.bottom + 1,
+        ) &&
+        interactive.every((left, index) =>
+          interactive
+            .slice(index + 1)
+            .every(
+              (right) =>
+                left.right <= right.left + 1 ||
+                right.right <= left.left + 1 ||
+                left.bottom <= right.top + 1 ||
+                right.bottom <= left.top + 1,
+            ),
+        )
+      );
+    }, width);
+  };
+
   try {
     for (const width of [360, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(account).toHaveAccessibleDescription(displayName);
-      const fits = await topbar.evaluate((header, viewportWidth) => {
-        const frame = header.getBoundingClientRect();
-        const interactive = Array.from(
-          header.querySelectorAll('a, button, input, select'),
-          (element) => element.getBoundingClientRect(),
-        ).filter((box) => box.width > 0 && box.height > 0);
-        const current = header.querySelector('.shell-tabs [aria-current]');
-        const activeTabFits =
-          viewportWidth < 1024 ||
-          (current !== null &&
-            current.clientWidth > 0 &&
-            current.scrollWidth <= current.clientWidth + 1);
-
-        return (
-          activeTabFits &&
-          interactive.every(
-            (box) =>
-              box.left >= frame.left - 1 &&
-              box.right <= frame.right + 1 &&
-              box.top >= frame.top - 1 &&
-              box.bottom <= frame.bottom + 1,
-          ) &&
-          interactive.every((left, index) =>
-            interactive
-              .slice(index + 1)
-              .every(
-                (right) =>
-                  left.right <= right.left + 1 ||
-                  right.right <= left.left + 1 ||
-                  left.bottom <= right.top + 1 ||
-                  right.bottom <= left.top + 1,
-              ),
-          )
-        );
-      }, width);
-      expect(fits, `Signed-in toolbar controls fit and stay separate at ${String(width)}px.`).toBe(
-        true,
-      );
+      const message = `Signed-in toolbar controls fit and stay separate at ${String(width)}px`;
+      expect(await controlsFit(width), `${message}.`).toBe(true);
+      await search.focus();
+      expect(await controlsFit(width), `${message} with search open.`).toBe(true);
+      await search.blur();
     }
   } finally {
     await page.setViewportSize(viewport);
