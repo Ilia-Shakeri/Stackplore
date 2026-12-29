@@ -234,7 +234,7 @@ state; unavailable or mixed observations are not converted to healthy values.
 Long names/scopes are visually bounded while full accessible details remain
 available. The list provides the equivalent facts. Quick navigation opens from
 the header or Ctrl+K/Command+K, supports Up/Down, Enter and Escape, preserves
-the source and respects the current role; [user guide](user-guide.md#quick-navigation).
+the source and respects the current role; [user guide](user-guide.md#explore-an-environment).
 
 Resource nodes and relationships have separate bounded page controls. A partial
 notice remains while either server result has more pages. A relationship whose
