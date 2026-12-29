@@ -1,10 +1,13 @@
 # Desktop workspaces
 
 The version 2 preview separates tasks into pages. This guide covers the
-2.0.0-alpha.8.38 candidate interface on schema 22. Use the backup and rollback
+2.0.0-alpha.8.39 candidate interface on schema 22. Use the backup and rollback
 procedure when upgrading an earlier installation. The stable checklist
 tracks capacity, independent quality review and the operator pilot.
 [Upgrade and rollback](operations/upgrade-rollback.md) · [Stable checklist](v2/stable-release-checklist.md)
+
+The background stays still while you work. With reduced motion enabled in
+your operating system, text and form colors switch immediately with the theme.
 
 | Page | Purpose | Bounds and behavior |
 | --- | --- | --- |

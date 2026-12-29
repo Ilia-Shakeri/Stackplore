@@ -589,28 +589,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .app-shell__mesh::before {
-    animation: mesh-drift 46s ease-in-out infinite alternate;
-  }
-
-  .app-shell__mesh::after {
-    animation: mesh-drift 61s ease-in-out infinite alternate-reverse;
-  }
-
   .app-dock {
     animation: dock-in 620ms var(--sp-ease-spring) both;
-  }
-}
-
-@keyframes mesh-drift {
-  from {
-    translate: -4% -3%;
-    scale: 1;
-  }
-
-  to {
-    translate: 6% 5%;
-    scale: 1.14;
   }
 }
 

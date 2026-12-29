@@ -48,6 +48,9 @@ Records 0014–0016 are accepted version 2 target design from roadmap stage 0.
 Their acceptance does not ship a helper, HTTP route, migration, runtime profile
 or release. Implementation and source-bound proof remain in the active plan.
 
+[ADR-0026](0026-integration-releases.md) defines integration branches, alpha
+publication and maintainer approval for candidates, main and stable releases.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

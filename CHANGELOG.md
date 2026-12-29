@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## [2.0.0-alpha.8.39] - 2026-12-29
+
+- Switch text, forms and backgrounds together when reduced motion is enabled.
+  Keep the workspace gradients still so the browser can idle during a local
+  investigation. The 40-second profile limit and all seven evidence reads remain.
+- Include the unpublished 8.38 updates to layout transfer, metric reads,
+  Persian requests, runtime dependencies and installation images.
+- This preview uses schema 22. Follow the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+  Independent review, a field pilot and stable acceptance remain open.
 
 - Redesign the workspace with a pill header, a floating tool dock, soft cards,
   the Urbanist typeface and one entrance motion. Language, right-to-left layout,
