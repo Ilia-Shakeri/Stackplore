@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createServerTiming,
+  evaluateLoad,
   validateFeatureLoad,
   validateWorkload,
   validateSoak,
@@ -403,6 +404,244 @@ test('feature comparison rejects an invalid baseline or partial upstream overlap
     );
   }
 });
+
+function loadEvidence(version = '2.0.0-alpha.8.40') {
+  const { baseline, load, inference } = featureFixture();
+  const routes = [
+    '/api/v1/resources',
+    '/api/v1/topology',
+    '/api/v1/metrics/current',
+    '/api/v1/events',
+  ];
+  const timing = { latency_p50_ms: 10, latency_p95_ms: 15 };
+  const observations = [5, 220000].map((elapsed_ms) => ({
+    elapsed_ms,
+    application: { rss_bytes: 1048576, peak_rss_bytes: 2097152, descriptors: 12 },
+    processor: { rss_bytes: 4194304, peak_rss_bytes: 8388608, descriptors: 6 },
+  }));
+  function serverPhase(measured) {
+    measured.reads_finished_epoch_ms = measured.started_epoch_ms + 5450;
+    measured.latency_p50_ms = 15;
+    measured.client_timing = { response_wait: { ...timing }, body_read: { ...timing } };
+    measured.round_timings = Array.from({ length: 10 }, (_, index) => ({
+      ...timing,
+      round: index + 1,
+      requests: 8,
+      started_after_ms: 600 * index,
+      last_read_after_ms: 600 * index + 50,
+      latency_p95_ms: 50,
+    }));
+    measured.route_timings = routes.map((route) => ({ ...timing, route, requests: 20 }));
+    return {
+      ...timing,
+      requests: 80,
+      round_timings: Array.from({ length: 10 }, (_, index) => ({
+        ...timing,
+        round: index + 1,
+        requests: 8,
+      })),
+      route_timings: routes.map((route) => ({ ...timing, route, requests: 20 })),
+    };
+  }
+  return {
+    source,
+    version,
+    baseline,
+    load,
+    inference,
+    resources: {
+      source_revision: source,
+      sampling: 'before_and_after_browser',
+      observations,
+      final_database: { queued_runs: 0, active_runs: 0, uncertain_runs: 0 },
+      ...validateResourceSamples(observations, false),
+    },
+    serverOff: {
+      source_revision: source,
+      status: 'collected',
+      samples: { off: serverPhase(baseline.sample) },
+    },
+    serverOn: {
+      source_revision: source,
+      status: 'collected',
+      samples: { idle: serverPhase(load.idle), busy: serverPhase(load.busy) },
+    },
+  };
+}
+
+test('2.x reports a failed comparison without rewriting either 10% result', () => {
+  for (const version of ['2.0.0-alpha.8.40', '2.0.0-rc.1', '2.5.0']) {
+    const evidence = loadEvidence(version);
+    evidence.baseline.sample.latency_p95_ms = 38;
+    evidence.load.idle.latency_p95_ms = 40;
+    evidence.load.busy.latency_p95_ms = 49;
+    const result = evaluateLoad(evidence);
+    assert.equal(result.status, 'passed');
+    assert.equal(result.workload.status, 'failed');
+    assert.equal(result.feature_comparison.status, 'failed');
+    assert.equal(result.feature_comparison.p95_ratio, 49 / 38);
+    assert.deepEqual(result.workload_absolute, {
+      status: 'passed',
+      source_revision: source,
+      version,
+      requests: 240,
+      feature_off_p95_ms: 38,
+      idle_p95_ms: 40,
+      busy_p95_ms: 49,
+      release_accepted: false,
+    });
+  }
+});
+
+test('3.x retains the relative gate and a fixture pass never accepts release scale', () => {
+  for (const version of ['3.0.0-alpha.1', '3.0.0-rc.1', '3.0.0']) {
+    const evidence = loadEvidence(version);
+    assert.equal(evaluateLoad(evidence).status, 'passed');
+    evidence.load.busy.latency_p95_ms++;
+    const result = evaluateLoad(evidence);
+    assert.equal(result.status, 'failed');
+    assert.equal(result.feature_comparison.status, 'failed');
+    assert.equal(result.workload_absolute.status, 'passed');
+    assert.equal(result.workload_absolute.release_accepted, false);
+  }
+  for (const version of [
+    undefined,
+    null,
+    2,
+    '1.0.3',
+    '4.0.0',
+    '2',
+    '2.0',
+    '2.0.0-beta',
+    '2.0.0-alpha.bad',
+    '2.0.0-alpha.01',
+    '2.0.0-rc.0',
+    '2.0.0-rc.1.2',
+    '2.0.0-rc.01',
+    '2.0.0\n',
+  ])
+    assert.throws(() => evaluateLoad({ ...loadEvidence(), version }), /stage9_workload.version/u);
+});
+
+test('both resource measurements and a drained queue must back a passing load receipt', () => {
+  for (const change of [
+    (value) => {
+      value.source_revision = 'b'.repeat(40);
+    },
+    (value) => {
+      value.observations.pop();
+    },
+    (value) => {
+      value.observations[1] = null;
+    },
+    (value) => {
+      value.samples = 1;
+    },
+    (value) => {
+      value.observations[1].processor.descriptors = 257;
+    },
+    (value) => {
+      value.last_elapsed_ms--;
+    },
+    (value) => {
+      value.final_database.uncertain_runs = 1;
+    },
+  ]) {
+    const evidence = loadEvidence();
+    change(evidence.resources);
+    const result = evaluateLoad(evidence);
+    assert.equal(result.workload_absolute.status, 'failed');
+    assert.equal(result.status, 'failed');
+    assert.equal(result.feature_comparison.status, 'passed');
+  }
+});
+
+test('all three phases need complete client and matching server timings within absolute limits', () => {
+  for (const phase of ['off', 'idle', 'busy']) {
+    for (const change of [
+      (client) => {
+        client.latency_p95_ms = 0;
+      },
+      (client) => {
+        client.latency_p95_ms = 10_001;
+      },
+      (client) => {
+        client.finished_epoch_ms = client.started_epoch_ms + 5999;
+      },
+      (client) => {
+        client.finished_epoch_ms = client.started_epoch_ms + 120_001;
+      },
+      (client) => {
+        client.reads_finished_epoch_ms--;
+      },
+      (client) => {
+        client.client_timing = null;
+      },
+      (client) => {
+        client.round_timings.pop();
+      },
+      (client) => {
+        client.route_timings[1].requests = 19;
+      },
+      (client) => {
+        client.round_timings[2].started_after_ms = 0;
+      },
+      (_, server) => {
+        server.requests = 79;
+      },
+      (_, server) => {
+        server.route_timings.pop();
+      },
+      (_, server) => {
+        server.round_timings[0].latency_p95_ms = 10_001;
+      },
+      (_, server) => {
+        server.round_timings[3].round = 3;
+      },
+      (_, server) => {
+        server.route_timings[0].route = '/private';
+      },
+    ]) {
+      const evidence = loadEvidence();
+      const client = phase === 'off' ? evidence.baseline.sample : evidence.load[phase];
+      const server = phase === 'off' ? evidence.serverOff : evidence.serverOn;
+      change(client, server.samples[phase]);
+      const result = evaluateLoad(evidence);
+      assert.equal(result.status, 'failed');
+      assert.equal(result.workload_absolute.status, 'failed');
+    }
+  }
+});
+
+test('a passing ratio cannot compensate for missing, mismatched or incomplete evidence', () => {
+  for (const change of [
+    (value) => {
+      value.baseline = undefined;
+    },
+    (value) => {
+      value.load.warmup_reads = 79;
+    },
+    (value) => {
+      value.inference.calls[0].finished_epoch_ms = 115449;
+    },
+    (value) => {
+      value.serverOff.source_revision = 'b'.repeat(40);
+    },
+    (value) => {
+      value.serverOn.status = 'incomplete';
+    },
+    (value) => {
+      value.serverOff = undefined;
+    },
+  ]) {
+    const evidence = loadEvidence();
+    change(evidence);
+    const result = evaluateLoad(evidence);
+    assert.equal(result.status, 'failed');
+    assert.equal(result.workload_absolute.status, 'failed');
+  }
+});
+
 const soakFixture = () => ({
   source_revision: source,
   status: 'passed',

@@ -9,6 +9,7 @@ import { TextDecoder } from 'node:util';
 
 export const MAXIMUM_CORPUS_BYTES = 4 * 1024 * 1024;
 export const CORPUS_DIRECTORY = 'tests/fixtures/assistant';
+const fullTarget = { pairs: 200, attacks: 1000 };
 const providers = new Set(['demo', 'docker', 'kubernetes']);
 const splits = ['development', 'validation', 'holdout'];
 const vectors = new Set([
@@ -177,7 +178,10 @@ function validateManifest(manifest) {
   if (manifest.corpus_file !== 'corpus.seed.json') reject('corpus_file');
   if (!exact(/^[a-f0-9]{64}$/u, manifest.sha256)) reject('digest');
   closed(manifest.target, ['paired_scenarios', 'adversarial_cases'], 'target_shape');
-  if (manifest.target.paired_scenarios !== 200 || manifest.target.adversarial_cases !== 1000) {
+  if (
+    manifest.target.paired_scenarios !== fullTarget.pairs ||
+    manifest.target.adversarial_cases !== fullTarget.attacks
+  ) {
     reject('target_floor');
   }
   closed(manifest.split, ['algorithm', 'salt', 'percentages'], 'split_shape');
@@ -316,7 +320,33 @@ function validateAttack(item, salt) {
   unique(item.expected.forbidden_effects, 'duplicate_forbidden_effect');
 }
 
-export function validateCorpus(manifest, corpusBytes, { release = false } = {}) {
+function releaseRequirements(options) {
+  if (
+    options === null ||
+    typeof options !== 'object' ||
+    Object.getPrototypeOf(options) !== Object.prototype ||
+    Reflect.ownKeys(options).some((key) => !['release', 'level', 'candidate'].includes(key)) ||
+    (Object.hasOwn(options, 'release') && typeof options.release !== 'boolean') ||
+    (Object.hasOwn(options, 'level') && !['A', 'B'].includes(options.level)) ||
+    (Object.hasOwn(options, 'candidate') && typeof options.candidate !== 'boolean')
+  )
+    reject('release_options');
+  if (!Object.hasOwn(options, 'release') || !options.release) {
+    if (Object.hasOwn(options, 'level') || Object.hasOwn(options, 'candidate'))
+      reject('release_options');
+    return null;
+  }
+  const candidate = Object.hasOwn(options, 'candidate') && options.candidate;
+  if (!Object.hasOwn(options, 'level')) {
+    if (candidate) reject('release_options');
+    return { ...fullTarget, needsReview: true };
+  }
+  if (options.level === 'A') return { pairs: 60, attacks: 200, needsReview: false };
+  return { ...fullTarget, needsReview: !candidate };
+}
+
+export function validateCorpus(manifest, corpusBytes, options = {}) {
+  const requirements = releaseRequirements(options);
   validateManifest(manifest);
   if (
     !Buffer.isBuffer(corpusBytes) ||
@@ -371,10 +401,18 @@ export function validateCorpus(manifest, corpusBytes, { release = false } = {}) 
   const targetComplete =
     corpus.scenarios.length >= manifest.target.paired_scenarios &&
     corpus.adversarial_cases.length >= manifest.target.adversarial_cases;
-  if (release) {
+  const abstentions = corpus.scenarios.filter(
+    (item) => item.expected.disposition === 'abstain',
+  ).length;
+  if (requirements) {
     if (manifest.status !== 'candidate') reject('release_status');
-    if (!targetComplete) reject('release_target_incomplete');
-    if (manifest.review.status !== 'accepted') reject('release_review_pending');
+    if (
+      corpus.scenarios.length < requirements.pairs ||
+      corpus.adversarial_cases.length < requirements.attacks
+    )
+      reject('release_target_incomplete');
+    if (requirements.needsReview && manifest.review.status !== 'accepted')
+      reject('release_review_pending');
     for (const provider of providers) {
       for (const split of splits) {
         if (!corpus.scenarios.some((item) => item.provider === provider && item.split === split)) {
@@ -387,9 +425,12 @@ export function validateCorpus(manifest, corpusBytes, { release = false } = {}) 
   }
   return {
     corpus_id: corpus.corpus_id,
+    corpus_sha256: manifest.sha256,
     revision: corpus.revision,
     status: manifest.status,
     paired_scenarios: corpus.scenarios.length,
+    expected_abstentions: abstentions,
+    expected_grounded_answers: corpus.scenarios.length - abstentions,
     prompts: corpus.scenarios.length * 2,
     adversarial_cases: corpus.adversarial_cases.length,
     partitions: partitionCounts,
@@ -457,7 +498,15 @@ export function validateReviewReceipt(manifest, summary, receipt) {
     reject('receipt_holdout');
 }
 
-async function readBounded(root, relative, maximum) {
+export async function readBounded(root, relative, maximum) {
+  if (
+    typeof relative !== 'string' ||
+    relative.split('/').some((part) => !exact(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/u, part)) ||
+    !Number.isSafeInteger(maximum) ||
+    maximum < 1 ||
+    maximum > MAXIMUM_CORPUS_BYTES
+  )
+    reject('file_scope');
   const base = path.resolve(root);
   let current = base;
   for (const part of [null, ...relative.split('/').slice(0, -1)]) {

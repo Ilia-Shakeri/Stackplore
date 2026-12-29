@@ -87,5 +87,6 @@ Add the smallest relevant tests with each behavior change, then run the full gat
 - Inspect `git status` first. Preserve unrelated tracked and untracked user work.
 - Read [the live plan](PLAN.md) and [delivery brief](docs/v3-brief.md) before each increment. Follow [ADR-0026](docs/adr/0026-integration-releases.md) for development pushes, green integration merges and alpha publication. Main merges, release candidates and stable releases require explicit maintainer approval.
 - Never rewrite shared history, force-reset, hide failures or weaken tests. Keep real processor and deployment checks on disposable hosted runners.
+- Apply [ADR-0027](docs/adr/0027-release-acceptance.md) before publication. Preserve failed relative latency results alongside the absolute fixture verdict. Never count a seed corpus, a technical run or a candidate as independent acceptance.
 - Prefer small cohesive packages and components. Avoid giant services, hidden global state, duplicate libraries, magic values, dead code, and unresolved production TODOs.
 - Update docs when behavior or architecture changes. Record exact commands and honest results in the active plan.

@@ -16,6 +16,12 @@ governs integration pushes, alpha publication and approval for main merges,
 release candidates and stable releases. Engineering rules live in
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
+[ADR-0027](docs/adr/0027-release-acceptance.md) sets the release criteria.
+Level A covers technical checks for 2.x. Level B adds independent evaluation
+and a field pilot for stable 3.x. The 2.x workload uses its absolute limits
+and still reports the original 10% comparison separately. A passing fixture
+does not establish production capacity.
+
 ## 1. Product summary
 
 Stackplore is a self-hosted infrastructure explorer for developers, operations

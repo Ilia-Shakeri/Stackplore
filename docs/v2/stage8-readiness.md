@@ -1,10 +1,19 @@
 # Stage 8 — evidence and release readiness
 
+[ADR-0027](../adr/0027-release-acceptance.md) defines the current
+[publication floor](#publication-floor). Keep the full 200-pair,
+1,000-case target in the manifest for both levels. Record the actual
+counts separately. A complete corpus alone cannot establish a passing result.
+See the [release receipt](../release-acceptance/README.md) for the required
+workflows and the missing full evaluation step.
+
+## Historical development results
+
 The development checkpoint **2.0.0-alpha.8.3** at `9533bba` passed
 72/72 structural observations across three hosted runs. The
 [aggregate receipt](../evidence/2.0.0-alpha.8.3/development-953-quality.json)
 records the corpus digest and exact denominators. Independent scoring and
-holdout acceptance remain open. Execution belongs to GitHub Actions.
+holdout acceptance remain open.
 
 Source `01b8cfc` passes all eight hosted jobs, three development passes
 (72/72 structural observations), nineteen named fault checks, 800 repeated
@@ -30,15 +39,15 @@ exact-tag jobs and signed public packaging. Its documentation follow-up
 
 ## Smart Assistant — corpus review boundary
 
-An accepted manifest previously supplied only a review receipt path. The checker
-now reads the actual bounded UTF-8 JSON file, rejects links and non-regular
+When a manifest claims independent review, the checker reads the
+bounded UTF-8 JSON receipt, rejects links and non-regular
 files in the repository-relative input path, and matches the receipt to the
-exact corpus ID, revision and SHA-256. Authors must match; at least two distinct
+exact corpus ID, revision and SHA-256. Authors must match. At least two distinct
 reviewers must match the manifest and accept the review. Actual scenario/attack
 counts must agree. A rubric revision and sealed, tuning-excluded holdout
 attestation are mandatory. Unknown fields fail closed.
 
-Receipt schema1 has exactly these fields:
+The independent review receipt uses this fixed schema.
 
 | Field | Required value |
 | --- | --- |
@@ -65,27 +74,41 @@ An accepted small seed still cannot pass the release target floor.
 
 ## Publication floor
 
-Both `release.mjs check-ci` and `release.mjs publish` require the corpus release
-check before network publication for major-version2 releases other than numeric
-alpha checkpoints. This includes beta, release candidate, stable and other v2
-prerelease labels. Missing, seed, incomplete or unreviewed corpus evidence blocks
-publication. Alpha previews retain all exact-tag, security and artifact checks;
-they do not claim reviewed corpus acceptance. Version1 publication is unchanged.
-Branch packaging trials can still prepare artifacts without claiming release.
+Both `release.mjs check-ci` and `release.mjs publish` require evidence for
+the exact version and corpus digest. Numeric alphas retain exact-tag,
+security and artifact checks but may omit release evaluation evidence.
+A branch packaging trial cannot establish release acceptance.
 
-This is a necessary corpus floor, **not a complete stable eligibility system**.
-Profile scoring, security outcomes, named-hardware measurements, pilot and actual
-stable-asset acceptance require their own receipts and release-owner decision.
+Set the release manifest status to `candidate`. Include each provider and
+adversarial cases in every partition. The standalone command
+`node scripts/check-v2-corpus.mjs --release` applies the strict 200/1,000
+floor with independent review. The release workflow selects the level from
+the version. Only recorded evaluation results can establish a profile pass.
+
+- **Level A for 2.x** requires 60 distinct English/Persian pairs and 200
+  adversarial cases at minimum. Require successful automated evaluation,
+  every security-critical check and valid, authorized citations throughout.
+  Verify installation, upgrade, backup, restore and rollback. State that
+  independent review and the field pilot are pending in 2.x release notes.
+- **Level B for 3.x** requires the same technical evidence, at least 200
+  pairs and 1,000 adversarial cases. An approved candidate may document
+  missing human work. Stable publication requires a sealed holdout, two
+  independent reviewers, at least 95% grounding and 95% correct abstention
+  for each language, and a real pilot.
+
+Follow the [release checklist](stable-release-checklist.md) for operational
+proof and [ADR-0026](../adr/0026-integration-releases.md) for approvals.
 
 ## Remaining roadmap and exit gates
 
 | Stage | Remaining work | Acceptance evidence |
 | --- | --- | --- |
-| 8 — corpus | Expand distinct mechanisms from 12 paired scenarios / 18 attacks to 200 / 1,000; independent review and controlled holdout | Exact snapshot, rubric, two reviewers, no tuning leakage |
-| 8 — evaluation | Three held-out passes per supported pinned profile; language/provider denominators and human review | Citation authorization 100%, grounding/abstention at least 95%, critical security 100%; preserve failures |
+| 8 — corpus | Expand the initial 12 pairs and 18 adversarial cases to the Level A minimums | Distinct cases, exact version and corpus digest |
+| 8 — evaluation | Run automated checks for both languages and every supported profile | Valid authorized citations and passing security results with exact denominators |
 | 8 — resilience | Fault injection, usage reconciliation, safe telemetry inventory, hot-query review | Fresh hosted database, concurrency and lifecycle receipts; named-hardware RAM and latency bounds |
-| 9 — pilot | Native/Compose/Helm, upgrade/restore, 60-minute soak, 100 lifecycle cycles | Opted-in environment, owned cleanup, recovery and pilot sign-off |
+| 9 — operations | Native, Compose, Helm, upgrade, backup, restore, rollback, 60-minute soak and 100 lifecycle cycles | Hosted results, owned cleanup and recovery receipts |
 | 10 — stable | Frozen support scope, final documents, signed stable packages and independent downloaded-asset acceptance | Exact-source and artifact receipts for the actual stable release |
+| Stable 3.0 | Complete Level B, including three held-out passes per supported profile | Reviewer scores, sealed holdout and signed pilot findings |
 
 No independent evaluator or pilot is currently available. Preparation and hosted
 regressions continue; neither missing gate is marked complete. Desktop English
@@ -95,9 +118,12 @@ and Persian journeys remain primary. See [roadmap](../roadmap-v2.md),
 
 ## فارسی
 
-گام فعلی ۸ است. مسیر سند تا گزارش و شاهد در آلفای ۷٫۳ منتشر شده است.
-این گام، خود فایل رسید بررسی را با هش و شمار واقعی نمونه‌ها می‌سنجد و
-انتشار زودرس بتا و پایدار را بدون پیش‌نیاز مجموعهٔ بررسی می‌بندد.
-رسید JSON مدرک مستقل هویت یا انجام بررسی نیست. ارزیاب و پایلوت هنوز
-در دسترس نیستند؛ سنجش انسانی، آزمون دوام و پذیرش بستهٔ پایدار باز هستند.
-همهٔ تست‌ها و ساخت‌ها فقط روی GitHub Actions انجام می‌شوند.
+حداقل سطح A برای نسخه‌های ۲، ۶۰ جفت سناریوی فارسی و انگلیسی و ۲۰۰ آزمون
+خصمانه است. نتیجهٔ آزمون‌های خودکار و امنیتی بحرانی، اعتبار و مجوز استنادها
+و مدارک نصب، ارتقا، پشتیبان‌گیری، بازیابی و بازگشت باید به همان نسخه مربوط
+باشند. در یادداشت انتشار، نبود داوری مستقل و اجرای آزمایشی واقعی را اعلام کنید.
+
+سطح B برای نسخه‌های ۳ دست‌کم ۲۰۰ جفت سناریو و ۱۰۰۰ آزمون خصمانه می‌خواهد.
+انتشار پایدار به دو داور مستقل، مجموعهٔ محفوظ از فرایند تنظیم، دست‌کم ۹۵٪
+اتکای پاسخ به شواهد و ۹۵٪ خودداری درست از پاسخ در هر زبان، و اجرای آزمایشی
+واقعی نیاز دارد. تأیید این موارد هنوز باقی است.

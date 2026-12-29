@@ -1,14 +1,27 @@
 # Changelog
 
-## [2.0.0-alpha.8.40] - 2026-12-29
+## [2.0.0-alpha.8.42] - 2026-12-29
 
-- Skip the extra inventory cache lookup when a source reports a working
-  inventory. Keep source-wide outage checks even when a filter matches nothing.
-- Include the desktop refresh, chart editing, reduced-motion contrast fix,
-  static workspace background and runtime updates from the untagged previews.
-- The [previous balanced run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52502480901)
-  missed the 10% limit at 38 ms off and 49 ms active. Independent review
-  and a field pilot remain open. Follow the [schema 22 upgrade guide](docs/operations/upgrade-rollback.md).
+- Skip a redundant inventory lookup when a source is healthy. During an outage
+  a search with no results can still show stale inventory. If every resource
+  is retired, the inventory stays unavailable. Denied access returns no rows.
+- On the [previous preview](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52515381176),
+  p95 was 27 ms off, 45 ms idle and 30 ms active. The absolute fixture limits
+  passed. The 11.1% increase from off to active missed the previous 10% limit.
+  This change makes no claim about tail latency.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.41] - 2026-12-29
+
+- Apply [two release levels](docs/adr/0027-release-acceptance.md). Check the
+  source, bilingual results and required hosted jobs before publication.
+  Version 3 stable also needs independent reviews and a field pilot. The
+  current seed has 12 pairs and 18 attacks. Full evaluation is still open.
+- Show the old 10% comparison alongside the absolute 2.x fixture verdict.
+  The balanced profile failed at 38 to 49 ms on Intel and 30 to 43 ms on AMD.
+  Keep both results visible. Neither runner establishes production capacity.
+- Include the unpublished theme, layout and processor fixes from 8.38 and
+  8.39. Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
 
 ## [2.0.0-alpha.8.39] - Unreleased
 

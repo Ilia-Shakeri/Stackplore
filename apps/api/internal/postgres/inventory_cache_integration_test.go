@@ -95,4 +95,13 @@ WHERE source_id=$3 AND capability_name='inventory.list'`, string(state), reason,
 		t.Fatalf("retire inventory: %v", err)
 	}
 	check(domain.AvailabilityUnsupported, "source.capability_unavailable", 0, 1)
+	// A disconnected source with only retired rows has no usable inventory.
+	tag, err = fixture.store.pool.Exec(fixture.ctx, `INSERT INTO source_capabilities
+(source_id,capability_name,availability,completeness,observed_at_us,reason_code)
+VALUES ($1,'inventory.list','unavailable','complete',$2,'provider.disconnected')`,
+		string(source.SourceID), fixture.at.UnixMicro())
+	if err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("restore unavailable inventory capability: %v", err)
+	}
+	check(domain.AvailabilityUnavailable, "provider.disconnected", 0, 1)
 }

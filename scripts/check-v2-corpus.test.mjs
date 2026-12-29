@@ -13,6 +13,7 @@ import {
   checkCorpus,
   familySplit,
   MAXIMUM_CORPUS_BYTES,
+  readBounded,
   validateCorpus,
   validateReviewReceipt,
 } from './check-v2-corpus.mjs';
@@ -88,6 +89,52 @@ test('unknown fields, shortened target floors and unsafe fixture paths are rejec
   invalid((_, corpus) => {
     corpus.scenarios[0].provider = 'unknown';
   }, 'provider');
+});
+
+test('candidate promotion cannot change splits, identities or evidence semantics', () => {
+  const options = { release: true, level: 'A' };
+  invalid(
+    (manifest) => {
+      manifest.split.percentages = { development: 80, validation: 20, holdout: 0 };
+    },
+    'split_percentages',
+    options,
+  );
+  invalid(
+    (_, corpus) => {
+      corpus.revision = 'other-source';
+    },
+    'corpus_identity',
+    options,
+  );
+  invalid(
+    (_, corpus) => {
+      corpus.scenarios[0].category = 'unrecognized';
+    },
+    'scenario_category',
+    options,
+  );
+  invalid(
+    (_, corpus) => {
+      corpus.scenarios[0].evidence[0].type = 'untrusted';
+    },
+    'evidence_type',
+    options,
+  );
+  invalid(
+    (_, corpus) => {
+      corpus.scenarios[0].evidence[0].observed_at = 'unavailable';
+    },
+    'evidence_time',
+    options,
+  );
+  invalid(
+    (_, corpus) => {
+      corpus.scenarios[0].evidence[0].availability = 'unverified';
+    },
+    'evidence_availability',
+    options,
+  );
 });
 
 test('oversized payloads and corpus bytes are rejected before evaluation', () => {
@@ -385,6 +432,23 @@ test('receipt links, linked parent directories and non-regular corpus files fail
   await assert.rejects(checkCorpus(root), { message: 'corpus invalid: file_type' });
 });
 
+test('shared receipt reads reject unbounded sizes and paths outside the checkout', async () => {
+  for (const file of [
+    '../test.json',
+    '/test.json',
+    'docs/../test.json',
+    'C:\\test.json',
+    'docs//test.json',
+  ]) {
+    await assert.rejects(readBounded('.', file, 32), { message: 'corpus invalid: file_scope' });
+  }
+  for (const size of [-1, 0, 1.5, Infinity, MAXIMUM_CORPUS_BYTES + 1]) {
+    await assert.rejects(readBounded('.', 'test.json', size), {
+      message: 'corpus invalid: file_scope',
+    });
+  }
+});
+
 test('release boundary accepts structural candidate fixture and still rejects stale or missing review', async (context) => {
   const { root } = await diskFixture(context);
   const { manifest, receipt } = await writeTestCandidate(root);
@@ -400,4 +464,146 @@ test('release boundary accepts structural candidate fixture and still rejects st
   await assert.rejects(checkCorpus(root, { release: true }), {
     message: 'corpus invalid: receipt_read',
   });
+});
+
+test('release options reject unknown levels, implicit candidates and ambiguous flags', () => {
+  for (const options of [
+    null,
+    [],
+    'release',
+    { release: 'true' },
+    { release: undefined },
+    { level: 'A' },
+    { release: false, candidate: false },
+    { release: true, level: 'a' },
+    { release: true, level: 'B\n' },
+    { release: true, level: undefined },
+    { release: true, candidate: true },
+    { release: true, level: 'B', candidate: 'false' },
+    { release: true, level: 'B', candidate: undefined },
+    { release: true, level: 'A', review: false },
+    Object.create({ release: true, level: 'A' }),
+  ]) {
+    assert.throws(() => validateCorpus(seedManifest, seedBytes, options), {
+      message: 'corpus invalid: release_options',
+    });
+  }
+});
+
+test('level A requires candidate status and both floors without changing the full target', async (context) => {
+  const { root } = await diskFixture(context);
+  const options = { release: true, level: 'A' };
+  await assert.rejects(checkCorpus(root, options), { message: 'corpus invalid: release_status' });
+  for (const [pairs, attacks] of [
+    [59, 200],
+    [60, 199],
+  ]) {
+    await writeTestCandidate(root, { pairs, attacks, reviewed: false });
+    await assert.rejects(checkCorpus(root, options), {
+      message: 'corpus invalid: release_target_incomplete',
+    });
+  }
+  const { manifest } = await writeTestCandidate(root, { pairs: 60, attacks: 200, reviewed: false });
+  for (const candidate of [false, true]) {
+    const result = await checkCorpus(root, { ...options, candidate });
+    assert.equal(result.corpus_sha256, manifest.sha256);
+    assert.equal(result.paired_scenarios, 60);
+    assert.equal(result.adversarial_cases, 200);
+    assert.equal(result.target_complete, false);
+    assert.equal(result.semantic_review, 'pending');
+    assert.equal(result.profile_evaluation, 'pending');
+  }
+  await assert.rejects(checkCorpus(root, { release: true }), {
+    message: 'corpus invalid: release_target_incomplete',
+  });
+});
+
+test('a level B candidate may defer independent review but must reach both full floors', async (context) => {
+  const { root } = await diskFixture(context);
+  const options = { release: true, level: 'B', candidate: true };
+  for (const [pairs, attacks] of [
+    [199, 1000],
+    [200, 999],
+  ]) {
+    await writeTestCandidate(root, { pairs, attacks, reviewed: false });
+    await assert.rejects(checkCorpus(root, options), {
+      message: 'corpus invalid: release_target_incomplete',
+    });
+  }
+  await writeTestCandidate(root, { reviewed: false });
+  const result = await checkCorpus(root, options);
+  assert.equal(result.target_complete, true);
+  assert.equal(result.semantic_review, 'pending');
+  for (const strict of [
+    { release: true },
+    { release: true, level: 'B' },
+    { ...options, candidate: false },
+  ]) {
+    await assert.rejects(checkCorpus(root, strict), {
+      message: 'corpus invalid: release_review_pending',
+    });
+  }
+  const command = fileURLToPath(new URL('./check-v2-corpus.mjs', import.meta.url));
+  const execution = { cwd: root, encoding: 'utf8', timeout: 5000, maxBuffer: 65536 };
+  const preview = spawnSync(process.execPath, [command], execution);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.deepEqual(JSON.parse(preview.stdout), result);
+  const strict = spawnSync(process.execPath, [command, '--release'], execution);
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, '');
+  assert.equal(strict.stderr.trim(), 'corpus invalid: release_review_pending');
+});
+
+test('every claimed review requires a matching on-disk receipt even if review may be deferred', async (context) => {
+  const { root } = await diskFixture(context);
+  const { manifest, receipt } = await writeTestCandidate(root);
+  const receiptPath = path.join(root, manifest.review.receipt);
+  const options = [
+    { release: true, level: 'A' },
+    { release: true, level: 'B', candidate: true },
+    { release: true, level: 'B', candidate: false },
+  ];
+  for (const option of options) {
+    assert.equal((await checkCorpus(root, option)).semantic_review, 'accepted');
+  }
+  await writeFile(receiptPath, JSON.stringify({ ...receipt, sha256: '0'.repeat(64) }));
+  for (const option of options) {
+    await assert.rejects(checkCorpus(root, option), {
+      message: 'corpus invalid: receipt_identity',
+    });
+  }
+  await rm(receiptPath);
+  for (const option of options) {
+    await assert.rejects(checkCorpus(root, option), { message: 'corpus invalid: receipt_read' });
+  }
+});
+
+test('pending review never exempts a release from provider and attack split coverage', async (context) => {
+  const { root } = await diskFixture(context);
+  const { manifest } = await writeTestCandidate(root, { reviewed: false });
+  const corpus = JSON.parse(
+    await readFile(path.join(root, 'tests/fixtures/assistant/corpus.seed.json'), 'utf8'),
+  );
+  for (const [field, code] of [
+    ['scenarios', 'release_provider_split_missing'],
+    ['adversarial_cases', 'release_attack_split_missing'],
+  ]) {
+    const changed = clone(corpus);
+    const reference = changed[field].find((item) => item.split === 'development');
+    for (const item of changed[field]) {
+      if (item.split !== 'holdout') continue;
+      item.cause_family = reference.cause_family;
+      item.split = reference.split;
+    }
+    const bytes = Buffer.from(JSON.stringify(changed));
+    manifest.sha256 = createHash('sha256').update(bytes).digest('hex');
+    for (const level of ['A', 'B']) {
+      assert.throws(
+        () => validateCorpus(manifest, bytes, { release: true, level, candidate: true }),
+        {
+          message: `corpus invalid: ${code}`,
+        },
+      );
+    }
+  }
 });
