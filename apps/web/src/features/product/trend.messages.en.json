@@ -17,6 +17,7 @@
   "dashboard.down": "Move later",
   "dashboard.reset": "Reset layout",
   "dashboard.notSaved": "Layout changed for this visit. Browser storage is unavailable; changes will not be kept.",
+  "trend.core": "core",
   "trend.seriesCount": "{count} resource series",
   "trend.requestedWindow": "Selected time range",
   "trend.latest": "Latest observation",

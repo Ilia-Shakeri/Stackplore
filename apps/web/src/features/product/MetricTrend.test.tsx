@@ -82,6 +82,13 @@ describe('metric trend evidence', () => {
     ).toEqual(observed.map((point) => point.sampled_at));
     expect(screen.getAllByText('4 cores')).toHaveLength(2);
   });
+  it('uses the singular unit on the CPU axis, readout and table for one core', () => {
+    const { container } = show(history([sample(0, 0.5), sample(1, 1)]));
+    expect(container.querySelector('.trend-plot-scale span')?.textContent).toBe('1 core');
+    expect(container.querySelector('.trend-summary strong')?.textContent).toBe('1 core');
+    expect(within(screen.getByRole('table', { hidden: true })).getByText('1 core')).not.toBeNull();
+    expect(screen.queryByText('1 cores')).toBeNull();
+  });
   it('shows observations with no known coverage as individual points', () => {
     const { container } = show(
       history([sample(0, 1), sample(1, 2)].map((point) => ({ ...point, interval_seconds: 0 }))),

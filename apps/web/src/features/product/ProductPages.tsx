@@ -316,7 +316,7 @@ function ScopedProductWorkspace({ page }: WorkspaceProps) {
     state.kind === 'ready' || (sourceUnavailable && sourceChoices.length > 0);
   const pickerValue = sourceUnavailable ? '' : (selectedSource ?? sourceChoices[0]?.id ?? '');
   return (
-    <div className="route-page product-page">
+    <div className="route-page product-page" data-workspace={page}>
       <header className="route-page__header">
         <p className="route-page__eyebrow">{t('route.overview.eyebrow')}</p>
         <h1>{t(`route.${page}.title`)}</h1>

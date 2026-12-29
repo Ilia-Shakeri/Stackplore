@@ -76,8 +76,12 @@ export function MetricTrend({
   const seriesCount = new Set(points.map((point) => point.resourceId)).size;
   const latest = points.at(-1);
   const MetricIcon = metricIcons[metric] ?? Activity;
-  const formatValue = (value: number) =>
-    `${formatNumber(value, { maximumSignificantDigits: Number.isInteger(value) ? 16 : 8 })} ${unit}`;
+  const unitFor = (value: number) =>
+    metric === 'cpu.usage.cores' && value === 1 ? t('trend.core') : unit;
+  const formatValue = (value: number) => {
+    const maximumSignificantDigits = Number.isInteger(value) ? 16 : 8;
+    return `${formatNumber(value, { maximumSignificantDigits })} ${unitFor(value)}`;
+  };
   return (
     <section className="trend-card">
       <header>
@@ -118,7 +122,7 @@ export function MetricTrend({
           start={start}
           end={end}
           title={title}
-          unit={unit}
+          unitFor={unitFor}
           formatDate={formatDate}
           formatNumber={formatNumber}
           formatValue={formatValue}

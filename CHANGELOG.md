@@ -2,6 +2,7 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Shorten the desktop monitoring header and use the singular CPU unit at one core.
 - Require structurally complete development passes in the quality workflow.
   Retain failed summaries and make Persian answers concise and nonrepetitive.
 - Reuse the current metric capability in the same PostgreSQL read snapshot.

@@ -17,6 +17,7 @@
   "dashboard.down": "جابه‌جایی به بعد",
   "dashboard.reset": "بازنشانی چیدمان",
   "dashboard.notSaved": "چیدمان فقط برای این بار عوض شد؛ ذخیرهٔ مرورگر در دسترس نیست و تغییر باقی نماند.",
+  "trend.core": "هسته",
   "trend.seriesCount": "داده‌های {count} منبع",
   "trend.requestedWindow": "بازهٔ زمانی انتخاب‌شده",
   "trend.latest": "آخرین مشاهده",
