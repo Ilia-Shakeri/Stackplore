@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import test from 'node:test';
-import { combineSeedEvaluations } from './combine-seed-evaluations.mjs';
+import {
+  combineSeedEvaluations,
+  requireStructuralCompletion,
+} from './combine-seed-evaluations.mjs';
 import { hostedProfileIdentity } from './check-hosted-processor-linux.mjs';
 import { summarizeSeedEvaluation } from './seed-evaluation.mjs';
 
@@ -55,6 +58,26 @@ test('three disjoint hosted parts combine without pretending independent blind q
   assert.equal(combined.seed_evaluation.totals.completed, 72);
   assert.equal(combined.measurements.length, 3);
   assert.equal(combined.seed_evaluation.release_accepted, false);
+  requireStructuralCompletion(combined);
+});
+test('a recorded rejection survives aggregation and blocks the hosted gate', () => {
+  const parts = fixture();
+  Object.assign(parts[0].seed_evaluation.observations[0], {
+    status: 'rejected',
+    fault: 'output_limit',
+    input_tokens: 0,
+    output_tokens: 0,
+    sections: 0,
+    citations_valid: false,
+    generation_complete: false,
+    generated_tokens: 512,
+  });
+  const result = combineSeedEvaluations(manifest, bytes, parts, revision);
+  assert.equal(result.seed_evaluation.totals.completed, 71);
+  assert.equal(result.seed_evaluation.totals.rejected, 1);
+  assert.throws(() => requireStructuralCompletion(result), {
+    message: 'seed_evaluation.incomplete_answers',
+  });
 });
 test('missing, duplicate, stale, wrong-profile and unclean parts cannot be combined', () => {
   for (const change of [

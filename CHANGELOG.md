@@ -2,6 +2,8 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Require structurally complete development passes in the quality workflow.
+  Retain failed summaries and make Persian answers concise and nonrepetitive.
 - Reuse the current metric capability in the same PostgreSQL read snapshot.
   Preserve cached outage, permission and partial collection behavior.
 - Transfer dashboard layouts by code. Keep chart swatches and focused traces

@@ -60,9 +60,16 @@ Gateway-accepted output establishes closed shape and synthetic citation membersh
 not factual grounding or current product authorization. Observed gap sections do
 not establish correct abstention. Human grounding, correct abstention and actual
 adversarial-profile scores remain pending. The summary always has
-`release_accepted: false` and `independent_holdout: false`. A green measurement
-workflow means collection completed; inspect its structural threshold and actual
-counts before interpreting any result. Aggregation requires three disjoint pass
+`release_accepted: false` and `independent_holdout: false`. In preview 8.38 the aggregate job
+writes the summary, then fails on any structural rejection. Upload runs on
+failure so operators can inspect the complete denominator. Older green
+workflows indicated collection alone. The [December 29 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473460757)
+at `f9549ca` recorded 69 of 72 completions, two output limits and one
+uncertain result. All three involved Persian responses to the same public
+Kubernetes scenario. A [second measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52474477107)
+at `ca0afef` recorded 70 of 72, with one uncertain and one limited response
+in the same scenario. The following revision restores the concise,
+nonrepeating instruction for all Persian questions. Aggregation requires three disjoint pass
 IDs, the same exact source/profile pins, owned cleanup and complete observations.
 Runner measurements remain separate when hardware differs; this is not a
 same-hardware capacity comparison. Neither the three repeated passes nor the

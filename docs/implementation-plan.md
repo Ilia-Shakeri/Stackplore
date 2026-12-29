@@ -1,5 +1,15 @@
 # Stackplore active implementation evidence
 
+**2026-12-29 — runtime checks.** At `ca0afef`, Actions ran
+`stage9-workload` with `mode=load` and `cpu_profile=balanced`,
+`stage9-lifecycle` with `real_runtime=true` and `release` with
+`native_recovery=true`. See [timings and receipts](v2/stage9-preparation.md#current-metric-read-path).
+All eight [source jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473751323)
+passed, including concurrency, both desktop languages, active Compose and Helm.
+The [development evaluation](v2/evaluation.md) records rejected responses
+even when all planned observations ran. The next revision requires the
+structural threshold in the aggregate job.
+
 **2026-12-29 — preview follow-up.** On GitHub Actions,
 `stage10-published-check` with `native_smoke=true` verified
 [the public 8.37 package](evidence/2.0.0-alpha.8.37/README.md).

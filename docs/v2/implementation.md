@@ -175,9 +175,9 @@ not accept the correction.
 | 5 | `2.0.0-alpha.5` | Published; recorded scope accepted | Broader quality and customer acceptance remain separate |
 | 6 | `2.0.0-alpha.6.2` / `.6.3` | Bounded previews published | Independent semantic quality remains unaccepted |
 | 7 | `2.0.0-alpha.7.1` / `.7.2` / `.7.3` | Metadata export, provenance and selected guidance published | Selected guidance passes its own complete source, exact-tag and signed publication gates; independent semantic quality and stable acceptance remain open |
-| 8 | `2.0.0-alpha.8` | Corpus review/publication floor tagged; source and signed trial pass | Own exact-tag/publication receipts; held-out quality, independent review, attack/failure results and measured limits remain open |
-| 9     | `2.0.0-beta.1`         | Not delivered                | Actual pilot, upgrade and deployment                       |
-| 10    | `2.0.0-rc.N` → `2.0.0` | Not delivered                | Independent candidate and stable acceptance                |
+| 8 | `2.0.0-alpha.8.x` | Public structural evaluation and fault tests available | Independent review, held-out quality and adversarial profile acceptance. [Evaluation](evaluation.md) |
+| 9 | `2.0.0-beta.1` | Rehearsals in progress | Repeatable capacity, opt-in field pilot, upgrade and deployment sign-off. [Stage 9](stage9-preparation.md) |
+| 10 | `2.0.0-rc.N` → `2.0.0` | Preview verification available | Candidate and stable artifact acceptance. [Release checklist](stable-release-checklist.md) |
 
 Parallel code preparation does not bypass a predecessor's exit gate. The optional helper remains disabled by default; the recorded previews do not imply whole-stage quality acceptance. Stage 0 now has a
 versioned `alpha.0` checkpoint because the maintainer requested a version at

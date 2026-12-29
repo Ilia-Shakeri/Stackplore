@@ -386,6 +386,22 @@ that cached rows stay stale during an outage and stay hidden for permission
 denial and unsupported capabilities. This removes one database round trip
 from a healthy read. Measure end-to-end p95 independently.
 
+Two separate AMD EPYC 9V74 runners used balanced CPU sets 0,1 and 2,3.
+Each compared 160 reads with full generation overlap. Times are p95 in
+milliseconds, in off, idle and active order.
+
+| Source and run | End to end | API | Decision |
+| --- | --- | --- | --- |
+| [f9549ca](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473460754) | 33 / 30 / 39 | 21 / 22 / 23 | Failed, +18.2% active vs off |
+| [ca0afef](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473751520) | 58 / 33 / 33 | 20 / 21 / 22 | Passed on this runner |
+
+The high feature-off client time in the second run prevents attributing
+the entire change to the query optimization. Repeat on Intel and keep
+both receipts. At `ca0afef` the [real lifecycle matrix](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473956113)
+covered 100 of 100 cycles. The [Linux archive rehearsal](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473951859)
+passed eight checks including interruptions before migrations 18–22,
+a separate restore and session revocation.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the
