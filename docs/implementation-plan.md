@@ -10,6 +10,9 @@ The [first web dependency update](https://github.com/Ilia-Shakeri/Stackplore/act
 changed the lock digest. The corrected notice inventory is part of
 `9c3afbe`. The [balanced workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52472826720)
 keeps the original deadlines with shorter Persian instructions.
+The [new heading check](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52473460639/job/162330580144)
+caught a missing quick-navigation anchor in the illustrated user guide.
+Both guides now give keyboard navigation its own heading.
 Dashboard layout transfer and repeated-color stroke tests run under
 `corepack pnpm run verify` on GitHub Actions.
 

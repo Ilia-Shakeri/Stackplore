@@ -54,6 +54,8 @@ A normal signed-in installation can also expose a synthetic **Demo** source. Sel
 
 *Topology of the synthetic checkout scenario in the `v2.0.0-alpha.8.33` guest check at 1280 pixels, light theme.*
 
+### Quick navigation
+
 Use **Ctrl+K** or **Command+K** to find a page by name or path. Use the arrow keys and **Enter** to open it, or **Escape** to close the palette. Supported source and view filters appear in the URL. Share links through a private channel when they include internal resource identifiers.
 
 ![Command palette with a page search box and a list of destinations](images/frontend-glass/after/command-palette-en-1280-dark.png)

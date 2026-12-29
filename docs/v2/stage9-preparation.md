@@ -376,6 +376,16 @@ but returned three sections for a single-section task. The next revision
 lists permissible kinds and explicitly preserves the requested section
 count. The single-section and exact-value checks remain mandatory.
 
+### Current metric read path
+
+The current metric reader uses a single repeatable-read snapshot. It now
+reuses the capability that bounded sample selection. Only a cached outage
+or a capture in progress needs a second resolution. The integration test
+`TestCurrentMetricsRetainCapabilityRestrictionsWithCachedSamples` checks
+that cached rows stay stale during an outage and stay hidden for permission
+denial and unsupported capabilities. This removes one database round trip
+from a healthy read. Measure end-to-end p95 independently.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

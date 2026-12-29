@@ -2,6 +2,8 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Reuse the current metric capability in the same PostgreSQL read snapshot.
+  Preserve cached outage, permission and partial collection behavior.
 - Transfer dashboard layouts by code. Keep chart swatches and focused traces
   consistent and fit more topology entries on desktop.
 - Shorten Persian request instructions while retaining the complete evidence

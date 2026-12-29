@@ -7,6 +7,32 @@ import (
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
 )
 
+func TestCurrentMetricsRetainCapabilityRestrictionsWithCachedSamples(t *testing.T) {
+	fixture := newObservationFixture(t)
+	query := domain.CurrentMetricQuery{Source: fixture.token.Source, Resources: []domain.ResourceRef{fixture.batch.Resources[0].Resource.Ref}, Names: []domain.MetricName{domain.MetricCPUUsageCores}}
+	for _, scenario := range []struct {
+		state  domain.AvailabilityState
+		reason string
+		want   domain.AvailabilityState
+		sets   int
+	}{
+		{domain.AvailabilityUnavailable, "provider.disconnected", domain.AvailabilityStale, 1},
+		{domain.AvailabilityPermissionDenied, "provider.permission_denied", domain.AvailabilityPermissionDenied, 0},
+		{domain.AvailabilityUnsupported, "source.capability_unavailable", domain.AvailabilityUnsupported, 0},
+	} {
+		tag, err := fixture.store.pool.Exec(fixture.ctx, `UPDATE source_capabilities
+SET availability=$1,completeness='complete',reason_code=$2
+WHERE source_id=$3 AND capability_name='metric.current'`, string(scenario.state), scenario.reason, string(query.Source.SourceID))
+		if err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("set current capability: %v", err)
+		}
+		result, err := fixture.store.GetCurrentMetrics(fixture.ctx, query)
+		if err != nil || result.Status.State != scenario.want || string(result.Status.ReasonCode) != scenario.reason || len(result.Sets) != scenario.sets {
+			t.Fatalf("current capability %s returned %s and %d sets: %v", scenario.state, result.Status.State, len(result.Sets), err)
+		}
+	}
+}
+
 func TestCurrentMetricsDoNotRefreshOldSamplesFromFreshInventory(t *testing.T) {
 	fixture := newObservationFixture(t)
 	query := domain.CurrentMetricQuery{Source: fixture.token.Source, Resources: []domain.ResourceRef{fixture.batch.Resources[0].Resource.Ref}, Names: []domain.MetricName{domain.MetricCPUUsageCores}}
