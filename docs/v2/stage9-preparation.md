@@ -361,6 +361,15 @@ logical split. Both compared states have the same CPU budget and 10%
 ceiling. The soak and other named profiles keep their existing allocations.
 Check the actual topology and CPU sets in each receipt before interpreting it.
 
+Two [direct](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52392325789)
+and [combined](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52392199883)
+load attempts on Intel 8573C at `0325091` stopped during the Persian evidence
+probe. The 724-token input reached the 40-second limit before any compared
+reads. The combined run's separate one-hour soak passed. The next revision
+shortens repeated instructions for Persian answers. The question, evidence,
+role boundary, response checks, worker count and deadline stay unchanged.
+Check exact copied values, punctuation and citation IDs in both locales.
+
 ## Native upgrade and rollback rehearsal
 
 The hosted release workflow has an opt-in Linux amd64 rehearsal from the

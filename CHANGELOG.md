@@ -2,6 +2,8 @@
 
 ## [2.0.0-alpha.8.38] - 2026-12-29
 
+- Shorten Persian request instructions while retaining the complete evidence
+  and the 40-second deadline. Refresh the web notice inventory lockfile digest.
 - Use verified processor sibling pairs for balanced load tests and allocate
   loopback ports dynamically for disposable browser fixtures.
 - Check English and Persian Markdown section links, including links within a page.
