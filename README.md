@@ -12,9 +12,9 @@ Self-hosted infrastructure monitoring and incident investigation.
 
 Stackplore brings Docker and Kubernetes inventory, topology, health, metrics, events and alerts into one web workspace. Operators can start from a symptom, find the affected resource and open the available evidence. Stackplore ships with English and Persian interfaces, light and dark themes, and a synthetic guest scenario for evaluation.
 
-[![Stackplore overview in desktop dark mode, showing synthetic service health and recent activity](docs/images/frontend-glass/after/overview-en-1280-dark.png)](docs/user-guide.md)
+[![Stackplore monitoring in dark mode with one hour of CPU usage for nine demo resources](docs/images/preview/monitoring-en.png)](docs/user-guide.md)
 
-*Version 2 preview with synthetic data, captured in Chromium by the hosted browser job. [Before and after, test scope and image source](docs/frontend-redesign-qa.md).*
+*Version 2 preview · The [browser run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715407) captured the read-only demo in Chromium. Open Monitoring and select CPU to explore the same chart.*
 
 ## What you can do
 
