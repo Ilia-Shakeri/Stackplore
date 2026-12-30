@@ -20,6 +20,31 @@ forbidden effects are still open. No public partition is a sealed holdout.
 
 ## Dataset and machine checks
 
+### Measuring all 60 public scenarios
+
+The [quality workflow](../../.github/workflows/stage8-quality.yml) starts five
+candidate workers alongside the three original development workers. Each
+candidate worker sends 12 consecutive scenarios in both languages through
+the pinned gateway. It sends only the question and the synthetic evidence.
+It has 18 minutes for 24 calls. Each call has 40 seconds and up to 512 output
+tokens. A missing, rejected or unfinished response fails the structural check.
+
+Open `stage8-public-candidate-summary` from the exact hosted run. The file
+`stage8-candidate-summary.json` contains a `candidate_evaluation` section.
+Read `totals` for completion and `citation_coverage` for each language. The
+latter counts each evidence ID once per scenario and language. `matched`
+counts required IDs that appeared. `missing` lists the absent ones. Extra
+citations cannot replace required ones. A response can pass the schema
+check and still omit an expected citation.
+
+Each worker records metadata and public reference IDs only. The collector
+checks the commit, run, attempt, profile, dataset digest and case membership.
+It recomputes the counts and rejects mixed or incomplete batches. The
+gateway checks reference membership in the supplied evidence. Separate
+checks must establish access rights, support for each claim, appropriate
+abstention and the outcome of every adversarial case. The summary keeps
+`release_accepted` false.
+
 ### Smart Assistant — development measurements, alpha8.2
 
 Source `01b8cfc` passes its complete source gate and three-part development
@@ -168,6 +193,17 @@ release acceptance.
 در ۳۰ مورد پاسخ مستند لازم است و در ۳۰ مورد باید از نتیجه‌گیری خودداری شود.
 در هر زبان دست‌کم ۸۸ استناد لازم است. این شمار شامل شواهد کمبود داده هم می‌شود.
 اعتبار و مجوز هر استناد باید در همان سناریو بررسی شود.
+
+پنج اجراگر، هر کدام ۱۲ سناریو را به هر دو زبان می‌سنجند. هر دسته برای ۲۴
+پرسش ۱۸ دقیقه فرصت دارد. سقف هر فراخوانی ۴۰ ثانیه و ۵۱۲ توکن خروجی است.
+متن پاسخ در گزارش ذخیره نمی‌شود. رد شدن پاسخ یا ناقص ماندن اجرا باعث شکست
+آزمون ساختار می‌شود.
+
+در خروجی `stage8-public-candidate-summary`، بخش `totals` شمار پاسخ‌ها را نشان
+می‌دهد. در `citation_coverage` برای هر زبان، `matched` شمار شواهد لازمِ ذکرشده
+و `missing` فهرست شواهد جاافتاده را نشان می‌دهد. هر شاهد در هر پرسش یک بار
+شمرده می‌شود. درستی ادعاها، مجوز دسترسی، پرهیز از نتیجه‌گیری بی‌پشتوانه و
+آزمون‌های خصمانه هنوز جداگانه بررسی می‌شوند. این گزارش مجوز انتشار نمی‌دهد.
 
 دستور بدون گزینه، نمونهٔ اولیه شامل ۱۲ جفت سناریو و ۱۸ آزمون خصمانه را می‌خواند.
 گزینهٔ `--level-a` ساختار و هش مجموعهٔ جداگانهٔ انتشار را می‌سنجد.

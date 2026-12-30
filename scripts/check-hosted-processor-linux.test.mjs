@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import test from 'node:test';
+import { fixtureRows, manifest, rejectedRow } from './candidate-evaluation-fixture.mjs';
 import {
   assertHostedProcessorEnvironment,
+  evaluationEnvironment,
+  evaluationInputs,
+  hostedEvaluation,
+  summarizeHostedEvaluation,
   safeArchiveNames,
   safeArchiveLinks,
   validHostedDatabaseMetadata,
@@ -202,6 +208,160 @@ test('processor guard refuses workstation and incomplete source contexts before 
       /runner_required/u,
     );
   }
+});
+
+const quality = { ...hosted, GITHUB_WORKFLOW: 'stage8-quality' };
+const seedPass = (pass) =>
+  hostedEvaluation('linux', {
+    ...quality,
+    SP_STAGE8_SEED_EVALUATION: 'true',
+    SP_STAGE8_SEED_PASS: pass,
+  });
+const candidate = (changes = {}) =>
+  hostedEvaluation('linux', {
+    ...quality,
+    SP_STAGE8_CANDIDATE_BATCH: '5',
+    GITHUB_RUN_ID: '12345678901',
+    GITHUB_RUN_ATTEMPT: '2',
+    ...changes,
+  });
+
+test('hosted evaluation allows one canonical batch or seed pass in the quality workflow', () => {
+  assert.equal(hostedEvaluation('linux', hosted), undefined);
+  for (const batch of [1, 2, 3, 4, 5]) {
+    assert.deepEqual(candidate({ SP_STAGE8_CANDIDATE_BATCH: String(batch) }), {
+      kind: 'candidate',
+      test: 'TestPinnedCandidateEvaluationIntegration',
+      batch,
+      runID: 12345678901,
+      runAttempt: 2,
+    });
+  }
+  for (const batch of ['', '0', '-1', '+1', '01', '1.0', '1e0', ' 1', '1\n', '6']) {
+    assert.throws(() => candidate({ SP_STAGE8_CANDIDATE_BATCH: batch }), /evaluation_scope/u);
+  }
+  for (const key of ['GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT']) {
+    for (const value of [undefined, '0', '1.2', '01', '9007199254740992']) {
+      assert.throws(() => candidate({ [key]: value }), /evaluation_scope/u);
+    }
+  }
+  for (const pass of [undefined, '01', '4']) {
+    assert.throws(() => seedPass(pass), /evaluation_pass/u);
+  }
+});
+
+test('candidate jobs reject application, seed and preconfigured child modes', () => {
+  assert.throws(() => candidate({ RUNNER_ENVIRONMENT: 'self-hosted' }), /runner_required/u);
+  assert.throws(
+    () => hostedEvaluation('linux', { ...quality, SP_STAGE8_SEED_PASS: '1' }),
+    /evaluation_scope/u,
+  );
+  for (const changed of [
+    { GITHUB_WORKFLOW: 'verify' },
+    { SP_STAGE8_SEED_EVALUATION: 'true' },
+    { SP_STAGE8_SEED_PASS: '1' },
+    { STACKPLORE_TEST_SEED_PASS: '1' },
+    { STACKPLORE_TEST_CANDIDATE_SHA256: 'a'.repeat(64) },
+    { SP_STAGE9_INSTALL_IMAGE: 'true' },
+    { SP_STAGE9_REAL_LIFECYCLE_SHARD: '0' },
+    { SP_STAGE9_REAL_LIFECYCLE: 'true' },
+    { SP_STAGE9_WORKLOAD: 'true' },
+    { SP_STAGE9_SOAK: 'true' },
+    { SP_BROWSER_MODES: 'normal-en' },
+  ])
+    assert.throws(() => candidate(changed), /evaluation_scope/u);
+});
+
+test('database setup flags are stripped from both Go evaluations without hiding browser modes', () => {
+  const fixture = {
+    SP_BROWSER_ADMIN_URL: 'fixture',
+    SP_RELEASE_ADMIN_URL: 'fixture',
+    STACKPLORE_TEST_POSTGRES_URL: 'fixture',
+    SP_RELEASE_POSTGRES_CONTAINER: 'fixture',
+    STACKPLORE_TEST_POSTGRES_CONTAINER: 'fixture',
+  };
+  assert.deepEqual(evaluationEnvironment({ ...quality, ...fixture }), quality);
+  assert.deepEqual(candidate(fixture), candidate());
+  const seed = { ...quality, SP_STAGE8_SEED_EVALUATION: 'true', SP_STAGE8_SEED_PASS: '3' };
+  assert.deepEqual(hostedEvaluation('linux', { ...seed, ...fixture }), seedPass('3'));
+  assert.throws(
+    () => candidate({ ...fixture, SP_BROWSER_REAL_ASSISTANT: 'true' }),
+    /evaluation_scope/u,
+  );
+});
+
+test('only the selected test receives its bounded settings and checked corpus', async () => {
+  const root = resolve(import.meta.dirname, '..');
+  const inputs = await evaluationInputs(root, candidate());
+  assert.deepEqual(inputs.variables, {
+    STACKPLORE_TEST_CANDIDATE_EVALUATION: 'true',
+    STACKPLORE_TEST_CANDIDATE_BATCH: '5',
+    STACKPLORE_TEST_CANDIDATE_SHA256: manifest.sha256,
+    STACKPLORE_TEST_CANDIDATE_OUTPUT_TOKENS: '512',
+  });
+  for (const pass of ['1', '2', '3']) {
+    const seed = seedPass(pass);
+    assert.equal(seed.test, 'TestPinnedSeedEvaluationIntegration');
+    const selected = await evaluationInputs(root, seed);
+    assert.equal(selected.manifest.status, 'seed');
+    assert.deepEqual(selected.variables, {
+      STACKPLORE_TEST_SEED_EVALUATION: 'true',
+      STACKPLORE_TEST_SEED_PASS: pass,
+      STACKPLORE_TEST_SEED_OUTPUT_TOKENS: '512',
+    });
+  }
+});
+
+test('one passing Go test must report every attempt, keeping rejections for aggregation', async () => {
+  const evaluation = candidate();
+  const inputs = await evaluationInputs(resolve(import.meta.dirname, '..'), evaluation);
+  const rows = fixtureRows(evaluation.batch);
+  rows[0] = rejectedRow(rows[0]);
+  const event = (Action, Output) => JSON.stringify({ Test: evaluation.test, Action, Output });
+  const output = () =>
+    rows
+      .map((row) =>
+        event('output', `    test.go:42: candidate_measurement=${JSON.stringify(row)}\n`),
+      )
+      .join('\n');
+  const check = (stdout, status = 0) =>
+    summarizeHostedEvaluation(evaluation, inputs, { stdout, status });
+  const success = `${output()}\n${event('pass')}`;
+  const result = check(success);
+  assert.equal(result.passed, true);
+  assert.equal(result.summary.totals.recorded, 24);
+  assert.equal(result.summary.totals.rejected, 1);
+  assert.equal(result.summary.structural_threshold_met, false);
+  assert.equal(check(success, 1).passed, false);
+  assert.equal(
+    check(`${success}\n${event('skip').replace(evaluation.test, 'OtherTest')}`).passed,
+    false,
+  );
+  assert.throws(() => check(event('output', 'candidate_measurement=unparsed text')), {
+    message: 'hosted_processor.evaluation_metadata',
+  });
+  for (const actions of [[], ['skip'], ['fail'], ['pass', 'pass']]) {
+    assert.equal(
+      check([output(), ...actions.map((action) => event(action))].join('\n')).passed,
+      false,
+    );
+  }
+  assert.throws(
+    () => check(success.replace('candidate_measurement=', 'seed_measurement=')),
+    /evaluation_marker/u,
+  );
+  assert.throws(() => check(success.replace(evaluation.test, 'OtherTest')), /evaluation_marker/u);
+  Object.assign(rows[0], {
+    status: 'not_run',
+    fault: 'budget',
+    elapsed_ms: 0,
+    generated_tokens: 0,
+    generation_observed: false,
+    input_match: false,
+  });
+  assert.equal(check(`${output()}\n${event('pass')}`).passed, false);
+  rows.pop();
+  assert.throws(() => check(`${output()}\n${event('pass')}`), /invalid_metadata/u);
 });
 
 test('archive entries cannot escape the owned extraction root', () => {
