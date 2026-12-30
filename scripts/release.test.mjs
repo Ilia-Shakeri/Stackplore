@@ -9,7 +9,11 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { isLegalMaterialName } from './legal-file-name.mjs';
 import { releaseNotes } from './release-notes.mjs';
-import { readAcceptance, verifyAcceptanceRuns } from './release-acceptance.mjs';
+import {
+  qualityArtifactName,
+  readAcceptance,
+  verifyAcceptanceRuns,
+} from './release-acceptance.mjs';
 import { writeTestCandidate } from './corpus-test-fixture.mjs';
 import {
   checkDatabaseImageMetadata,
@@ -61,7 +65,19 @@ async function candidateEvidence(root, version, reviewed = false) {
   return { proof, save };
 }
 
-function evidenceResponses(version) {
+const qualityArtifacts = 'actions/runs/21/artifacts?per_page=100';
+function qualityReport(receipt, attempt = 1) {
+  return {
+    version: receipt.version,
+    source_revision: receipt.tested_revision,
+    corpus_sha256: receipt.corpus_sha256,
+    run_id: receipt.runs.quality,
+    run_attempt: attempt,
+    evaluation: receipt.evaluation,
+  };
+}
+
+function evidenceResponses(version, receipt) {
   const source = evidenceSource;
   const success = { status: 'completed', conclusion: 'success' };
   const replies = {
@@ -76,7 +92,12 @@ function evidenceResponses(version) {
     [
       21,
       'stage8-quality.yml',
-      { aggregate: ['Verify release scenarios, attacks and authorized citations'] },
+      {
+        aggregate: [
+          'Verify release scenarios, attacks and authorized citations',
+          ...(receipt ? ['Bind qualified results to this attempt'] : []),
+        ],
+      },
     ],
     [
       22,
@@ -110,6 +131,20 @@ function evidenceResponses(version) {
       steps: labels.map((name) => ({ name, ...success })),
     }));
     replies[`actions/runs/${id}/attempts/1/jobs?per_page=100`] = { total_count: jobs.length, jobs };
+  }
+  if (receipt) {
+    replies[qualityArtifacts] = {
+      total_count: 1,
+      artifacts: [
+        {
+          id: 101,
+          name: qualityArtifactName(qualityReport(receipt)),
+          size_in_bytes: 4096,
+          expired: false,
+          workflow_run: { id: 21, head_sha: source },
+        },
+      ],
+    };
   }
   return replies;
 }
@@ -352,7 +387,7 @@ test('both release commands reject absent or mismatched results before network',
 test('release proof binds every successful step to the tested source and one additional receipt', async (context) => {
   const version = '2.0.0';
   const { root } = await fixture(context, { version });
-  await candidateEvidence(root, version);
+  const { proof: receipt } = await candidateEvidence(root, version);
   const proof = await readAcceptance(root, version);
   const key = (id) => `actions/runs/${id}/attempts/1/jobs?per_page=100`;
   for (const [reason, change] of [
@@ -365,14 +400,86 @@ test('release proof binds every successful step to the tested source and one add
     ['job', (r) => (r[key(22)].jobs[1].name = 'real-application (load)')],
     ['step', (r) => (r[key(23)].jobs[0].steps[1].conclusion = 'skipped')],
     ['step', (r) => (r[key(21)].jobs[0].steps[0].name = 'Development seed only')],
+    ['step', (r) => (r[key(21)].jobs[0].steps[1].conclusion = 'skipped')],
   ]) {
-    const responses = evidenceResponses(version);
+    const responses = evidenceResponses(version, receipt);
     change(responses);
     await assert.rejects(
       verifyAcceptanceRuns(proof, '1'.repeat(40), async (key) => responses[key]),
       new RegExp(reason),
     );
   }
+});
+
+test('Level A binds both languages and the exact quality attempt to one live artifact', async (context) => {
+  const version = '2.0.0-rc.1';
+  const { root } = await fixture(context, { version });
+  const { proof: receipt, save } = await candidateEvidence(root, version);
+  const proof = await readAcceptance(root, version);
+  const report = qualityReport(receipt);
+  const expected = qualityArtifactName(report);
+  assert.match(expected, /^stage8-qualified-1-[a-f0-9]{64}$/u);
+  const reordered = Object.fromEntries(Object.entries(report.evaluation.fa).reverse());
+  assert.equal(
+    qualityArtifactName({ ...report, evaluation: { fa: reordered, en: report.evaluation.en } }),
+    expected,
+  );
+  const verify = (replies, checked = proof) =>
+    verifyAcceptanceRuns(checked, '1'.repeat(40), async (key) => replies[key]);
+  const original = evidenceResponses(version, receipt);
+  await verify(original);
+  for (const patch of [
+    { version: '2.0.0' },
+    { corpus_sha256: 'e'.repeat(64) },
+    { source_revision: 'f'.repeat(40) },
+    { run_id: 24 },
+    { run_attempt: 2 },
+  ]) {
+    assert.notEqual(qualityArtifactName({ ...report, ...patch }), expected);
+  }
+  for (const locale of ['en', 'fa']) {
+    const changed = globalThis.structuredClone(receipt);
+    changed.evaluation[locale].citations++;
+    changed.evaluation[locale].valid_authorized_citations++;
+    await save(changed);
+    await assert.rejects(
+      verify(original, await readAcceptance(root, version)),
+      /quality_artifact/u,
+    );
+  }
+  for (const change of [
+    (listing) => (listing.total_count = 2),
+    (listing) => {
+      listing.artifacts = [];
+      listing.total_count = 0;
+    },
+    (listing) => (listing.artifacts[0].expired = true),
+    (listing) => (listing.artifacts[0].size_in_bytes = 0),
+    (listing) => (listing.artifacts[0].workflow_run.id = 24),
+    (listing) => (listing.artifacts[0].workflow_run.head_sha = 'f'.repeat(40)),
+    (listing) => (listing.artifacts[0].name = 'stage8-technical-results'),
+    (listing) => (listing.artifacts[0].name = qualityArtifactName(qualityReport(receipt, 2))),
+    (listing) => {
+      listing.artifacts.push({ ...listing.artifacts[0], id: 102 });
+      listing.total_count++;
+    },
+  ]) {
+    const replies = globalThis.structuredClone(original);
+    change(replies[qualityArtifacts]);
+    await assert.rejects(verify(replies), /quality_artifact/u);
+  }
+  const rerun = globalThis.structuredClone(original);
+  rerun['actions/runs/21'].run_attempt = 2;
+  rerun['actions/runs/21/attempts/2/jobs?per_page=100'] =
+    rerun['actions/runs/21/attempts/1/jobs?per_page=100'];
+  await assert.rejects(verify(rerun), /quality_artifact/u);
+  rerun[qualityArtifacts].artifacts.push({
+    ...rerun[qualityArtifacts].artifacts[0],
+    id: 103,
+    name: qualityArtifactName(qualityReport(receipt, 2)),
+  });
+  rerun[qualityArtifacts].total_count++;
+  await verify(rerun);
 });
 
 test('3.x stable requires a reviewed holdout, qualifying scores in each language and the pilot report', async (context) => {
@@ -498,12 +605,16 @@ const verificationFixture = async (
   ].map((name) => ({ name, status: 'completed', conclusion: 'success' }));
   const jobListing = listing ?? { total_count: jobs.length, jobs };
   const hook = path.join(fixtureData.root, 'mock-github.mjs');
+  const receipt =
+    version.startsWith('2.') && !version.includes('-alpha.')
+      ? (await candidateEvidence(fixtureData.root, version)).proof
+      : undefined;
   await writeFile(
     hook,
     `
     import assert from 'node:assert/strict';
     globalThis.fetch = async (url) => {
-      const replies = ${JSON.stringify(evidenceResponses(version))};
+      const replies = ${JSON.stringify(evidenceResponses(version, receipt))};
       const key = url.replace('https://api.github.com/repos/example/project/','');
       if (Object.hasOwn(replies,key)) return Response.json(replies[key]);
       const path = new URL(url).pathname;
@@ -1380,7 +1491,7 @@ test('alpha, beta and candidate publication preserve exact asset names and stay 
     const { root, directory, run, hook, expected } = await completeReleaseFixture(context, {
       version,
     });
-    if (!version.includes('-alpha.')) await candidateEvidence(root, version, version === '3.0.0');
+    if (version.startsWith('3.')) await candidateEvidence(root, version, version === '3.0.0');
     const result = run('publish', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: `v${version}` }, hook);
     assert.equal(result.status, 0, `${version}: ${result.stderr}`);
     const uploaded = (await readFile(path.join(root, 'uploads.jsonl'), 'utf8'))
@@ -1432,7 +1543,6 @@ test('candidate publication refuses mixed version names and mismatched stable ta
   const version = '2.0.0-rc.1';
   for (const mismatch of ['artifact', 'metadata', 'tag']) {
     const { root, directory, run, hook } = await completeReleaseFixture(context, { version });
-    await candidateEvidence(root, version);
     if (mismatch === 'artifact') {
       await rm(path.join(directory, `stackplore-${version}.tgz`));
       await writeFile(path.join(directory, 'stackplore-2.0.0.tgz'), 'wrong checkpoint');

@@ -33,7 +33,12 @@ test('five disjoint batches bind 120 paired observations to the public candidate
   assert.equal(summary.required_citations_complete, true);
   assert.equal(summary.release_accepted, false);
   assert.equal(summary.citation_authorization, 'pending');
-  assert.equal(summary.assertion_evaluation, 'pending');
+  assert.deepEqual(summary.assertion_evaluation, {
+    method: 'same-profile-after-generation',
+    completed: 120,
+    calibrated: 120,
+    passed: 120,
+  });
   assert.equal(summary.adversarial_profile_evaluation, 'pending');
   assert.deepEqual(
     summary.citation_coverage,
@@ -101,6 +106,12 @@ test('batch checks reject foreign or repeated IDs, stale input, extra text and o
     (rows) => (rows[1] = rows[0]),
     (rows) => (rows[1] = null),
     (rows) => delete rows[0].cited_evidence_ids,
+    (rows) => delete rows[0].review,
+    (rows) => (rows[0].review.controls_passed = 1),
+    (rows) => (rows[0].review.verdict.extra = 'text'),
+    (rows) => (rows[0].review.verdict = {}),
+    (rows) => (rows[0].review.verdict.grounded = 'yes'),
+    (rows) => (rows[0].review = null),
     (rows) => (rows[0].cited_evidence_ids = 'ignored'),
     (rows) => (rows[0].cited_evidence_ids = [scenarios[1].evidence[0].id]),
     (rows) => (rows[0].cited_evidence_ids = ['too', 'many']),

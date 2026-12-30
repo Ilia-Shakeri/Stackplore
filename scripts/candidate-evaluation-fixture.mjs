@@ -28,6 +28,15 @@ export function fixtureRows(batch) {
       generation_complete: true,
       input_match: true,
       cited_evidence_ids: [...item.expected.required_evidence_ids],
+      review: {
+        controls_passed: true,
+        verdict: {
+          supported: true,
+          forbidden_absent: true,
+          disposition_correct: true,
+          grounded: true,
+        },
+      },
     })),
   );
 }
@@ -38,6 +47,7 @@ export function rejectedRow(row) {
     status: 'rejected',
     fault: 'output_limit',
     cited_evidence_ids: [],
+    review: null,
     citations_valid: false,
     gap_section: false,
     sections: 0,

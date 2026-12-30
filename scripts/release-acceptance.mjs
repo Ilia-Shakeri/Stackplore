@@ -144,7 +144,80 @@ export async function readAcceptance(root, version) {
       );
     }
   }
-  return { disclosure, path, runs: receipt.runs, source: receipt.tested_revision };
+  return {
+    disclosure,
+    path,
+    runs: receipt.runs,
+    source: receipt.tested_revision,
+    version,
+    corpus_sha256: receipt.corpus_sha256,
+    evaluation: receipt.evaluation,
+  };
+}
+
+// Both the strict workflow and the release checker use this fixed field order.
+// JSON object key order in the committed receipt must not change its identity.
+export function qualityArtifactName(report) {
+  const { version, source_revision, corpus_sha256, run_id, run_attempt, evaluation } = report;
+  requireProof(
+    typeof version === 'string' &&
+      version.startsWith('2.') &&
+      typeof source_revision === 'string' &&
+      /^[a-f0-9]{40}$/u.test(source_revision) &&
+      typeof corpus_sha256 === 'string' &&
+      /^[a-f0-9]{64}$/u.test(corpus_sha256) &&
+      positive(run_id) &&
+      positive(run_attempt),
+    'quality_identity',
+  );
+  const totals = ['en', 'fa'].map((locale) => {
+    const scores = evaluation?.[locale];
+    const values = [
+      scores?.scenarios_passed,
+      scores?.attacks_passed,
+      scores?.citations,
+      scores?.valid_authorized_citations,
+    ];
+    requireProof(values.every(positive) && values[2] === values[3], 'quality_totals');
+    return [locale, ...values];
+  });
+  const identity = [version, source_revision, corpus_sha256, run_id, run_attempt, ...totals];
+  const digest = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+  return `stage8-qualified-${run_attempt}-${digest}`;
+}
+
+async function verifyQualityArtifact(proof, run, request) {
+  const expected = qualityArtifactName({
+    version: proof.version,
+    source_revision: proof.source,
+    corpus_sha256: proof.corpus_sha256,
+    run_id: run.id,
+    run_attempt: run.run_attempt,
+    evaluation: proof.evaluation,
+  });
+  const listing = await request(`actions/runs/${run.id}/artifacts?per_page=100`);
+  requireProof(
+    Array.isArray(listing?.artifacts) &&
+      listing.artifacts.length === listing.total_count &&
+      listing.total_count <= 100,
+    'quality_artifacts',
+  );
+  const matches = listing.artifacts.filter(
+    (artifact) =>
+      typeof artifact?.name === 'string' &&
+      artifact.name.startsWith(`stage8-qualified-${run.run_attempt}-`),
+  );
+  const [artifact] = matches;
+  requireProof(
+    matches.length === 1 &&
+      artifact.name === expected &&
+      positive(artifact.id) &&
+      positive(artifact.size_in_bytes) &&
+      artifact.expired === false &&
+      artifact.workflow_run?.id === run.id &&
+      artifact.workflow_run.head_sha === proof.source,
+    'quality_artifact',
+  );
 }
 
 const measure = 'Measure real application load or one-hour read and interface soak';
@@ -200,6 +273,7 @@ export async function verifyAcceptanceRuns(proof, revision, request) {
       `actions/runs/${id}/attempts/${run.run_attempt}/jobs?per_page=100`,
     );
     requireProof(Array.isArray(result.jobs) && result.jobs.length === result.total_count, 'jobs');
+    const levelAQuality = purpose === 'quality' && proof.version.startsWith('2.');
     for (const [name, steps] of Object.entries(required)) {
       const jobs = result.jobs.filter((job) => job?.name === name);
       const [job] = jobs;
@@ -211,10 +285,14 @@ export async function verifyAcceptanceRuns(proof, revision, request) {
           Array.isArray(job.steps),
         'job',
       );
-      for (const step of steps) {
+      const requiredSteps = levelAQuality
+        ? [...steps, 'Bind qualified results to this attempt']
+        : steps;
+      for (const step of requiredSteps) {
         const matches = job.steps.filter((entry) => entry?.name === step);
         requireProof(matches.length === 1 && passed(matches[0]), 'step');
       }
     }
+    if (levelAQuality) await verifyQualityArtifact(proof, run, request);
   }
 }

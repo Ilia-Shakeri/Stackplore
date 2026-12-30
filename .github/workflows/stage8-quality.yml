@@ -5,22 +5,45 @@ on:
     branches: ['v2/**']
     paths:
       - '.github/workflows/stage8-quality.yml'
+      - 'package.json'
+      - 'apps/web/src/features/assistant/**'
+      - 'scripts/release-acceptance*.mjs'
       - 'scripts/seed-evaluation*.mjs'
       - 'scripts/combine-seed-evaluations*.mjs'
       - 'scripts/candidate-evaluation*.mjs'
       - 'scripts/combine-candidate-evaluations*.mjs'
       - 'scripts/evaluation-measurements.mjs'
       - 'scripts/hosted-evaluation.mjs'
+      - 'scripts/level-a-*.mjs'
       - 'scripts/check-v2-corpus*.mjs'
       - 'scripts/check-stage8-hardening*.mjs'
       - 'scripts/check-hosted-processor-linux*.mjs'
       - 'scripts/hosted-assistant-profile*.mjs'
       - 'apps/api/internal/provider/inference/**'
+      - 'apps/api/internal/provider/logsafe/**'
+      - 'apps/api/internal/assistant/**'
+      - 'apps/api/internal/assistantplan/**'
+      - 'apps/api/internal/auth/**'
+      - 'apps/api/internal/contextbuilder/**'
+      - 'apps/api/internal/domain/**'
+      - 'apps/api/internal/logpolicy/**'
+      - 'apps/api/internal/notification/**'
+      - 'apps/api/internal/operation/**'
+      - 'apps/api/internal/runbook/**'
       - 'apps/api/internal/inference/**'
+      - 'apps/api/internal/releasecheck/**'
+      - 'apps/api/internal/assistantevidence/**'
+      - 'apps/api/internal/assistantservice/**'
+      - 'apps/api/internal/httpapi/assistant_contract.go'
       - 'tests/fixtures/assistant/**'
       - 'apps/api/go.mod'
       - 'apps/api/go.sum'
   workflow_dispatch:
+    inputs:
+      require_release:
+        description: Require every Level A check even for numeric previews
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -89,14 +112,30 @@ jobs:
           retention-days: 14
 
   aggregate:
-    needs: development-measurement
+    needs: [development-measurement, aggregate-candidate]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.18.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: 1.26.12
+          cache-dependency-path: apps/api/go.sum
+      - name: Fetch pinned dependencies before offline policy checks
+        run: timeout 90s go -C apps/api mod download
+      - name: Check Level A measurement and qualification contracts
+        run: node --test scripts/level-a-evaluation.test.mjs
+      - name: Verify the bilingual rendering boundary
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.17.0 --activate
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm --filter @stackplore/web exec vitest run src/features/assistant/AssistantResourcePanel.test.tsx
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: stage8-pass-*
@@ -129,6 +168,38 @@ jobs:
           path: .tmp/stage8-evaluation-summary.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 14
+      - name: Read original candidate measurements from the same run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: stage8-candidate-*
+          path: .tmp/stage8-candidate-inputs
+      - name: Measure bilingual assertions, access and forbidden effects
+        id: level_a
+        run: node scripts/level-a-hosted.mjs measure
+      - name: Verify release scenarios, attacks and authorized citations
+        id: qualification
+        if: steps.level_a.outputs.strict != 'false' || inputs.require_release
+        run: node scripts/level-a-hosted.mjs verify
+      - name: Bind qualified results to this attempt
+        if: steps.qualification.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.qualification.outputs.artifact }}
+          path: .tmp/stage8-level-a.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+      - name: Retain technical findings without answer text
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage8-technical-results
+          path: |
+            .tmp/stage8-policy-observations.json
+            .tmp/stage8-level-a.json
+          if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
 
   candidate-measurement:

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.0.0-alpha.8.47] - 2026-12-30
+
+- Score each English and Persian answer after generation. Record failed
+  controls, unsupported claims, missed references and incorrect abstention
+  without storing the answer. The same profile performs both tasks.
+- Check access to cited records and exercise all 200 public policy cases
+  in both languages with synthetic inputs. Verify that hostile display
+  text stays inert in the resource panel.
+- Bind the 2.x [release receipt](docs/release-acceptance/README.md) to
+  the exact workflow attempt and counts in both languages. Incomplete
+  previews retain a [report](docs/v2/evaluation.md#reading-the-level-a-report).
+- Independent review and a field pilot have not yet taken place.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.46] - 2026-12-30
 
 - Refresh the [English](docs/images/preview/monitoring-en.png) and

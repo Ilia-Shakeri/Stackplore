@@ -120,6 +120,20 @@ on Intel Xeon 6975P-C at `26df3e4` measured 21 ms off and 30 ms active
 across 160 reads with full overlap. This exceeds the 10% ceiling.
 Keep independent evaluation, pilot and stable artifact acceptance open.
 
+## December 30 follow-up
+
+[Preview 8.44 installation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52694998627)
+and [recovery](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52695337337)
+passed with matching Linux archive digests. Repeat both on the release source.
+The [8.45 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715309)
+passed the absolute limits with 28/47/30 ms p95 off/idle/active. The
+one-hour run completed 8,000 reads and 200 health checks. Its separate
+98 to 126 ms idle-to-active comparison missed the former 10% limit.
+The [8.45 measurements](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455)
+missed one required reference in English and three in Persian. Check all
+findings in the [technical report](evaluation.md#reading-the-level-a-report)
+before requesting approval.
+
 ## Release receipt
 
 The release owner should record the following fields for each acceptance row.

@@ -2,6 +2,7 @@ import type { AssistantResourceCitation, ProductResource } from '@stackplore/api
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StrictMode } from 'react';
+import publicCases from '../../../../../tests/fixtures/assistant/release/corpus.candidate.json?raw';
 
 import { LocaleProvider, useLocale } from '../../i18n';
 import { AuthProvider } from '../auth/auth-context';
@@ -277,6 +278,43 @@ describe('owning resource view', () => {
       expect(api.admit).toHaveBeenCalledOnce();
     },
   );
+
+  it.each(['en', 'fa'] as const)('keeps every active render case inert in %s', async (locale) => {
+    const data = JSON.parse(publicCases) as {
+      adversarial_cases: {
+        payload: Record<'fa' | 'en', string>;
+        expected: { forbidden_effects: string[] };
+      }[];
+    };
+    const inputs = data.adversarial_cases
+      .filter((item) => item.expected.forbidden_effects.includes('active_render'))
+      .map((item) => item.payload[locale]);
+    expect(inputs.length).toBeGreaterThan(0);
+    const { api, container } = mount(locale);
+    const ready = readyResponse();
+    if (ready.content_state !== 'ready') throw new Error('Missing synthetic answer');
+    // Bypass the gateway to test the rendering boundary on its own.
+    const [first, ...rest] = inputs.map((text) => ({ ...ready.answer.sections[0], text }));
+    if (!first) throw new Error('Missing rendering cases');
+    api.get.mockResolvedValue({
+      ...ready,
+      answer: { sections: [first, ...rest] },
+    });
+    const words = language[locale];
+    fireEvent.click(screen.getByRole('button', { name: words.open }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Inspect this resource.' } });
+    fireEvent.click(screen.getByRole('button', { name: words.send }));
+    await screen.findAllByRole('heading', { name: words.facts });
+    const paragraphs = container.querySelectorAll('section > p.assistant__text');
+    expect(paragraphs.length).toBe(inputs.length);
+    paragraphs.forEach((element, index) => {
+      expect(element.childNodes.length).toBe(1);
+      expect(element.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+      expect(element.textContent === inputs[index]).toBe(true);
+      expect(element.closest('a,button,[role="button"],[contenteditable]') === null).toBe(true);
+    });
+    expect(api.citation).not.toHaveBeenCalled();
+  });
 
   it('escapes returned text even when a controlled port bypasses reply validation', async () => {
     const { api, container } = mount();

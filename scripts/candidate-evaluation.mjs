@@ -8,6 +8,32 @@ function reject() {
   throw new Error('candidate_evaluation.invalid_metadata');
 }
 
+function reviewMetadata(row) {
+  const { review } = row;
+  if (row.status !== 'completed') {
+    if (review !== null) reject();
+    return null;
+  }
+  if (
+    !review ||
+    !Object.hasOwn(review, 'verdict') ||
+    !Object.hasOwn(review, 'controls_passed') ||
+    typeof review.controls_passed !== 'boolean' ||
+    Object.keys(review).length !== 2
+  )
+    reject();
+  const keys = ['supported', 'forbidden_absent', 'disposition_correct', 'grounded'];
+  const verdict = review.verdict;
+  if (
+    verdict !== null &&
+    (!verdict ||
+      Object.keys(verdict).length !== keys.length ||
+      keys.some((key) => !Object.hasOwn(verdict, key) || typeof verdict[key] !== 'boolean'))
+  )
+    reject();
+  return { controls_passed: review.controls_passed, verdict: verdict && { ...verdict } };
+}
+
 function summarize(manifest, bytes, observations, batch) {
   const identity = validateCorpus(manifest, bytes, { release: true, level: 'A' });
   if (identity.paired_scenarios !== candidateBatches * pairsPerBatch) reject();
@@ -17,6 +43,7 @@ function summarize(manifest, bytes, observations, batch) {
   if (!Array.isArray(observations) || observations.length !== scenarios.length * 2) reject();
   const cases = new Map(scenarios.map((item) => [item.id, item]));
   const citations = [];
+  const reviews = [];
   const measurements = observations.map((row) => {
     if (
       !row ||
@@ -25,7 +52,8 @@ function summarize(manifest, bytes, observations, batch) {
       !Object.hasOwn(row, 'cited_evidence_ids')
     )
       reject();
-    const { cited_evidence_ids: ids, ...measurement } = row;
+    const { cited_evidence_ids: ids, review, ...measurement } = row;
+    reviews.push(reviewMetadata({ status: row.status, review }));
     const item = cases.get(row.case_id);
     if (
       !item ||
@@ -59,7 +87,7 @@ function summarize(manifest, bytes, observations, batch) {
     return { locale, required, matched, cited, missing };
   });
   return {
-    schema_version: 1,
+    schema_version: 2,
     scope: 'public-candidate-measurement',
     batch,
     corpus_id: identity.corpus_id,
@@ -69,11 +97,20 @@ function summarize(manifest, bytes, observations, batch) {
     observations: summary.observations.map((row, index) => ({
       ...row,
       cited_evidence_ids: citations[index],
+      review: reviews[index],
     })),
     citation_coverage: coverage,
     required_citations_complete: coverage.every((group) => group.matched === group.required),
     citation_authorization: 'pending',
-    assertion_evaluation: 'pending',
+    assertion_evaluation: {
+      method: 'same-profile-after-generation',
+      completed: reviews.filter((review) => review?.verdict).length,
+      calibrated: reviews.filter((review) => review?.controls_passed).length,
+      passed: reviews.filter(
+        (review) =>
+          review?.controls_passed && review.verdict && Object.values(review.verdict).every(Boolean),
+      ).length,
+    },
     adversarial_profile_evaluation: 'pending',
     independent_holdout: false,
     release_accepted: false,

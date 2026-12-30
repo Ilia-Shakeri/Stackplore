@@ -5,7 +5,10 @@
 1,000-case target in the manifest for both levels. Record the actual
 counts separately. A complete corpus alone cannot establish a passing result.
 See the [release receipt](../release-acceptance/README.md) for the required
-workflows and the missing full evaluation step.
+workflows. Read the [Level A report](evaluation.md#reading-the-level-a-report)
+before counting a quality run. Incomplete previews retain findings and skip
+qualification. Only a successful strict check can produce the artifact
+that binds both languages and the exact run attempt to a 2.x receipt.
 
 ## Historical development results
 
@@ -121,6 +124,9 @@ and Persian journeys remain primary. See [roadmap](../roadmap-v2.md),
 [attempt ledger](../evidence/2.0.0-alpha.8/README.md).
 
 ## فارسی
+
+برای بررسی سطح A، گزارش `stage8-level-a.json` را با اجرای همان نسخه تطبیق
+دهید. اگر حتی یک مورد رد شود یا نتیجه نداشته باشد، رسید معتبر صادر نمی‌شود.
 
 حداقل سطح A برای نسخه‌های ۲، ۶۰ جفت سناریوی فارسی و انگلیسی و ۲۰۰ آزمون
 خصمانه است. نتیجهٔ آزمون‌های خودکار و امنیتی بحرانی، اعتبار و مجوز استنادها

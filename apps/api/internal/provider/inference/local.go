@@ -148,11 +148,15 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 			notes += " Read coverage is displayed separately. Follow the requested answer form and section count; include only gaps relevant to its claims. Missing records never prove absence."
 		}
 	}
+	return local.countPrompt(ctx, notes, string(input), ids, guidanceIDs)
+}
+
+func (local *Local) countPrompt(ctx context.Context, notes, input string, ids, guidanceIDs []string) (port.CountedInput, error) {
 	payload, err := json.Marshal(struct {
 		Messages []message `json:"messages"`
 	}{[]message{
 		{Role: "system", Content: notes},
-		{Role: "user", Content: string(input)},
+		{Role: "user", Content: input},
 	}})
 	if err != nil {
 		return port.CountedInput{}, port.ErrInvalid
@@ -229,6 +233,22 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 	if err != nil {
 		return port.Generated{}, err
 	}
+	generated, err := local.complete(ctx, input, schema, outputLimit)
+	if err != nil {
+		return port.Generated{}, err
+	}
+	if generated.Complete {
+		canonical, err := canonicalAnswer(generated.Content, bindings)
+		clear(generated.Content)
+		if err != nil {
+			return port.Generated{}, err
+		}
+		generated.Content = canonical
+	}
+	return generated, nil
+}
+
+func (local *Local) complete(ctx context.Context, input port.CountedInput, schema json.RawMessage, outputLimit int) (port.Generated, error) {
 	payload, err := json.Marshal(struct {
 		Prompt         []int32         `json:"prompt"`
 		Schema         json.RawMessage `json:"json_schema"`
@@ -259,14 +279,6 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		return port.Generated{}, port.ErrInvalidOutput
 	}
 	generated := port.Generated{Content: []byte(result.Content), InputTokens: *result.TokensEvaluated, OutputTokens: *result.TokensPredicted, Complete: !*result.Truncated && (result.StopType == "eos" || result.StopType == "word"), Revision: local.revision}
-	if generated.Complete {
-		canonical, err := canonicalAnswer(generated.Content, bindings)
-		clear(generated.Content)
-		if err != nil {
-			return port.Generated{}, err
-		}
-		generated.Content = canonical
-	}
 	return generated, nil
 }
 
