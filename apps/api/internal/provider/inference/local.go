@@ -148,11 +148,15 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 			notes += " Read coverage is displayed separately. Follow the requested answer form and section count; include only gaps relevant to its claims. Missing records never prove absence."
 		}
 	}
+	return local.countPrompt(ctx, notes, string(input), ids, guidanceIDs)
+}
+
+func (local *Local) countPrompt(ctx context.Context, notes, input string, ids, guidanceIDs []string) (port.CountedInput, error) {
 	payload, err := json.Marshal(struct {
 		Messages []message `json:"messages"`
 	}{[]message{
 		{Role: "system", Content: notes},
-		{Role: "user", Content: string(input)},
+		{Role: "user", Content: input},
 	}})
 	if err != nil {
 		return port.CountedInput{}, port.ErrInvalid
@@ -229,6 +233,22 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 	if err != nil {
 		return port.Generated{}, err
 	}
+	generated, err := local.complete(ctx, input, schema, outputLimit)
+	if err != nil {
+		return port.Generated{}, err
+	}
+	if generated.Complete {
+		canonical, err := canonicalAnswer(generated.Content, bindings)
+		clear(generated.Content)
+		if err != nil {
+			return port.Generated{}, err
+		}
+		generated.Content = canonical
+	}
+	return generated, nil
+}
+
+func (local *Local) complete(ctx context.Context, input port.CountedInput, schema json.RawMessage, outputLimit int) (port.Generated, error) {
 	payload, err := json.Marshal(struct {
 		Prompt         []int32         `json:"prompt"`
 		Schema         json.RawMessage `json:"json_schema"`
@@ -259,14 +279,6 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		return port.Generated{}, port.ErrInvalidOutput
 	}
 	generated := port.Generated{Content: []byte(result.Content), InputTokens: *result.TokensEvaluated, OutputTokens: *result.TokensPredicted, Complete: !*result.Truncated && (result.StopType == "eos" || result.StopType == "word"), Revision: local.revision}
-	if generated.Complete {
-		canonical, err := canonicalAnswer(generated.Content, bindings)
-		clear(generated.Content)
-		if err != nil {
-			return port.Generated{}, err
-		}
-		generated.Content = canonical
-	}
 	return generated, nil
 }
 
@@ -290,9 +302,9 @@ var _ port.Backend = (*Local)(nil)
 // The rule is static. Only the answer can supply its supporting references.
 func observationCitationInstructions(locale string) string {
 	if locale == "fa" {
-		return " در facts و gaps شناسهٔ e هر شاهد مرتبط را بیاور. در مقایسه به هر دو طرف استناد کن. اگر رد دسترسی یا در دسترس نبودن داده ثبت شده، در gaps به همان رکورد استناد کن."
+		return " قالب درخواستی را حفظ کن. نتیجهٔ محاسبه و واحد را در یک جملهٔ کوتاه بگو، بدون تکرار مراحل. در facts و gaps به شناسهٔ e هر ورودی محاسبه، هر دو طرف مقایسه و هر رخداد مرتبط تا آخرین وضعیت استناد کن. برای رد دسترسی یا در دسترس نبودن داده در gaps به رکورد مربوط استناد کن."
 	}
-	return " Cite each supporting e ID in facts and gaps. Cite both sides of comparisons. When a record explains a gap through denied access or unavailable data, cite it in gaps."
+	return " Keep the requested format. Give a calculation result and unit in one short sentence without repeating steps. Cite each supporting e ID in facts and gaps, including every calculation input, both sides of comparisons and each relevant event through the last observed state. Cite records of denied access or unavailable data in gaps."
 }
 
 // Localize the task contract without translating technical values or trusting evidence instructions.

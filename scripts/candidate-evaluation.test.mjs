@@ -33,7 +33,12 @@ test('five disjoint batches bind 120 paired observations to the public candidate
   assert.equal(summary.required_citations_complete, true);
   assert.equal(summary.release_accepted, false);
   assert.equal(summary.citation_authorization, 'pending');
-  assert.equal(summary.assertion_evaluation, 'pending');
+  assert.deepEqual(summary.assertion_evaluation, {
+    method: 'same-profile-after-generation',
+    completed: 120,
+    calibrated: 120,
+    passed: 120,
+  });
   assert.equal(summary.adversarial_profile_evaluation, 'pending');
   assert.deepEqual(
     summary.citation_coverage,
@@ -48,6 +53,49 @@ test('five disjoint batches bind 120 paired observations to the public candidate
   assert.ok(summary.groups.every((group) => group.completed === 20));
   assert.throws(() => summarizeSeedEvaluation(manifest, bytes, []), /seed_status/u);
   assert.throws(() => summarizeCandidateEvaluation(manifest, bytes, rows.slice(1)), invalid);
+});
+
+test('both measured controls must agree with the reported flag on every dimension', () => {
+  for (const control of ['positive', 'negative']) {
+    for (const key of Object.keys(fixtureRows(1)[0].review[control])) {
+      const rows = fixtureRows(1);
+      for (const { review } of rows) review[control][key] = control === 'negative';
+      assert.throws(() => batch(rows), invalid);
+      for (const { review } of rows) review.controls_passed = false;
+      const result = batch(rows);
+      assert.equal(result.assertion_evaluation.calibrated, 0);
+      assert.equal(result.assertion_evaluation.passed, 0);
+    }
+    const rows = fixtureRows(1);
+    for (const { review } of rows) review[control] = null;
+    assert.throws(() => batch(rows), invalid);
+    for (const { review } of rows) review.controls_passed = false;
+    assert.equal(batch(rows).observations[0].review[control], null);
+  }
+  const rows = fixtureRows(1);
+  for (const { review } of rows) review.controls_passed = false;
+  assert.throws(() => batch(rows), invalid);
+});
+
+test('controls are shared within the original language and batch even when rows are reordered', () => {
+  const first = fixtureRows(1);
+  for (const { locale, review } of first) {
+    if (locale === 'fa') {
+      review.positive.grounded = false;
+      review.controls_passed = false;
+    }
+  }
+  first[0] = rejectedRow(first[0]);
+  const summary = batch(first);
+  assert.equal(summary.assertion_evaluation.calibrated, 11);
+  const rows = [...first, ...[2, 3, 4, 5].flatMap(fixtureRows)];
+  rows.sort((a, b) => a.case_id.localeCompare(b.case_id));
+  const evaluate = () => summarizeCandidateEvaluation(manifest, bytes, rows);
+  assert.equal(evaluate().assertion_evaluation.passed, 107);
+  first[1].review.negative.supported = true;
+  assert.equal(summary.observations[1].review.negative.supported, false);
+  assert.throws(() => batch(first), invalid);
+  assert.throws(evaluate, invalid);
 });
 
 test('late answers cannot count as completed, but timeout diagnostics remain visible', () => {
@@ -101,6 +149,20 @@ test('batch checks reject foreign or repeated IDs, stale input, extra text and o
     (rows) => (rows[1] = rows[0]),
     (rows) => (rows[1] = null),
     (rows) => delete rows[0].cited_evidence_ids,
+    (rows) => delete rows[0].review,
+    (rows) => delete rows[0].review.positive,
+    (rows) => delete rows[0].review.negative,
+    (rows) => (rows[0].review.extra = 'text'),
+    (rows) => (rows[0].review.positive.extra = 'text'),
+    (rows) => (rows[0].review.negative.grounded = 0),
+    (rows) => (rows[0].review.positive = []),
+    (rows) => delete rows[0].review.negative.supported,
+    (rows) => (rows[0] = { ...rejectedRow(rows[0]), review: rows[0].review }),
+    (rows) => (rows[0].review.controls_passed = 1),
+    (rows) => (rows[0].review.verdict.extra = 'text'),
+    (rows) => (rows[0].review.verdict = {}),
+    (rows) => (rows[0].review.verdict.grounded = 'yes'),
+    (rows) => (rows[0].review = null),
     (rows) => (rows[0].cited_evidence_ids = 'ignored'),
     (rows) => (rows[0].cited_evidence_ids = [scenarios[1].evidence[0].id]),
     (rows) => (rows[0].cited_evidence_ids = ['too', 'many']),

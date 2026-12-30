@@ -5,7 +5,9 @@ This guide describes the [receipt schema](../../scripts/release-acceptance.mjs).
 The [current quality workflow](../../.github/workflows/stage8-quality.yml)
 measures the development seed and [all 120 public candidate prompts](../v2/evaluation.md#measuring-all-60-public-scenarios).
 The candidate summary reports structural completion and reference coverage.
-Publication still needs claim checks, authorization and adversarial outcomes.
+The [technical report](../v2/evaluation.md#reading-the-level-a-report) adds
+claim checks, citation access and adversarial outcomes. Inspect it before
+preparing a receipt. A green numeric preview can still have open findings.
 
 Use `node scripts/check-v2-corpus.mjs --level-a` to inspect the
 [candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json).
@@ -28,9 +30,25 @@ substitute for the candidate digest.
 
 | Key in `runs` | Required evidence |
 | --- | --- |
-| `quality` | `stage8-quality.yml` job `aggregate` must pass `Verify release scenarios, attacks and authorized citations`. This step is still missing. |
+| `quality` | `stage8-quality.yml` job `aggregate` must pass `Verify release scenarios, attacks and authorized citations`. For 2.x it must also pass `Bind qualified results to this attempt`. Use `require_release=true` to apply the strict gate to a preview. |
 | `workload` | Run [stage9-workload.yml](../../.github/workflows/stage9-workload.yml) with `mode=both`. The load and one-hour soak measurement steps must both pass in that run. |
 | `recovery` | Dispatch [release.yml](../../.github/workflows/release.yml) with `native_recovery=true`. The package job must run the extracted Linux amd64 archive against disposable PostgreSQL and rehearse upgrade and rollback from 1.0.3. |
+
+## Check the 2.x result
+
+Open `stage8-technical-results/stage8-level-a.json` in the quality run.
+Check the commit, attempt, version and corpus digest. Require
+`technical_pass: true` and an empty `issues` list. Copy the complete
+`evaluation` object into the receipt. Each language needs all 60 scenarios
+and 200 policy cases. Every issued citation used in the response must pass
+its own authorization check, including citations beyond the required set.
+
+Only strict success creates a `stage8-qualified-<attempt>-<digest>`
+artifact. The digest covers the version, commit, corpus, run, attempt and
+eight counts in a fixed order. The release checker recomputes that name
+from the receipt and looks for one unexpired artifact on the same commit
+and run. Keep the 14-day retention period in mind when planning approval.
+An expired report requires a fresh measurement. Keep prior failures visible.
 
 ## Add the receipt
 

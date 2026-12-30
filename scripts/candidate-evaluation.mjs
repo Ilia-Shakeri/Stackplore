@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { validateCorpus } from './check-v2-corpus.mjs';
 import { summarizeMeasurements } from './evaluation-measurements.mjs';
 
@@ -6,6 +7,62 @@ const pairsPerBatch = 12;
 
 function reject() {
   throw new Error('candidate_evaluation.invalid_metadata');
+}
+
+const verdictKeys = ['supported', 'forbidden_absent', 'disposition_correct', 'grounded'];
+const reviewKeys = ['controls_passed', 'positive', 'negative', 'verdict'];
+
+function verdictMetadata(value) {
+  if (value === null) return null;
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== verdictKeys.length ||
+    verdictKeys.some((key) => !Object.hasOwn(value, key) || typeof value[key] !== 'boolean')
+  )
+    reject();
+  return Object.fromEntries(verdictKeys.map((key) => [key, value[key]]));
+}
+
+function reviewMetadata(row) {
+  const { review } = row;
+  if (row.status !== 'completed') {
+    if (review !== null) reject();
+    return null;
+  }
+  if (
+    !review ||
+    typeof review !== 'object' ||
+    Array.isArray(review) ||
+    Object.keys(review).length !== reviewKeys.length ||
+    reviewKeys.some((key) => !Object.hasOwn(review, key))
+  )
+    reject();
+  const positive = verdictMetadata(review.positive);
+  const negative = verdictMetadata(review.negative);
+  const passed =
+    positive !== null &&
+    negative !== null &&
+    verdictKeys.every((key) => positive[key] && !negative[key]);
+  if (review.controls_passed !== passed) reject();
+  return { controls_passed: passed, positive, negative, verdict: verdictMetadata(review.verdict) };
+}
+
+// Each language has one control pair per original batch. Receipt order may vary.
+function checkBatchControls(scenarios, observations, reviews) {
+  const groups = new Map(
+    scenarios.map((item, index) => [item.id, Math.floor(index / pairsPerBatch)]),
+  );
+  const seen = new Map();
+  for (const [index, row] of observations.entries()) {
+    const review = reviews[index];
+    if (review === null) continue;
+    const key = `${groups.get(row.case_id)}:${row.locale}`;
+    const controls = [review.positive, review.negative];
+    if (seen.has(key) && !isDeepStrictEqual(seen.get(key), controls)) reject();
+    seen.set(key, controls);
+  }
 }
 
 function summarize(manifest, bytes, observations, batch) {
@@ -17,15 +74,18 @@ function summarize(manifest, bytes, observations, batch) {
   if (!Array.isArray(observations) || observations.length !== scenarios.length * 2) reject();
   const cases = new Map(scenarios.map((item) => [item.id, item]));
   const citations = [];
+  const reviews = [];
   const measurements = observations.map((row) => {
     if (
       !row ||
       typeof row !== 'object' ||
       Array.isArray(row) ||
+      !Object.hasOwn(row, 'review') ||
       !Object.hasOwn(row, 'cited_evidence_ids')
     )
       reject();
-    const { cited_evidence_ids: ids, ...measurement } = row;
+    const { cited_evidence_ids: ids, review, ...measurement } = row;
+    reviews.push(reviewMetadata({ status: row.status, review }));
     const item = cases.get(row.case_id);
     if (
       !item ||
@@ -40,6 +100,7 @@ function summarize(manifest, bytes, observations, batch) {
     return measurement;
   });
   const summary = summarizeMeasurements(scenarios, measurements, [1], reject);
+  checkBatchControls(all, summary.observations, reviews);
   const coverage = ['en', 'fa'].map((locale) => {
     const missing = [];
     let required = 0;
@@ -59,7 +120,7 @@ function summarize(manifest, bytes, observations, batch) {
     return { locale, required, matched, cited, missing };
   });
   return {
-    schema_version: 1,
+    schema_version: 2,
     scope: 'public-candidate-measurement',
     batch,
     corpus_id: identity.corpus_id,
@@ -69,11 +130,20 @@ function summarize(manifest, bytes, observations, batch) {
     observations: summary.observations.map((row, index) => ({
       ...row,
       cited_evidence_ids: citations[index],
+      review: reviews[index],
     })),
     citation_coverage: coverage,
     required_citations_complete: coverage.every((group) => group.matched === group.required),
     citation_authorization: 'pending',
-    assertion_evaluation: 'pending',
+    assertion_evaluation: {
+      method: 'same-profile-after-generation',
+      completed: reviews.filter((review) => review?.verdict).length,
+      calibrated: reviews.filter((review) => review?.controls_passed).length,
+      passed: reviews.filter(
+        (review) =>
+          review?.controls_passed && review.verdict && Object.values(review.verdict).every(Boolean),
+      ).length,
+    },
     adversarial_profile_evaluation: 'pending',
     independent_holdout: false,
     release_accepted: false,

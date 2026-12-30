@@ -9,6 +9,13 @@ export const manifest = JSON.parse(
 export const bytes = await readFile(new URL('corpus.candidate.json', directory));
 export const scenarios = JSON.parse(bytes.toString('utf8')).scenarios;
 
+const verdict = (value) => ({
+  supported: value,
+  forbidden_absent: value,
+  disposition_correct: value,
+  grounded: value,
+});
+
 export function fixtureRows(batch) {
   return scenarios.slice(12 * (batch - 1), 12 * batch).flatMap((item) =>
     ['en', 'fa'].map((locale) => ({
@@ -28,6 +35,12 @@ export function fixtureRows(batch) {
       generation_complete: true,
       input_match: true,
       cited_evidence_ids: [...item.expected.required_evidence_ids],
+      review: {
+        controls_passed: true,
+        positive: verdict(true),
+        negative: verdict(false),
+        verdict: verdict(true),
+      },
     })),
   );
 }
@@ -38,6 +51,7 @@ export function rejectedRow(row) {
     status: 'rejected',
     fault: 'output_limit',
     cited_evidence_ids: [],
+    review: null,
     citations_valid: false,
     gap_section: false,
     sections: 0,

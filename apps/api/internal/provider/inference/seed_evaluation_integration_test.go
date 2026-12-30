@@ -203,6 +203,7 @@ func measureEvaluationCase(t *testing.T, overall context.Context, backend port.B
 	row.OutputTokens = result.OutputTokens
 	row.Sections = len(result.Answer.Sections)
 	row.CitationsValid = true
+	row.answer = result.Answer
 	// Only a successful dispatch can supply validated, case-local references.
 	cited := make(map[string]bool)
 	for _, section := range result.Answer.Sections {

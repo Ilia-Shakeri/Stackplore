@@ -7,6 +7,8 @@ import (
 	"os"
 	"strconv"
 	"testing"
+
+	port "github.com/Ilia-Shakeri/stackplore/apps/api/internal/inference"
 )
 
 const (
@@ -17,7 +19,9 @@ const (
 
 type candidateMeasurement struct {
 	seedMeasurement
-	CitedEvidenceIDs []string `json:"cited_evidence_ids"`
+	CitedEvidenceIDs []string     `json:"cited_evidence_ids"`
+	Review           *claimReview `json:"review"`
+	answer           port.Answer
 }
 
 // Measure public candidate coverage while leaving release acceptance open.
@@ -34,13 +38,21 @@ func TestPinnedCandidateEvaluationIntegration(t *testing.T) {
 	if len(scenarios) != candidateBatchSize {
 		t.Fatal("candidate_evaluation.corpus")
 	}
-	runEvaluation(t, pinnedIntegrationLocal(t), scenarios, 1, candidateOutputTokens, func(row candidateMeasurement) {
+	local := pinnedIntegrationLocal(t)
+	rows := make([]candidateMeasurement, 0, 2*len(scenarios))
+	defer clear(rows[:cap(rows)])
+	runEvaluation(t, local, scenarios, 1, candidateOutputTokens, func(row candidateMeasurement) {
+		rows = append(rows, row)
+	})
+	// Finish generation before the isolated scorer sees any expected assertions.
+	reviewCandidateAnswers(t, local, rows, data)
+	for _, row := range rows {
 		encoded, err := json.Marshal(row)
 		if err != nil {
 			t.Fatal("candidate_evaluation.metadata")
 		}
 		t.Logf("candidate_measurement=%s", encoded)
-	})
+	}
 }
 
 func candidateBatchNumber() int {

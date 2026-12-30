@@ -62,7 +62,7 @@ export function combineCandidateEvaluations(manifest, bytes, parts, { revision, 
 
 const decode = (bytes) => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 
-export async function collectCandidateEvaluations(root, source) {
+export async function readCandidateParts(root) {
   const temp = path.join(root, '.tmp');
   const directory = 'stage8-candidate-inputs';
   const manifest = decode(
@@ -79,6 +79,12 @@ export async function collectCandidateEvaluations(root, source) {
     parts.push(decode(await readBounded(temp, file, 1024 * 1024)));
   }
   if ((await readdir(path.join(temp, directory))).length !== candidateBatches) reject();
+  return { manifest, bytes, parts };
+}
+
+export async function collectCandidateEvaluations(root, source) {
+  const temp = path.join(root, '.tmp');
+  const { manifest, bytes, parts } = await readCandidateParts(root);
   const result = combineCandidateEvaluations(manifest, bytes, parts, source);
   // Keep the measured failures available for diagnosis even when the job fails.
   await writeFile(

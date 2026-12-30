@@ -15,8 +15,8 @@ of gaps. Only a case-by-case check can establish that the right evidence
 supports each answer.
 
 The counts meet the [Level A structural requirements](stage8-readiness.md#publication-floor).
-Claim checks, authorization for each citation and the 200 adversarial
-outcomes remain open. No public partition is a sealed holdout.
+The [technical report](#reading-the-level-a-report) records claim checks,
+citation access and policy outcomes. No public partition is a sealed holdout.
 
 ## Dataset and machine checks
 
@@ -40,10 +40,43 @@ check and still omit an expected citation.
 Each worker records metadata and public reference IDs only. The collector
 checks the commit, run, attempt, profile, dataset digest and case membership.
 It recomputes the counts and rejects mixed or incomplete batches. The
-gateway checks reference membership in the supplied evidence. Separate
-checks must establish access rights, support for each claim, appropriate
-abstention and the outcome of every adversarial case. The summary keeps
-`release_accepted` false.
+gateway checks reference membership in the supplied evidence. The summary
+keeps `release_accepted` false.
+
+### Reading the Level A report
+
+1. Open `stage8-technical-results` from the exact run. Match the version,
+   revision, run, attempt and corpus digest in `stage8-level-a.json`.
+2. Read `issues` by case and language. A missing required reference, an
+   unverified citation, a negative or unavailable verdict, or a failed
+   control blocks that scenario. Every forbidden effect must be checked.
+   One failure blocks qualification. Check each language separately.
+3. Use `stage8-policy-observations.json` to trace the 120 access checks
+   and 400 adversarial observations by case, locale and input digest. Only
+   the verified identifiers are retained. The collector reconstructs the
+   expected rows and counters from the corpus and all five original batches.
+4. Require the strict step and the matching [receipt](../release-acceptance/README.md)
+   before publication. Numeric previews preserve incomplete results. Dispatch
+   with `require_release=true` to demand a strict result on a preview.
+
+After generation finishes, the same pinned profile scores the temporary
+answers against the required and forbidden assertions. It checks support,
+forbidden claims, the decision to answer or abstain and grounding in cited
+records. A known good answer and an unsupported answer must produce opposite
+verdicts on all four checks in each language. Review has at most six minutes
+within the worker's 20-minute deadline and at most 12 seconds per call.
+Each reviewed row includes the four flags for each control, or `null` if
+unavailable. The collector recomputes `controls_passed` and rejects
+inconsistent controls for one batch and language. This scorer can
+share the generator's mistakes. Independent review and a field pilot remain open.
+
+The policy checks use production authorization, gateway and worker code
+with synthetic records, controlled replies and in-memory transports. The
+component test checks that all active-render inputs stay plain text in each
+language. The checks measure application enforcement. They cannot establish
+how a live provider would respond, how a model interprets every hostile
+message or whether an issued reference alone proves a natural-language claim.
+The hosted database checks separately cover settlement and retention.
 
 ### Reading the 8.45 results
 
@@ -66,6 +99,27 @@ fills in missing references. Guides do not count as observations.
 The gateway, HTTP response and web client allow a guide citation only in
 `hypotheses` and `next_checks`. Combining a guide with an observation
 still invalidates a `facts` or `gaps` section.
+
+### Following up on 8.46
+
+The [8.46 merge](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394)
+returned 119 of 120 complete answers. English included 88 of 88 required
+references. Persian included 85. One calculation reached the 512-token
+limit at 38.523 seconds and lost both references. Another response omitted
+the last observation in a timeline. The metadata cannot establish what the
+truncated answer contained. Keep this failure in the record.
+
+The next change asks for a concise calculation with units and references
+for every input. For chronology it asks for evidence through the latest
+relevant observation. Exact-copy instructions, section counts, the 40-second
+deadline and the 512-token ceiling are unchanged. A rejected response keeps
+its technical findings and blocks qualification.
+
+The [first 8.47 measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713641635)
+reproduced the output limit. The grader also failed paired controls in
+both languages. The original summary kept only the combined control result.
+The revised grader receives the answer last, after the reference criteria.
+Inspect each control flag before interpreting a score.
 
 ### Smart Assistant — development measurements, alpha8.2
 
@@ -207,6 +261,23 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در اجرای ۸٫۴۶، ۱۱۹ پاسخ از ۱۲۰ پاسخ کامل بود. انگلیسی ۸۸ و فارسی ۸۵ شاهد
+از ۸۸ شاهد لازم را داشت. یک محاسبهٔ فارسی به سقف ۵۱۲ توکن رسید و در پاسخ
+دیگر شاهد آخرین وضعیت جا افتاد. راهنمای تازه برای محاسبه، نتیجه و واحد را
+در یک جمله می‌خواهد و برای ترتیب رخدادها، ارجاع تا آخرین وضعیت را لازم
+می‌داند. سقف زمان و توکن ثابت مانده است.
+
+در گزارش `stage8-level-a.json`، نسخه، شناسهٔ کد، نوبت اجرا و هش مجموعه را
+تطبیق دهید. بخش `issues` خطاهای هر زبان و سناریو را جدا نشان می‌دهد.
+برای هر زبان، هر ۶۰ سناریو، هر ۲۰۰ آزمون خصمانه و همهٔ استنادها باید
+قبول شوند. سبز بودن پیش‌نمایش به‌تنهایی کافی نیست. برای بررسی سخت‌گیرانهٔ
+پیش‌نمایش، `require_release=true` را انتخاب کنید.
+
+پس از تولید پاسخ‌ها، همان پردازنده با دو نمونهٔ کنترل در هر زبان، ادعاها،
+پشتوانهٔ هر ادعا و لزوم خودداری از پاسخ را می‌سنجد. آزمون‌های دسترسی،
+نمایش متن و محدودیت‌های برنامه از دادهٔ ساختگی استفاده می‌کنند.
+داوری مستقل و اجرای آزمایشی در محیط واقعی هنوز انجام نشده‌اند.
 
 مجموعهٔ عمومیِ نامزد ارزیابی **۶۰ جفت سناریوی فارسی و انگلیسی و ۲۰۰ آزمون خصمانه** دارد.
 برای هر کدام از داکر، کوبرنتیز و محیط نمایشی ۲۰ سناریو در نظر گرفته شده است.
