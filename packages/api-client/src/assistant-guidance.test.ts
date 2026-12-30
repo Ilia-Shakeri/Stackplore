@@ -3,7 +3,7 @@ import { parseAssistantRunResponse } from './assistant-response';
 import { assistantReadyFixture, assistantRunId } from './assistant-fixture.test-support';
 
 describe('selected guide answer boundary', () => {
-  it('requires exact coverage and keeps guidance out of facts', () => {
+  const guidanceFixture = () => {
     const base = assistantReadyFixture();
     const resource = base.citations[0];
     if (resource === undefined) throw new Error('Missing fixture');
@@ -38,25 +38,41 @@ describe('selected guide answer boundary', () => {
         ],
       },
     };
-    const parsed = parseAssistantRunResponse(ready, assistantRunId);
-    expect(parsed.content_state).toBe('ready');
-    expect(() =>
+    const parseSection = (kind: string, citations: string[]) =>
       parseAssistantRunResponse(
         {
           ...ready,
           answer: {
-            sections: [
-              {
-                kind: 'facts',
-                text: 'A guide is not observed service health.',
-                citations: [guide.id],
-              },
-            ],
+            sections: [{ kind, text: 'Review the selected guidance.', citations }],
           },
         },
         assistantRunId,
-      ),
-    ).toThrow();
+      );
+    const guideCitations = [[guide.id], [resource.id, guide.id], [guide.id, resource.id]];
+    return { ready, resource, guide, reference, parseSection, guideCitations };
+  };
+
+  it.each(['facts', 'gaps'])('rejects guide citations in %s, even with evidence', (kind) => {
+    const { parseSection, guideCitations } = guidanceFixture();
+    for (const ids of guideCitations) expect(() => parseSection(kind, ids)).toThrow();
+  });
+
+  it.each(['hypotheses', 'next_checks'])('allows guide citations in %s', (kind) => {
+    const { parseSection, guideCitations } = guidanceFixture();
+    for (const ids of guideCitations) expect(parseSection(kind, ids).content_state).toBe('ready');
+  });
+
+  it('allows gaps with or without observed evidence and requires evidence for facts', () => {
+    const { parseSection, resource } = guidanceFixture();
+    expect(parseSection('gaps', []).content_state).toBe('ready');
+    expect(parseSection('gaps', [resource.id]).content_state).toBe('ready');
+    expect(() => parseSection('facts', [])).toThrow();
+  });
+
+  it('requires exact coverage and a closed document reference', () => {
+    const { ready, resource, guide, reference } = guidanceFixture();
+    const parsed = parseAssistantRunResponse(ready, assistantRunId);
+    expect(parsed.content_state).toBe('ready');
     expect(() =>
       parseAssistantRunResponse({ ...ready, coverage: ready.coverage.slice(0, 1) }, assistantRunId),
     ).toThrow();

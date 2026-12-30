@@ -21,7 +21,7 @@ import (
 const helperRunID = "ar_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 const helperCitationID = "ev_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
-func TestSelectedDocumentPublicationRequiresCoverageAndRejectsFacts(t *testing.T) {
+func TestSelectedDocumentPublicationRequiresCoverageAndAdvisorySections(t *testing.T) {
 	snapshot := helperSnapshot()
 	guide := snapshot.Citations[0]
 	guide.ID = "ev_" + strings.Repeat("d", 64)
@@ -31,14 +31,31 @@ func TestSelectedDocumentPublicationRequiresCoverageAndRejectsFacts(t *testing.T
 	snapshot.Citations = append(snapshot.Citations, guide)
 	snapshot.Outcomes = []inference.ToolOutcome{{Tool: "inventory", Availability: domain.AvailabilityAvailable, Completeness: domain.CompletenessComplete, Records: 1}, {Tool: "reviewed_document", Availability: domain.AvailabilityAvailable, Completeness: domain.CompletenessComplete, Records: 1}}
 	snapshot.Answer.Sections = append(snapshot.Answer.Sections, inference.Section{Kind: inference.SectionNextChecks, Text: "Use reviewed guidance for the next check.", Citations: []string{guide.ID}})
-	if _, err := assistantReply(snapshot, "user_helper", helperRunID); err != nil {
-		t.Fatal("valid guidance rejected", err)
+	section := &snapshot.Answer.Sections[1]
+	for _, kind := range []inference.SectionKind{inference.SectionHypotheses, inference.SectionNextChecks} {
+		section.Kind = kind
+		if _, err := assistantReply(snapshot, "user_helper", helperRunID); err != nil {
+			t.Fatalf("valid guidance rejected in %s", kind)
+		}
 	}
-	snapshot.Answer.Sections[1].Kind = inference.SectionFacts
-	if _, err := assistantReply(snapshot, "user_helper", helperRunID); err == nil {
-		t.Fatal("guide accepted as observed fact")
+	for _, kind := range []inference.SectionKind{inference.SectionFacts, inference.SectionGaps} {
+		section.Kind = kind
+		for _, ids := range [][]string{{guide.ID}, {helperCitationID, guide.ID}} {
+			section.Citations = ids
+			if _, err := assistantReply(snapshot, "user_helper", helperRunID); err == nil {
+				t.Fatalf("guide accepted in %s", kind)
+			}
+		}
 	}
-	snapshot.Answer.Sections[1].Kind = inference.SectionNextChecks
+	section.Kind = inference.SectionGaps
+	for _, ids := range [][]string{{}, {helperCitationID}} {
+		section.Citations = ids
+		if _, err := assistantReply(snapshot, "user_helper", helperRunID); err != nil {
+			t.Fatal("valid gap rejected")
+		}
+	}
+	section.Kind = inference.SectionNextChecks
+	section.Citations = []string{guide.ID}
 	snapshot.Outcomes = nil
 	if _, err := assistantReply(snapshot, "user_helper", helperRunID); err == nil {
 		t.Fatal("unreserved guide accepted")

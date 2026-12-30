@@ -63,6 +63,9 @@ was denied, the change record supports the fact and the denial record
 explains the gap. A denial gives no information about the editor's identity.
 Without a supporting record, a gap may remain uncited. The server never
 fills in missing references. Guides do not count as observations.
+The gateway, HTTP response and web client allow a guide citation only in
+`hypotheses` and `next_checks`. Combining a guide with an observation
+still invalidates a `facts` or `gaps` section.
 
 ### Smart Assistant — development measurements, alpha8.2
 
@@ -236,7 +239,10 @@ release acceptance.
 وقوع آن است و سند رد دسترسی علت نامشخص بودن ویرایشگر را نشان می‌دهد.
 از این سند نمی‌توان هویت ویرایشگر را فهمید. اگر شاهدی وجود نداشته باشد،
 بخش کمبود داده می‌تواند بدون استناد بماند. سرور استناد جاافتاده را اضافه
-نمی‌کند. متن راهنما هم مشاهده به حساب نمی‌آید.
+نمی‌کند. متن راهنما هم مشاهده به حساب نمی‌آید. درگاه پردازش، پاسخ وب و
+برنامهٔ کاربر فقط در بخش فرضیه‌ها و بررسی‌های بعدی استناد به راهنما را
+می‌پذیرند. در بخش واقعیت‌ها یا کمبود داده، حتی همراه با شاهدی معتبر،
+استناد به راهنما باعث رد پاسخ می‌شود.
 
 دستور بدون گزینه، نمونهٔ اولیه شامل ۱۲ جفت سناریو و ۱۸ آزمون خصمانه را می‌خواند.
 گزینهٔ `--level-a` ساختار و هش مجموعهٔ جداگانهٔ انتشار را می‌سنجد.

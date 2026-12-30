@@ -298,7 +298,7 @@ export type AssistantAnswer = {
 };
 
 /**
- * Exact read family mapped to a fixed authorized witness view; no href, path or raw prose. Document witnesses require a fresh document read and cannot support facts sections.
+ * Each read maps to a fixed authorized witness view without a URL, path or raw prose. Document witnesses require a fresh document read and may appear only in hypotheses and next_checks.
  */
 export type AssistantResourceCitation = {
   id: AssistantCitationId;
@@ -343,7 +343,7 @@ export type AssistantReadCoverage = {
 };
 
 /**
- * Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs; an explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts sections or enter the incident observation timeline.
+ * Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs. An explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts or gaps or enter the incident observation timeline.
  */
 export type AssistantReadyResponse = {
   run: AssistantCompletedRun;

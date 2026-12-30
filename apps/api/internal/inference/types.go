@@ -131,6 +131,11 @@ const (
 	SectionNextChecks SectionKind = "next_checks"
 )
 
+// AllowsGuidance limits reviewed documents to advice. Observations must support facts and recorded gaps.
+func (kind SectionKind) AllowsGuidance() bool {
+	return kind == SectionHypotheses || kind == SectionNextChecks
+}
+
 type Section struct {
 	Kind      SectionKind `json:"kind"`
 	Text      string      `json:"text"`
