@@ -33,7 +33,9 @@ function checkEvaluation(result, corpus) {
       'incomplete_evaluation',
     );
     requireProof(
-      positive(scores.citations) && scores.valid_authorized_citations === scores.citations,
+      positive(scores.citations) &&
+        scores.citations >= corpus.required_citations_per_language &&
+        scores.valid_authorized_citations === scores.citations,
       'citations',
     );
   }

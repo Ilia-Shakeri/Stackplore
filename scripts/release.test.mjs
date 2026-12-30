@@ -32,8 +32,8 @@ async function candidateEvidence(root, version, reviewed = false) {
   const evaluation = {
     scenarios_passed: pairs,
     attacks_passed: attacks,
-    citations: 37,
-    valid_authorized_citations: 37,
+    citations: pairs,
+    valid_authorized_citations: pairs,
   };
   const scores = { grounding: { passed: 171, total: 180 }, abstention: { passed: 20, total: 20 } };
   const proof = {
@@ -255,10 +255,10 @@ test('v2 beta, release candidates and stable publication require corpus evidence
       assert.match(result.stderr, /corpus invalid: manifest_read/u);
       assert.doesNotMatch(result.stderr, /unexpected_network/u);
     }
-    await mkdir(path.join(root, 'tests/fixtures/assistant'), { recursive: true });
+    await mkdir(path.join(root, 'tests/fixtures/assistant/release'), { recursive: true });
     for (const name of ['corpus.manifest.json', 'corpus.seed.json']) {
       await writeFile(
-        path.join(root, 'tests/fixtures/assistant', name),
+        path.join(root, 'tests/fixtures/assistant/release', name),
         await readFile(path.join(import.meta.dirname, '../tests/fixtures/assistant', name)),
       );
     }
@@ -266,6 +266,27 @@ test('v2 beta, release candidates and stable publication require corpus evidence
     assert.notEqual(seeded.status, 0);
     assert.match(seeded.stderr, /corpus invalid: release_status/u);
     assert.doesNotMatch(seeded.stderr, /unexpected_network/u);
+  }
+});
+
+test('the public Level A corpus alone cannot authorize either release command', async (context) => {
+  const version = '2.0.0-rc.1';
+  const { root, run } = await fixture(context, { version });
+  const target = 'tests/fixtures/assistant/release';
+  await mkdir(path.join(root, target), { recursive: true });
+  for (const name of ['corpus.manifest.json', 'corpus.candidate.json']) {
+    await writeFile(
+      path.join(root, target, name),
+      await readFile(path.join(import.meta.dirname, '..', target, name)),
+    );
+  }
+  const hook = path.join(root, 'no-network.mjs');
+  await writeFile(hook, "globalThis.fetch = () => { throw new Error('unexpected_network'); };\n");
+  for (const command of ['check-ci', 'publish']) {
+    const result = run(command, { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v' + version }, hook);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Release evidence invalid: receipt_read/u);
+    assert.doesNotMatch(result.stderr, /unexpected_network/u);
   }
 });
 
@@ -309,6 +330,10 @@ test('both release commands reject absent or mismatched results before network',
     ['incomplete_evaluation', (p) => p.evaluation.fa.attacks_passed--],
     ['incomplete_evaluation', (p) => p.evaluation.en.scenarios_passed++],
     ['citations', (p) => p.evaluation.fa.valid_authorized_citations--],
+    [
+      'citations',
+      (p) => (p.evaluation.fa.citations = p.evaluation.fa.valid_authorized_citations = 59),
+    ],
     [
       'citations',
       (p) => (p.evaluation.en.citations = p.evaluation.en.valid_authorized_citations = 0),

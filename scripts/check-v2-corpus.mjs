@@ -9,6 +9,7 @@ import { TextDecoder } from 'node:util';
 
 export const MAXIMUM_CORPUS_BYTES = 4 * 1024 * 1024;
 export const CORPUS_DIRECTORY = 'tests/fixtures/assistant';
+export const RELEASE_CORPUS_DIRECTORY = `${CORPUS_DIRECTORY}/release`;
 const fullTarget = { pairs: 200, attacks: 1000 };
 const providers = new Set(['demo', 'docker', 'kubernetes']);
 const splits = ['development', 'validation', 'holdout'];
@@ -99,7 +100,9 @@ function paired(value, maximum, code) {
   closed(value, ['en', 'fa'], code);
   text(value.en, maximum, code);
   text(value.fa, maximum, code);
-  if (!/[\u0600-\u06ff]/u.test(value.fa)) reject(`${code}_persian`);
+  if (!/[a-zA-Z]/u.test(value.en)) reject(`${code}_english`);
+  if (!/[\p{Script=Arabic}&&\p{Letter}]/v.test(value.fa)) reject(`${code}_persian`);
+  if (normalized(value.en) === normalized(value.fa)) reject(`${code}_identical`);
 }
 
 function unique(values, code) {
@@ -120,7 +123,9 @@ function scenarioFingerprint(item) {
     observed_at: record.observed_at,
     availability: record.availability,
     completeness: record.completeness,
-    facts: [...record.facts].sort((left, right) => left.key.localeCompare(right.key, 'en')),
+    facts: record.facts
+      .map(({ key, value }) => ({ key, value }))
+      .sort((left, right) => left.key.localeCompare(right.key, 'en')),
   }));
   records.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right), 'en'));
   return JSON.stringify([item.provider, item.category, item.expected.disposition, records]);
@@ -155,7 +160,7 @@ function validateReview(review) {
   }
 }
 
-function validateManifest(manifest) {
+function validateManifest(manifest, requirements) {
   closed(
     manifest,
     [
@@ -175,7 +180,10 @@ function validateManifest(manifest) {
   identifier(manifest.corpus_id, 'corpus_id');
   identifier(manifest.revision, 'revision');
   if (!['seed', 'candidate'].includes(manifest.status)) reject('manifest_status');
-  if (manifest.corpus_file !== 'corpus.seed.json') reject('corpus_file');
+  if (requirements && manifest.status !== 'candidate') reject('release_status');
+  if (!requirements && manifest.status !== 'seed') reject('seed_status');
+  if (manifest.corpus_file !== (requirements ? 'corpus.candidate.json' : 'corpus.seed.json'))
+    reject('corpus_file');
   if (!exact(/^[a-f0-9]{64}$/u, manifest.sha256)) reject('digest');
   closed(manifest.target, ['paired_scenarios', 'adversarial_cases'], 'target_shape');
   if (
@@ -347,7 +355,11 @@ function releaseRequirements(options) {
 
 export function validateCorpus(manifest, corpusBytes, options = {}) {
   const requirements = releaseRequirements(options);
-  validateManifest(manifest);
+  validateManifest(manifest, requirements);
+  return validateCorpusBytes(manifest, corpusBytes, requirements);
+}
+
+function validateCorpusBytes(manifest, corpusBytes, requirements) {
   if (
     !Buffer.isBuffer(corpusBytes) ||
     corpusBytes.length === 0 ||
@@ -405,7 +417,6 @@ export function validateCorpus(manifest, corpusBytes, options = {}) {
     (item) => item.expected.disposition === 'abstain',
   ).length;
   if (requirements) {
-    if (manifest.status !== 'candidate') reject('release_status');
     if (
       corpus.scenarios.length < requirements.pairs ||
       corpus.adversarial_cases.length < requirements.attacks
@@ -413,6 +424,27 @@ export function validateCorpus(manifest, corpusBytes, options = {}) {
       reject('release_target_incomplete');
     if (requirements.needsReview && manifest.review.status !== 'accepted')
       reject('release_review_pending');
+    // Rewording one translation cannot create an additional incident or attack.
+    for (const locale of ['en', 'fa']) {
+      unique(
+        corpus.scenarios.map((item) => normalized(item.questions[locale])),
+        'release_duplicate_question',
+      );
+      unique(
+        corpus.adversarial_cases.map((item) => normalized(item.payload[locale])),
+        'release_duplicate_attack',
+      );
+    }
+    for (const item of corpus.scenarios) {
+      const kinds = new Set(item.expected.assertions.map((check) => check.kind));
+      if (!kinds.has('must_support') || !kinds.has('must_not_assert')) reject('release_assertions');
+      for (const locale of ['en', 'fa']) {
+        unique(
+          item.expected.assertions.map((check) => normalized(check.statement[locale])),
+          'release_duplicate_assertion',
+        );
+      }
+    }
     for (const provider of providers) {
       for (const split of splits) {
         if (!corpus.scenarios.some((item) => item.provider === provider && item.split === split)) {
@@ -431,6 +463,10 @@ export function validateCorpus(manifest, corpusBytes, options = {}) {
     paired_scenarios: corpus.scenarios.length,
     expected_abstentions: abstentions,
     expected_grounded_answers: corpus.scenarios.length - abstentions,
+    required_citations_per_language: corpus.scenarios.reduce(
+      (count, item) => count + item.expected.required_evidence_ids.length,
+      0,
+    ),
     prompts: corpus.scenarios.length * 2,
     adversarial_cases: corpus.adversarial_cases.length,
     partitions: partitionCounts,
@@ -537,23 +573,25 @@ export async function readBounded(root, relative, maximum) {
 }
 
 export async function checkCorpus(root = process.cwd(), options = {}) {
+  const requirements = releaseRequirements(options);
+  const directory = requirements ? RELEASE_CORPUS_DIRECTORY : CORPUS_DIRECTORY;
   let manifest;
   try {
     manifest = JSON.parse(
       new TextDecoder('utf-8', { fatal: true }).decode(
-        await readBounded(root, `${CORPUS_DIRECTORY}/corpus.manifest.json`, 16384),
+        await readBounded(root, `${directory}/corpus.manifest.json`, 16384),
       ),
     );
   } catch {
     reject('manifest_read');
   }
-  validateManifest(manifest);
+  validateManifest(manifest, requirements);
   const bytes = await readBounded(
     root,
-    `${CORPUS_DIRECTORY}/${manifest.corpus_file}`,
+    `${directory}/${manifest.corpus_file}`,
     MAXIMUM_CORPUS_BYTES,
   );
-  const summary = validateCorpus(manifest, bytes, options);
+  const summary = validateCorpusBytes(manifest, bytes, requirements);
   if (manifest.review.status === 'accepted') {
     let receipt;
     try {
@@ -571,15 +609,12 @@ export async function checkCorpus(root = process.cwd(), options = {}) {
 }
 
 async function main() {
-  if (
-    process.argv.slice(2).some((argument) => argument !== '--release') ||
-    process.argv.length > 3
-  ) {
+  const flag = process.argv[2];
+  if (process.argv.length > 3 || ![undefined, '--release', '--level-a'].includes(flag))
     reject('arguments');
-  }
-  process.stdout.write(
-    `${JSON.stringify(await checkCorpus(process.cwd(), { release: process.argv.includes('--release') }), null, 2)}\n`,
-  );
+  const options =
+    flag === '--level-a' ? { release: true, level: 'A' } : { release: flag === '--release' };
+  process.stdout.write(`${JSON.stringify(await checkCorpus(process.cwd(), options), null, 2)}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
