@@ -2,6 +2,10 @@
 
 ## [2.0.0-alpha.8.44] - 2026-12-30
 
+- Switch label and background colors together on navigation links, chart
+  controls and resource links to keep text readable during theme changes.
+- Keep Alerts and the account menu clear of the search box when the side
+  dock is expanded on a laptop screen.
 - Restore API and PostgreSQL builds after Alpine replaced both musl package
   revisions. Pin musl and musl-utils together for each runtime. Check both
   final stages before packaging. The [8.43 tag](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52654207378)

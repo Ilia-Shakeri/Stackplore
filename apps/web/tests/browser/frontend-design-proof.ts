@@ -185,7 +185,8 @@ export async function verifyHostedTopbarBounds(
   };
 
   try {
-    for (const width of [360, 1024, 1280]) {
+    const toggle = page.locator('.app-dock__collapse');
+    for (const width of [360, 1024, 1280, 1366]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(account).toHaveAccessibleDescription(displayName);
       const message = `Signed-in toolbar controls fit and stay separate at ${String(width)}px`;
@@ -193,6 +194,17 @@ export async function verifyHostedTopbarBounds(
       await search.focus();
       expect(await controlsFit(width), `${message} with search open.`).toBe(true);
       await search.blur();
+      if (width >= 1280) {
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(await controlsFit(width), `${message} with the dock expanded.`).toBe(true);
+        await search.focus();
+        expect(await controlsFit(width), `${message} with dock and search open.`).toBe(true);
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(await controlsFit(width), `${message} after collapsing the dock.`).toBe(true);
+      }
     }
   } finally {
     await page.setViewportSize(viewport);
