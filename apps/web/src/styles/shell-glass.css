@@ -119,7 +119,6 @@
   font-size: 0.875rem;
   font-weight: var(--sp-font-weight-semibold);
   white-space: nowrap;
-  transition: background-color var(--sp-duration-normal) var(--sp-ease-standard);
 }
 
 .shell-tabs .shell-nav__icon {
@@ -493,6 +492,17 @@
   .app-topbar__search input:not(:focus):placeholder-shown {
     inline-size: 0;
     padding-inline: 0;
+  }
+}
+
+/* The expanded dock takes space from the search field and the last tab. */
+@media (min-width: 80rem) and (width < 96rem) {
+  .app-shell[data-dock-expanded] .app-topbar {
+    flex-wrap: wrap;
+  }
+
+  .app-shell[data-dock-expanded] .shell-tabs {
+    order: 3;
   }
 }
 

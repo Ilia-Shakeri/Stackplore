@@ -81,6 +81,19 @@ draft for inspection; it never silently replaces assets or deletes a release.
 Inspect that draft and the failure before any manual recovery. If source changes
 are required after a published tag, make a new version and tag.
 
+### If Alpine replaces a package
+
+Check the failed build for the package name, requested revision and available
+revision. Look up each final image's own Alpine branch. The API and PostgreSQL
+can use different repositories. Update `musl` and `musl-utils` together within
+each affected image. Keep exact revisions and base image digests.
+
+Update the Dockerfiles, `scripts/runtime-image-policy.mjs` and the tests in
+one change. Run `node scripts/check-runtime-images.mjs` and
+`node --test scripts/runtime-images.test.mjs`. These check the source.
+Fresh hosted builds and scans establish what can be installed. Keep a failed
+tag in place and use the next preview number for the fix.
+
 ## Assets and scope
 
 The checked asset set contains exactly 39 files. Five native archives and two

@@ -138,7 +138,6 @@
   font-size: var(--sp-font-size-xs);
   font-weight: var(--sp-font-weight-semibold);
   text-align: center;
-  transition: background-color var(--sp-duration-fast) var(--sp-ease-standard);
 }
 
 .visual-picker svg {

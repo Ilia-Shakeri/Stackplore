@@ -1,6 +1,26 @@
 # Changelog
 
-## [2.0.0-alpha.8.43] - 2026-12-30
+## [2.0.0-alpha.8.44] - 2026-12-30
+
+- Switch label and background colors together on navigation links, chart
+  controls and resource links to keep text readable during theme changes.
+- Keep Alerts and the account menu clear of the search box when the side
+  dock is expanded on a laptop screen.
+- Restore API and PostgreSQL builds after Alpine replaced both musl package
+  revisions. Pin musl and musl-utils together for each runtime. Check both
+  final stages before packaging. The [8.43 tag](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52654207378)
+  failed verification and shipped no release.
+- Include the [public evaluation set](docs/v2/evaluation.md) with 60 paired
+  English/Persian scenarios and 200 adversarial cases. Reject duplicate
+  translations and incomplete citation counts. Full evaluation, independent
+  review and a field pilot remain pending.
+- At [8.43 integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52643766142),
+  read p95 was 36 ms off, 33 ms idle and 38 ms active. The off-to-active
+  increase was 5.6%. The separate soak run measured 61 ms idle and 111 ms
+  active, missing the former 10% comparison.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.43] - 2026-12-30 (tagged, unpublished)
 
 - Add a separate [public evaluation set](docs/v2/evaluation.md) with 60
   English/Persian scenario pairs and 200 adversarial cases. The original
