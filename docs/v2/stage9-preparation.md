@@ -21,6 +21,24 @@ verdict for every run. Absolute limits now govern the 2.x workload.
 The trials below retain their original criteria through the installation
 rehearsals. For current checks see the [rehearsal matrix](#rehearsal-matrix).
 
+## Investigation input and timeouts
+
+The [8.47 balanced load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52721238847)
+on AMD EPYC 9V74 completed all seven read operations in both languages.
+The processor calls closed at 39,996 ms with 861 English input tokens and
+39,987 ms with 936 Persian input tokens. Both runs retained unknown usage.
+The recorded server p95 values were 23/29/39 ms off/idle/active. Server timing
+cannot replace a complete client comparison. The load job failed.
+
+For investigations with at least three reads the local adapter sends the five
+coverage column names once. Each row preserves the tool, availability,
+completeness, record count and continuation flag in plan order. A record
+inherits its item's quality only when both JSON values match byte for byte.
+Common item quality may already live in the shared scope. A distinct timestamp
+or quality status remains attached to its record. Resource IDs stay at their
+original paths. Guide text stays separate. The original authority, budget,
+timeout and settlement checks apply.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions
@@ -532,6 +550,12 @@ repository work and hosted tests. No environment or reviewer is invented to clos
 the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-restore.md).
 
 ## فارسی
+
+در آزمون بار ۸٫۴۷ هر هفت خواندن در هر دو زبان کامل شد، ولی پردازش پاسخ
+به سقف ۴۰ ثانیه رسید. وضعیت مصرف نامشخص ماند. از ۸٫۴۸ برای بررسی رخداد با
+سه خواندن یا بیشتر، نام ستون‌ها یک بار فرستاده می‌شود. کیفیت یک رکورد فقط
+در صورت برابری دقیق با کیفیت دادهٔ والد از آن به ارث می‌رسد. شناسه، زمان
+متفاوت، وضعیت دسترسی و نشانهٔ ادامهٔ نتایج حفظ می‌شود. مهلت تغییر نکرده است.
 
 برای نسخه‌های ۲، نصب، ارتقا، پشتیبان‌گیری، بازیابی، بازگشت، یک ساعت
 دوام و صد چرخهٔ عمر هر کدام رسید جدا می‌خواهند. پروفایل متوازن از سقف

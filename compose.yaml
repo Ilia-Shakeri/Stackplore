@@ -2,7 +2,7 @@ name: stackplore
 
 services:
   postgres:
-    image: stackplore-postgres:2.0.0-alpha.8.47
+    image: stackplore-postgres:2.0.0-alpha.8.48
     build:
       context: .
       dockerfile: deploy/Dockerfile.postgres

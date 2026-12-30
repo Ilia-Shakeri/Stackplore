@@ -30,7 +30,7 @@ func envelopeFixture(t *testing.T, id, availability string, version int) port.Ev
 func TestGuidanceUsageSurvivesBothFactoredAndOpaqueEvidence(t *testing.T) {
 	for _, item := range []port.Evidence{envelopeFixture(t, "canonical_guide", "available", 1), {ID: "canonical_guide", Text: "Inert guide text"}} {
 		item.Guidance = true
-		wire, _, err := factorEvidence([]port.Evidence{item}, []string{"e1"})
+		wire, _, err := factorEvidence([]port.Evidence{item}, []string{"e1"}, false)
 		if err != nil || len(wire) != 1 || wire[0].Usage != "reviewed_guidance" || item.Text == "" {
 			t.Fatal("trusted guidance scope lost during context factoring", err)
 		}
@@ -41,7 +41,7 @@ func TestOnlyIdenticalMetadataMovesIntoCommonScope(t *testing.T) {
 	t.Parallel()
 	first := envelopeFixture(t, "reference_first", "available", 1)
 	second := envelopeFixture(t, "reference_second", "stale", 1)
-	wire, scope, err := factorEvidence([]port.Evidence{first, second}, []string{"e1", "e2"})
+	wire, scope, err := factorEvidence([]port.Evidence{first, second}, []string{"e1", "e2"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestOnlyIdenticalMetadataMovesIntoCommonScope(t *testing.T) {
 		}
 	}
 	second = envelopeFixture(t, "reference_second", "available", 1)
-	_, scope, err = factorEvidence([]port.Evidence{first, second}, []string{"e1", "e2"})
+	_, scope, err = factorEvidence([]port.Evidence{first, second}, []string{"e1", "e2"}, false)
 	if err != nil || json.Unmarshal(scope, &header) != nil || header["quality"] == nil {
 		t.Fatal("identical complete quality metadata was not factored")
 	}
@@ -73,7 +73,7 @@ func TestOnlyIdenticalMetadataMovesIntoCommonScope(t *testing.T) {
 func TestFactoredEvidenceReconstructsEveryOriginalValueAndQuality(t *testing.T) {
 	t.Parallel()
 	items := []port.Evidence{envelopeFixture(t, "canonical_first", "available", 1), envelopeFixture(t, "canonical_second", "stale", 1)}
-	wire, scope, err := factorEvidence(items, []string{"e1", "e2"})
+	wire, scope, err := factorEvidence(items, []string{"e1", "e2"}, false)
 	if err != nil || len(scope) == 0 || len(wire) != 2 {
 		t.Fatal("matching bounded envelopes were not factored")
 	}
@@ -112,7 +112,7 @@ func TestObservationWireCompactsOnlyOwningReferenceAndKeepsPrivateBinding(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	wire, scope, err := factorEvidence([]port.Evidence{item}, aliases)
+	wire, scope, err := factorEvidence([]port.Evidence{item}, aliases, false)
 	if err != nil || len(wire) != 1 || len(scope) == 0 || item.Text != original || bytes.Contains(wire[0].Text, []byte(item.ID)) {
 		t.Fatal("reference compaction changed the caller or retained redundant metadata")
 	}
@@ -132,7 +132,7 @@ func TestAmbiguousReferenceMetadataFallsBackForEntireGroup(t *testing.T) {
 		second := envelopeFixture(t, "second_reference", "available", 1)
 		second.Text = strings.Replace(second.Text, `"citation_id":"second_reference"`, replacement, 1)
 		items := []port.Evidence{first, second}
-		wire, scope, err := factorEvidence(items, []string{"e1", "e2"})
+		wire, scope, err := factorEvidence(items, []string{"e1", "e2"}, false)
 		if err != nil || scope != nil {
 			t.Fatal("ambiguous citation metadata gained compact framing")
 		}
@@ -151,7 +151,7 @@ func TestCompactionPreservesReferenceLikeFactsAndGuidanceMetadata(t *testing.T) 
 	observation.Text = strings.Replace(observation.Text, `"resource_id":"actual_resource_identity"`, `"resource_id":"original_observation","nested":{"citation_id":"original_observation"}`, 1)
 	guide := envelopeFixture(t, "original_guide", "available", 1)
 	guide.Guidance = true
-	wire, scope, err := factorEvidence([]port.Evidence{observation, guide}, []string{"e1", "g1"})
+	wire, scope, err := factorEvidence([]port.Evidence{observation, guide}, []string{"e1", "g1"}, false)
 	if err != nil || len(scope) == 0 || len(wire) != 2 {
 		t.Fatal("complete mixed envelope group lost its scope")
 	}
@@ -180,7 +180,7 @@ func TestFactoringCannotMergeDifferentScopesOrRepairUnrecognizedEvidence(t *test
 		{ID: "canonical_second", Text: `{"version":1,"unknown":"inert"}`},
 	} {
 		items := []port.Evidence{first, second}
-		wire, scope, err := factorEvidence(items, []string{"e1", "e2"})
+		wire, scope, err := factorEvidence(items, []string{"e1", "e2"}, false)
 		if err != nil || scope != nil {
 			t.Fatal("different or malformed scope gained shared framing")
 		}
@@ -191,7 +191,7 @@ func TestFactoringCannotMergeDifferentScopesOrRepairUnrecognizedEvidence(t *test
 			}
 		}
 	}
-	if _, _, err := factorEvidence([]port.Evidence{first}, nil); err != port.ErrInvalid {
+	if _, _, err := factorEvidence([]port.Evidence{first}, nil, false); err != port.ErrInvalid {
 		t.Fatal("unbound outer handle accepted")
 	}
 }

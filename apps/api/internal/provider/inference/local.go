@@ -82,7 +82,9 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	}
 	defer clear(aliases)
 	defer clear(bindings)
-	allEvidence, scope, err := factorEvidence(request.Evidence, aliases)
+	// A single lookup and a lookup with one guide keep their original framing.
+	investigation := len(request.Outcomes) >= coverageTableThreshold
+	allEvidence, scope, err := factorEvidence(request.Evidence, aliases, investigation)
 	if err != nil {
 		return port.CountedInput{}, err
 	}
@@ -99,20 +101,27 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	}
 	defer clear(wireEvidence)
 	defer clear(wireGuidance)
+	outcomes, err := countCoverage(request.Outcomes)
+	if err != nil {
+		return port.CountedInput{}, err
+	}
+	defer clear(outcomes)
 	input, err := json.Marshal(struct {
-		Locale   string             `json:"locale"`
-		Question string             `json:"question"`
-		Evidence []countedEvidence  `json:"evidence"`
-		Scope    json.RawMessage    `json:"scope,omitempty"`
-		Outcomes []port.ToolOutcome `json:"outcomes,omitempty"`
-		Guidance []countedGuidance  `json:"guidance,omitempty"`
-	}{request.Locale, request.Question, wireEvidence, scope, request.Outcomes, wireGuidance})
+		Locale   string            `json:"locale"`
+		Question string            `json:"question"`
+		Evidence []countedEvidence `json:"evidence"`
+		Scope    json.RawMessage   `json:"scope,omitempty"`
+		Outcomes json.RawMessage   `json:"outcomes,omitempty"`
+		Guidance []countedGuidance `json:"guidance,omitempty"`
+	}{request.Locale, request.Question, wireEvidence, scope, outcomes, wireGuidance})
 	if err != nil {
 		return port.CountedInput{}, port.ErrInvalid
 	}
 	defer clear(input)
 	notes := localInstructions(request.Locale)
-	if len(wireEvidence) > 1 {
+	if investigation {
+		notes = investigationInstructions(request.Locale)
+	} else if len(wireEvidence) > 1 {
 		notes += observationCitationInstructions(request.Locale)
 	}
 	for index, item := range request.Evidence {
@@ -134,14 +143,14 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 		notes += " guidance citation IDs for this request: " + strings.Join(guideHandles, ", ") + ". Use the guide's own ID when quoting its excerpt."
 		break
 	}
-	if len(scope) > 0 {
+	if !investigation && len(scope) > 0 {
 		if request.Locale == "fa" {
 			notes += " Shared scope, individual quality."
 		} else {
 			notes += " scope applies to all evidence; each item's quality remains separate."
 		}
 	}
-	if len(request.Outcomes) > 0 {
+	if !investigation && len(request.Outcomes) > 0 {
 		if request.Locale == "fa" {
 			notes += " Read coverage shown separately. Match requested sections. State relevant gaps. Missing records never prove absence."
 		} else {

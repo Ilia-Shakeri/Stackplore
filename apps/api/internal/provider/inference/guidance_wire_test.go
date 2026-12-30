@@ -24,7 +24,7 @@ func TestGuidanceWireSeparatesProseWithoutChangingObservationOrCitationBinding(t
 	}
 	guide.Text, guide.Guidance = string(raw), true
 	items := []port.Evidence{observation, guide}
-	wire, scope, err := factorEvidence(items, []string{"e1", "g1"})
+	wire, scope, err := factorEvidence(items, []string{"e1", "g1"}, false)
 	if err != nil || len(scope) == 0 {
 		t.Fatal("matching scope not factored", err)
 	}
