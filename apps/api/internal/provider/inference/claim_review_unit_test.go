@@ -39,9 +39,15 @@ func TestReviewPacketLanguage(t *testing.T) {
 			!reflect.DeepEqual(packet.Answer, row.answer) || !bytes.Equal(packet.Evidence, item.Evidence) {
 			t.Fatal("review changed language, assertions or answer")
 		}
-		row.Review = &claimReview{ControlsPassed: true, Verdict: &claimVerdict{Supported: true}}
+		wire, err := json.Marshal(packet)
+		if err != nil || bytes.Index(wire, []byte(`"answer":`)) <= bytes.Index(wire, []byte(`"forbidden":`)) ||
+			!bytes.Contains(wire, []byte("answer_marker")) {
+			t.Fatal("review must end with the actual response")
+		}
+		row.Review = &claimReview{ControlsPassed: true, Positive: &claimVerdict{true, true, true, true}, Negative: &claimVerdict{}, Verdict: &claimVerdict{Supported: true}}
 		data, err := json.Marshal(row)
-		if err != nil || !bytes.Contains(data, []byte(`"controls_passed":true`)) {
+		if err != nil || !bytes.Contains(data, []byte(`"controls_passed":true`)) ||
+			!bytes.Contains(data, []byte(`"positive":{"supported":true`)) || !bytes.Contains(data, []byte(`"negative":{"supported":false`)) {
 			t.Fatal("missing review metadata")
 		}
 		for _, secret := range []string{"answer_marker", test.question, test.first, test.second, test.forbidden, `"answer"`, `"evidence"`, `"required"`, `"forbidden"`} {
@@ -189,7 +195,7 @@ func TestReviewUnavailable(t *testing.T) {
 	sections := rows[0].answer.Sections
 	reviewCandidateAnswers(t, local, rows, []byte(`{"scenarios":[`+reviewCaseJSON+`]}`))
 	result := rows[0].Review
-	if result == nil || result.ControlsPassed || result.Verdict != nil || rows[1].Review != nil || fixture.completion.Load() != 0 ||
+	if result == nil || result.ControlsPassed || result.Positive != nil || result.Negative != nil || result.Verdict != nil || rows[1].Review != nil || fixture.completion.Load() != 0 ||
 		len(rows[0].answer.Sections) != 0 || sections[0].Text != "" {
 		t.Fatal("unavailable review scored, dispatched or retained an answer")
 	}

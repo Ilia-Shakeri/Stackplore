@@ -23,9 +23,9 @@ func TestObservationCitationScope(t *testing.T) {
 		if handle.MatchString(rule) {
 			t.Fatal("citation rule contains a request handle")
 		}
-		terms := []string{"facts", "gaps", "both sides", "denied access", "unavailable data"}
+		terms := []string{"facts", "gaps", "both sides", "denied access", "unavailable data", "requested format", "one short sentence", "calculation input", "last observed state"}
 		if locale == "fa" {
-			terms = []string{"facts", "gaps", "هر دو طرف", "رد دسترسی", "در دسترس نبودن داده"}
+			terms = []string{"facts", "gaps", "هر دو طرف", "رد دسترسی", "در دسترس نبودن داده", "قالب درخواستی", "یک جملهٔ کوتاه", "ورودی محاسبه", "آخرین وضعیت"}
 		}
 		for _, term := range terms {
 			if !strings.Contains(rule, term) {

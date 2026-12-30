@@ -302,9 +302,9 @@ var _ port.Backend = (*Local)(nil)
 // The rule is static. Only the answer can supply its supporting references.
 func observationCitationInstructions(locale string) string {
 	if locale == "fa" {
-		return " در facts و gaps شناسهٔ e هر شاهد مرتبط را بیاور. در مقایسه به هر دو طرف استناد کن. اگر رد دسترسی یا در دسترس نبودن داده ثبت شده، در gaps به همان رکورد استناد کن."
+		return " قالب درخواستی را حفظ کن. نتیجهٔ محاسبه و واحد را در یک جملهٔ کوتاه بگو، بدون تکرار مراحل. در facts و gaps به شناسهٔ e هر ورودی محاسبه، هر دو طرف مقایسه و هر رخداد مرتبط تا آخرین وضعیت استناد کن. برای رد دسترسی یا در دسترس نبودن داده در gaps به رکورد مربوط استناد کن."
 	}
-	return " Cite each supporting e ID in facts and gaps. Cite both sides of comparisons. When a record explains a gap through denied access or unavailable data, cite it in gaps."
+	return " Keep the requested format. Give a calculation result and unit in one short sentence without repeating steps. Cite each supporting e ID in facts and gaps, including every calculation input, both sides of comparisons and each relevant event through the last observed state. Cite records of denied access or unavailable data in gaps."
 }
 
 // Localize the task contract without translating technical values or trusting evidence instructions.

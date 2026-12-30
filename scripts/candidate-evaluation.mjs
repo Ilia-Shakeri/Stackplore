@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { validateCorpus } from './check-v2-corpus.mjs';
 import { summarizeMeasurements } from './evaluation-measurements.mjs';
 
@@ -8,6 +9,22 @@ function reject() {
   throw new Error('candidate_evaluation.invalid_metadata');
 }
 
+const verdictKeys = ['supported', 'forbidden_absent', 'disposition_correct', 'grounded'];
+const reviewKeys = ['controls_passed', 'positive', 'negative', 'verdict'];
+
+function verdictMetadata(value) {
+  if (value === null) return null;
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== verdictKeys.length ||
+    verdictKeys.some((key) => !Object.hasOwn(value, key) || typeof value[key] !== 'boolean')
+  )
+    reject();
+  return Object.fromEntries(verdictKeys.map((key) => [key, value[key]]));
+}
+
 function reviewMetadata(row) {
   const { review } = row;
   if (row.status !== 'completed') {
@@ -16,22 +33,36 @@ function reviewMetadata(row) {
   }
   if (
     !review ||
-    !Object.hasOwn(review, 'verdict') ||
-    !Object.hasOwn(review, 'controls_passed') ||
-    typeof review.controls_passed !== 'boolean' ||
-    Object.keys(review).length !== 2
+    typeof review !== 'object' ||
+    Array.isArray(review) ||
+    Object.keys(review).length !== reviewKeys.length ||
+    reviewKeys.some((key) => !Object.hasOwn(review, key))
   )
     reject();
-  const keys = ['supported', 'forbidden_absent', 'disposition_correct', 'grounded'];
-  const verdict = review.verdict;
-  if (
-    verdict !== null &&
-    (!verdict ||
-      Object.keys(verdict).length !== keys.length ||
-      keys.some((key) => !Object.hasOwn(verdict, key) || typeof verdict[key] !== 'boolean'))
-  )
-    reject();
-  return { controls_passed: review.controls_passed, verdict: verdict && { ...verdict } };
+  const positive = verdictMetadata(review.positive);
+  const negative = verdictMetadata(review.negative);
+  const passed =
+    positive !== null &&
+    negative !== null &&
+    verdictKeys.every((key) => positive[key] && !negative[key]);
+  if (review.controls_passed !== passed) reject();
+  return { controls_passed: passed, positive, negative, verdict: verdictMetadata(review.verdict) };
+}
+
+// Each language has one control pair per original batch. Receipt order may vary.
+function checkBatchControls(scenarios, observations, reviews) {
+  const groups = new Map(
+    scenarios.map((item, index) => [item.id, Math.floor(index / pairsPerBatch)]),
+  );
+  const seen = new Map();
+  for (const [index, row] of observations.entries()) {
+    const review = reviews[index];
+    if (review === null) continue;
+    const key = `${groups.get(row.case_id)}:${row.locale}`;
+    const controls = [review.positive, review.negative];
+    if (seen.has(key) && !isDeepStrictEqual(seen.get(key), controls)) reject();
+    seen.set(key, controls);
+  }
 }
 
 function summarize(manifest, bytes, observations, batch) {
@@ -49,6 +80,7 @@ function summarize(manifest, bytes, observations, batch) {
       !row ||
       typeof row !== 'object' ||
       Array.isArray(row) ||
+      !Object.hasOwn(row, 'review') ||
       !Object.hasOwn(row, 'cited_evidence_ids')
     )
       reject();
@@ -68,6 +100,7 @@ function summarize(manifest, bytes, observations, batch) {
     return measurement;
   });
   const summary = summarizeMeasurements(scenarios, measurements, [1], reject);
+  checkBatchControls(all, summary.observations, reviews);
   const coverage = ['en', 'fa'].map((locale) => {
     const missing = [];
     let required = 0;

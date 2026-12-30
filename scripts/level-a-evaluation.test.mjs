@@ -131,14 +131,14 @@ test('the verifier rejects missing, repeated, changed and foreign observations',
   }
 });
 
-test('every claim dimension and the two control responses are mandatory', () => {
+test('every claim dimension and a measured verdict are mandatory', () => {
   const result = assess(
     batches((items) => {
       items[0].review.verdict.supported = false;
       items[1].review.verdict.forbidden_absent = false;
       items[2].review.verdict.disposition_correct = false;
       items[3].review.verdict.grounded = false;
-      items[4].review.controls_passed = false;
+      items[4].review.verdict = null;
       items[5].review.verdict = null;
       items[6].cited_evidence_ids = [];
       items[7] = rejectedRow(items[7]);
@@ -150,6 +150,30 @@ test('every claim dimension and the two control responses are mandatory', () => 
   assert.equal(result.evaluation.fa.scenarios_passed, 56);
   assert.equal(result.issues.filter((item) => item.missing.length).length, 2);
   assert.throws(() => requireQualification(version, { version, ...result }), /incomplete/u);
+});
+
+test('a failed control blocks qualification for exactly the affected batch and language', () => {
+  const result = assess(
+    batches((items) => {
+      for (const { locale, review } of items) {
+        if (locale !== 'en') continue;
+        review.negative = null;
+        review.controls_passed = false;
+      }
+    }),
+  );
+  assert.equal(result.technical_pass, false);
+  assert.equal(result.issues.length, 12);
+  assert.equal(result.evaluation.en.scenarios_passed, 48);
+  assert.equal(result.evaluation.fa.scenarios_passed, 60);
+  for (const issue of result.issues) {
+    assert.equal(issue.locale, 'en');
+    assert.deepEqual(issue.failures, ['review_controls']);
+  }
+  assert.throws(() => requireQualification(version, { version, ...result }), /incomplete/u);
+  const edited = batches();
+  edited[0].candidate_evaluation.observations[0].review.negative.grounded = true;
+  assert.throws(() => assess(edited), /invalid_metadata/u);
 });
 
 test('only canonical 2.x numeric previews can record incomplete technical results without a strict pass', () => {

@@ -2,6 +2,11 @@
 
 ## [2.0.0-alpha.8.47] - 2026-12-30
 
+- Keep calculations brief and cite timeline changes through the latest
+  observation. The [8.46 quality run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394)
+  lost one Persian response at the output limit. Preserve diagnostics for
+  rejected answers and block qualification. Keep the existing limits.
+
 - Score each English and Persian answer after generation. Record failed
   controls, unsupported claims, missed references and incorrect abstention
   without storing the answer. The same profile performs both tasks.

@@ -65,7 +65,9 @@ forbidden claims, the decision to answer or abstain and grounding in cited
 records. A known good answer and an unsupported answer must produce opposite
 verdicts on all four checks in each language. Review has at most six minutes
 within the worker's 20-minute deadline and at most 12 seconds per call.
-Only the control result and verdict flags leave the worker. This scorer can
+Each reviewed row includes the four flags for each control, or `null` if
+unavailable. The collector recomputes `controls_passed` and rejects
+inconsistent controls for one batch and language. This scorer can
 share the generator's mistakes. Independent review and a field pilot remain open.
 
 The policy checks use production authorization, gateway and worker code
@@ -97,6 +99,27 @@ fills in missing references. Guides do not count as observations.
 The gateway, HTTP response and web client allow a guide citation only in
 `hypotheses` and `next_checks`. Combining a guide with an observation
 still invalidates a `facts` or `gaps` section.
+
+### Following up on 8.46
+
+The [8.46 merge](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394)
+returned 119 of 120 complete answers. English included 88 of 88 required
+references. Persian included 85. One calculation reached the 512-token
+limit at 38.523 seconds and lost both references. Another response omitted
+the last observation in a timeline. The metadata cannot establish what the
+truncated answer contained. Keep this failure in the record.
+
+The next change asks for a concise calculation with units and references
+for every input. For chronology it asks for evidence through the latest
+relevant observation. Exact-copy instructions, section counts, the 40-second
+deadline and the 512-token ceiling are unchanged. A rejected response keeps
+its technical findings and blocks qualification.
+
+The [first 8.47 measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713641635)
+reproduced the output limit. The grader also failed paired controls in
+both languages. The original summary kept only the combined control result.
+The revised grader receives the answer last, after the reference criteria.
+Inspect each control flag before interpreting a score.
 
 ### Smart Assistant — development measurements, alpha8.2
 
@@ -238,6 +261,12 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در اجرای ۸٫۴۶، ۱۱۹ پاسخ از ۱۲۰ پاسخ کامل بود. انگلیسی ۸۸ و فارسی ۸۵ شاهد
+از ۸۸ شاهد لازم را داشت. یک محاسبهٔ فارسی به سقف ۵۱۲ توکن رسید و در پاسخ
+دیگر شاهد آخرین وضعیت جا افتاد. راهنمای تازه برای محاسبه، نتیجه و واحد را
+در یک جمله می‌خواهد و برای ترتیب رخدادها، ارجاع تا آخرین وضعیت را لازم
+می‌داند. سقف زمان و توکن ثابت مانده است.
 
 در گزارش `stage8-level-a.json`، نسخه، شناسهٔ کد، نوبت اجرا و هش مجموعه را
 تطبیق دهید. بخش `issues` خطاهای هر زبان و سناریو را جدا نشان می‌دهد.
