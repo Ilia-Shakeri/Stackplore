@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, URL } from 'node:url';
 import {
+  API_DOCKERFILE_PATH,
   checkRuntimeImages,
   POSTGRES_DOCKERFILE_PATH,
   RUNTIME_IMAGE_REFERENCE_COUNTS,
   validateRuntimeImageReferences,
 } from './check-runtime-images.mjs';
 import {
+  API_RUNTIME_IMAGE,
+  API_WEB_BUILD_IMAGE,
   POSTGRES_IMAGE_POLICY_PATH,
   GOSU_BUILD_IMAGE,
   POSTGRES_RUNTIME_PATCH_COMMAND,
@@ -42,6 +45,7 @@ COPY --from=gosu-build --chmod=0755 /out/gosu /usr/local/bin/gosu
 COPY --from=gosu-build /out/licenses/ /usr/share/licenses/stackplore-postgres/
 `;
 
+const apiRecipe = await readFile(new URL('../deploy/Dockerfile.api', import.meta.url), 'utf8');
 const sources = (pin) => ({
   ...Object.fromEntries(
     Object.entries(RUNTIME_IMAGE_REFERENCE_COUNTS).map(([file, count]) => [
@@ -52,6 +56,7 @@ const sources = (pin) => ({
       ).join(''),
     ]),
   ),
+  [API_DOCKERFILE_PATH]: apiRecipe,
   [POSTGRES_DOCKERFILE_PATH]: dockerfile(pin),
 });
 
@@ -194,6 +199,38 @@ test('every fixed runtime source rejects missing references, extra references, a
   }
 });
 
+test('API runtime rejects changes to builder digests, package pins and the final stage', () => {
+  const pin = policy();
+  const files = sources(pin);
+  const check = (recipe) =>
+    validateRuntimeImageReferences(pin, { ...files, [API_DOCKERFILE_PATH]: recipe });
+  assert.throws(() => check(undefined), /source missing/u);
+  assert.equal(check(apiRecipe.replace(/\r?\n/gu, '\r\n')), pin);
+  const runtime = `FROM ${API_RUNTIME_IMAGE}`;
+  const moved = apiRecipe
+    .replace(runtime, '')
+    .replace('COPY --from=build', `${runtime}\nCOPY --from=build`);
+  const pins = [...apiRecipe.matchAll(/\b[\w-]+=\d+\.\d+(?:\.\d+)?-r\d+\b/gu)];
+  assert.equal(pins.length, 6);
+  for (const changed of [
+    ...[API_WEB_BUILD_IMAGE, GOSU_BUILD_IMAGE, API_RUNTIME_IMAGE].map((image) =>
+      apiRecipe.replace(image, image.split('@')[0]),
+    ),
+    ...pins.map(([value]) => apiRecipe.replace(value, value.split('=')[0])),
+    apiRecipe.replace('musl=1.2.5-r25', 'musl=1.2.5-r24'),
+    apiRecipe.replace('musl-utils=1.2.5-r25', 'musl-utils=1.2.5-r24'),
+    apiRecipe.replace('RUN apk', '# RUN apk'),
+    apiRecipe.replace('RUN apk', 'RUN apk upgrade && apk'),
+    moved,
+    `${apiRecipe}\n  run apk upgrade\n`,
+    `${apiRecipe}\nfrom alpine:latest\n`,
+    `# escape=\x60\n${apiRecipe}`,
+  ]) {
+    assert.notEqual(changed, apiRecipe);
+    assert.throws(() => check(changed), /API Dockerfile build-input drift/u);
+  }
+});
+
 test('runtime Dockerfile rejects unpinned, missing, or drifted base and helper build inputs', () => {
   const pin = policy();
   const original = sources(pin);
@@ -210,7 +247,9 @@ test('runtime Dockerfile rejects unpinned, missing, or drifted base and helper b
     dockerfile(pin).replace('const Version = "1.19"', 'const Version = "1.18"'),
     dockerfile(pin).replace('CGO_ENABLED=0', 'CGO_ENABLED=1'),
     dockerfile(pin).replace(POSTGRES_RUNTIME_PATCH_COMMAND, ''),
-    dockerfile(pin).replace('musl=1.2.6-r3', 'musl=1.2.6-r2'),
+    dockerfile(pin).replace('musl=1.2.6-r5', 'musl=1.2.6-r2'),
+    dockerfile(pin).replace('musl=1.2.6-r5', 'musl=1.2.6-r3'),
+    dockerfile(pin).replace('musl-utils=1.2.6-r5', 'musl-utils=1.2.6-r3'),
     dockerfile(pin).replace('zlib=1.4-r0', 'zlib=1.3.2-r0'),
     dockerfile(pin).replace('krb5-libs=1.22.5-r0', 'krb5-libs=1.22.2-r1'),
     dockerfile(pin).replace('libxslt=1.1.43-r4', 'libxslt=1.1.43-r3'),
@@ -218,6 +257,12 @@ test('runtime Dockerfile rejects unpinned, missing, or drifted base and helper b
     dockerfile(pin).replace('busybox-binsh=1.37.0-r35', 'busybox-binsh=1.37.0-r31'),
     dockerfile(pin).replace('ssl_client=1.37.0-r35', 'ssl_client=1.37.0-r31'),
     `${POSTGRES_RUNTIME_PATCH_COMMAND}\n${dockerfile(pin).replace(POSTGRES_RUNTIME_PATCH_COMMAND, '')}`,
+    dockerfile(pin).replace(
+      `FROM ${pin.image}\n${POSTGRES_RUNTIME_PATCH_COMMAND}`,
+      `${POSTGRES_RUNTIME_PATCH_COMMAND}\nFROM  ${pin.image}`,
+    ),
+    `${dockerfile(pin)}${POSTGRES_RUNTIME_PATCH_COMMAND}\n`,
+    `${dockerfile(pin)} from postgres:latest\n`,
     dockerfile(pin).replace('/usr/local/bin/gosu', '/usr/local/bin/other'),
     dockerfile(pin).replace('/usr/share/licenses/stackplore-postgres/', '/discard/'),
     dockerfile(pin).replace(
@@ -229,6 +274,7 @@ test('runtime Dockerfile rejects unpinned, missing, or drifted base and helper b
     `${dockerfile(pin)}ENTRYPOINT ["sh"]\n`,
     `${dockerfile(pin)}USER 70\n`,
   ]) {
+    assert.notEqual(content, dockerfile(pin));
     assert.throws(
       () =>
         validateRuntimeImageReferences(pin, { ...original, [POSTGRES_DOCKERFILE_PATH]: content }),
@@ -251,6 +297,9 @@ test('runtime check reads canonical policy and all required files from disk', as
   }
   const rootURL = pathToFileURL(`${root}${path.sep}`);
   assert.deepEqual(await checkRuntimeImages(rootURL), pin);
+  await writeFile(path.join(root, API_DOCKERFILE_PATH), apiRecipe.replace('musl=', 'musl>='));
+  await assert.rejects(checkRuntimeImages(rootURL), /API Dockerfile build-input drift/u);
+  await writeFile(path.join(root, API_DOCKERFILE_PATH), apiRecipe);
   await writeFile(path.join(root, POSTGRES_IMAGE_POLICY_PATH), JSON.stringify(policy('17.6')));
   await assert.rejects(checkRuntimeImages(rootURL), /policy failed: version/u);
   await writeFile(path.join(root, POSTGRES_IMAGE_POLICY_PATH), JSON.stringify(pin));

@@ -5,13 +5,12 @@ and [preview 8.42](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.
 are published. Previews 8.38–8.40 are untagged. Start with the first open item below.
 Read the [brief](docs/v3-brief.md), [rules](AGENTS.md) and [release policy](docs/adr/0026-integration-releases.md).
 
-## Current increment · 2.0.0-alpha.8.43
+## Current increment · 2.0.0-alpha.8.44
 
-- [PR 6](https://github.com/Ilia-Shakeri/Stackplore/pull/6) shipped in preview 8.42 at `1f0c601`. All eight jobs passed on [integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52539665465) and [tag](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52629936544), including real PostgreSQL inventory checks. [Publication](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52629936454) shipped 39 assets. [Published Linux amd64](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52636340424) passed provenance, checksums, guest and normal smoke, and PostgreSQL cleanup.
-- [Workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52539665462) passed the absolute limits with 240 reads, plus 100 soak cycles, 8,000 reads and 200 health checks. Off/idle/active p95 was 37/47/41 ms. The old comparison failed at +10.8%. The separate soak diagnostic also missed at 78 to 91 ms. No speedup established.
-- On `feat/level-a-corpus`, `node scripts/check-v2-corpus.mjs --level-a` verified the separate [public candidate](tests/fixtures/assistant/release/corpus.manifest.json). It has 60 bilingual scenarios, 200 adversarial cases and 88 required citations per language. The original 12 pairs and 18 attacks remain unchanged. The strict `--release` probe correctly refused this smaller dataset.
-- Local `pnpm` checks passed for format, lint, types, docs, version, images, locales, contracts, both datasets and all 76 release tests. The corpus and workload suites passed 66 of 67 on Windows. Creating a file symlink returned `EPERM`. Require the unchanged link test on hosted Linux before integration.
-- Keep the 40-second processor budget and the historical three development passes. A full evaluator must independently cover all cases, citations, attack effects and assertions before an approved candidate can publish.
+- [PR 8](https://github.com/Ilia-Shakeri/Stackplore/pull/8) added the [public candidate](tests/fixtures/assistant/release/corpus.manifest.json) with 60 pairs, 200 attacks and 88 required citations per language. [Integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52643766704) passed all eight jobs at `62e4d87`, including the Linux link test. The [development runs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52643766205) completed 72 structural checks on the original seed only. The full evaluation remains open.
+- [Load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52643766142) passed 240 reads with p95 of 36/33/38 ms off/idle/active. The one-hour soak passed 100 cycles, 8,000 reads and 200 health checks. Its separate idle-to-active comparison missed the former limit at 61 to 111 ms.
+- [Tag 8.43](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52654207378) failed during image builds when Alpine superseded both musl revisions. [Publication stopped](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52654207431). Preserve the tag. On `fix/alpine-runtime-pins`, update both musl packages together for each Alpine branch. Require exact pins in each final stage, fresh hosted builds, signed release checks and disposable installation.
+- Local `node --test scripts/runtime-images.test.mjs` passed 10 checks, including stale pins, moved installs and extra stages. `pnpm run test:release` passed all 77 tests. Formatting, lint, types, version, images, locales, contracts, docs and both corpus checks passed. Static checks cannot establish upstream availability.
 
 ## Increments
 
@@ -19,7 +18,7 @@ All items after the current one are pending. Split large changes into separately
 
 | Milestone | Increments |
 | --- | --- |
-| **2.0.0** | **Published in preview** — browser contrast, processor timeouts, release rules and inventory reads · **In progress** — larger evaluation set · **Pending** — full automated evaluation · install, upgrade and restore tests · release candidate · stable |
+| **2.0.0** | **Published in preview** — browser contrast, processor timeouts, release rules and inventory reads · **In progress** — evaluation set and runtime package repair · **Pending** — full automated evaluation · install, upgrade and restore tests · release candidate · stable |
 | **2.1.0** | Evidence and image cleanup · docs and rule cleanup · code and script cleanup · new docs structure · encrypted secrets · provider interface and Chat Completions-compatible adapter · Ollama and other local servers · GPT API, Anthropic and Gemini · settings screen and data permissions · resource check · README and pictures · stable |
 | **2.2.0** | Channel framework and email · Telegram, Slack and Discord · combined rules, templates and preview · grouping and incidents · silences and maintenance · escalation and on-call · other channels and tickets · API tokens and docs · webhooks in and out · stable |
 | **2.3.0** | Agent identity and transport · host collectors · agent packages · website and certificate checks · exporter framework · PostgreSQL and MySQL · Redis and Nginx · more inputs · joined topology and templates · status page · stable |

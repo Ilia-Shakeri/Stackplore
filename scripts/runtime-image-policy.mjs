@@ -1,7 +1,18 @@
 export const POSTGRES_IMAGE_POLICY_PATH = 'deploy/postgres-image.json';
 export const MINIMUM_POSTGRES_VERSION = '17.11';
+export const API_WEB_BUILD_IMAGE =
+  'node:24.18.0-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd';
+export const API_RUNTIME_IMAGE =
+  'alpine:3.23@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0';
+export const API_RUNTIME_COMMAND = [
+  'RUN apk add --no-cache --upgrade',
+  'musl=1.2.5-r25 musl-utils=1.2.5-r25 zlib=1.4-r0 ca-certificates tzdata busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 &&',
+  'addgroup -S -g 10001 stackplore &&',
+  'adduser -S -D -H -u 10001 -G stackplore stackplore &&',
+  'install -d -o stackplore -g stackplore -m 0700 /var/lib/stackplore',
+].join(' ');
 export const POSTGRES_RUNTIME_PATCH_COMMAND =
-  'RUN apk add --no-cache --upgrade musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 krb5-libs=1.22.5-r0 libxslt=1.1.43-r4 busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35';
+  'RUN apk add --no-cache --upgrade musl=1.2.6-r5 musl-utils=1.2.6-r5 zlib=1.4-r0 krb5-libs=1.22.5-r0 libxslt=1.1.43-r4 busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35';
 export const GOSU_BUILD_IMAGE =
   'golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe';
 
