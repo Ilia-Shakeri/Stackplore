@@ -160,7 +160,8 @@ func newAssistantWireFixture(t *testing.T, backend *assistantServiceBackend) inf
 				reject()
 				return
 			}
-			expectedSchema, err := inference.AnswerSchemaForReferences([]string{"e1"})
+			// This request carries one verified inventory observation and no guide.
+			expectedSchema, err := inference.AnswerSchemaForResourceReferences([]string{"e1"}, []string{"e1"})
 			if err != nil || !bytes.Equal(request.Schema, expectedSchema) {
 				reject()
 				return

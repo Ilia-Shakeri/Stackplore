@@ -105,6 +105,21 @@ func TestResourceFieldProtocol(t *testing.T) {
 	}
 }
 
+func TestResourceFieldDoesNotChangeDocumentPrompt(t *testing.T) {
+	t.Parallel()
+	for _, locale := range []string{"en", "fa"} {
+		req := testRequest()
+		req.Locale = locale
+		req.Evidence = []port.Evidence{boundResourceItem(t), investigationItem(t, "document", "available", false)}
+		withBinding, user := citationPrompt(t, req)
+		req.Evidence[0].ResourceID = ""
+		original, plain := citationPrompt(t, req)
+		if withBinding != original || user != plain || strings.Contains(withBinding, resourceFieldInstructions(locale)) {
+			t.Fatal("field selection changed a document request")
+		}
+	}
+}
+
 func TestResourceFieldScope(t *testing.T) {
 	t.Parallel()
 	id := boundResourceItem(t).ResourceID
@@ -122,7 +137,16 @@ func TestResourceFieldScope(t *testing.T) {
 			t.Fatal("invalid resource binding accepted")
 		}
 	}
-	schema, fields, err := localAnswerSchema(aliases, guides, []domain.ResourceID{"", "", id})
+	guided, suppressed, err := localAnswerSchema(aliases, guides, []domain.ResourceID{"", "", id})
+	if err != nil || suppressed != nil || !bytes.Equal(guided, ordinary) {
+		t.Fatal("a document request gained the resource field grammar")
+	}
+	aliases = []string{"e1", "e2"}
+	ordinary, err = port.AnswerSchemaForReferences(aliases)
+	if err != nil {
+		t.Fatal("invalid observation setup")
+	}
+	schema, fields, err := localAnswerSchema(aliases, nil, []domain.ResourceID{"", id})
 	if err != nil || len(fields) != 1 || fields["e2"] != id {
 		t.Fatal("wrong field owner")
 	}

@@ -11,6 +11,31 @@ import (
 )
 
 var observationID = regexp.MustCompile("^ev_[0-9a-f]{64}$")
+var observationHandle = regexp.MustCompile("^e[1-9][0-9]*$")
+
+// AnswerSchemaForResourceReferences extends ordinary observation sections
+// with one exact field quote. Only request-local handles enter the grammar.
+func AnswerSchemaForResourceReferences(ids, eligible []string) (json.RawMessage, error) {
+	allowed, err := answerReferenceSet(ids)
+	if err != nil || len(eligible) == 0 || len(eligible) > len(allowed) {
+		return nil, ErrInvalid
+	}
+	for id := range allowed {
+		if !observationHandle.MatchString(id) {
+			return nil, ErrInvalid
+		}
+	}
+	for _, id := range eligible {
+		if _, ok := allowed[id]; !ok {
+			return nil, ErrInvalid
+		}
+		delete(allowed, id)
+	}
+	handles, _ := json.Marshal(eligible)
+	field := `{"type":"object","additionalProperties":false,"required":["kind","field","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["resource_id"]},"citations":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string","enum":` + string(handles) + `}}}}`
+	ordinary := answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))
+	return answerSchemaForSections(`{"anyOf":[` + field + "," + ordinary + `]}`), nil
+}
 
 // ResourceBindings returns independent, reference-aligned metadata. Unbound
 // slots are empty. Validate the request first: malformed bindings are invalid,

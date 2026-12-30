@@ -10,6 +10,21 @@ import (
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
 )
 
+func TestResourceReferenceSchemaRejectsAmbiguousHandles(t *testing.T) {
+	for _, invalid := range []struct{ all, allowed []string }{
+		{[]string{"e1"}, nil},
+		{[]string{"e1"}, []string{"e2"}},
+		{[]string{"e1", "e2"}, []string{"e1", "e1"}},
+		{[]string{"e1", "e1"}, []string{"e1"}},
+		{[]string{"e1", "g1"}, []string{"e1"}},
+		{[]string{"e01"}, []string{"e01"}},
+	} {
+		if _, err := AnswerSchemaForResourceReferences(invalid.all, invalid.allowed); err != ErrInvalid {
+			t.Fatal("invalid field handles accepted")
+		}
+	}
+}
+
 func resourceObservation(letter, suffix string) Evidence {
 	item := Evidence{ID: "ev_" + strings.Repeat(letter, 64), ResourceID: domain.ResourceID("r1_" + strings.Repeat("A", 42) + suffix)}
 	quality := `{"availability":"available","completeness":"complete","observed_at":"2026-01-01T10:00:00Z","synthetic":true}`

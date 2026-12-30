@@ -125,8 +125,13 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 		notes += observationCitationInstructions(request.Locale)
 	}
 	resources := port.ResourceBindings(request.Evidence)
-	if len(resources) > 0 {
-		notes += resourceFieldInstructions(request.Locale)
+	if len(resources) > 0 && len(guidanceIDs) == 0 {
+		notes = resourceFieldInstructions(request.Locale)
+		if investigation {
+			notes += " Records inherit item then scope quality unless overridden. Missing coverage never proves absence. Cite both sides, inputs and relevant events."
+		} else if len(wireEvidence) > 1 {
+			notes += observationCitationInstructions(request.Locale)
+		}
 	}
 	for index, item := range request.Evidence {
 		if !item.Guidance {

@@ -5,6 +5,7 @@
 - Allow an exact [resource ID quotation](docs/adr/0028-verified-resource-quotations.md)
   from one authorized inventory record. Reject conflicting standalone IDs.
   Keep the original value in the evidence and the exact browser check intact.
+  Keep the original instructions and grammar when a guide is attached.
 - Record only the section form and citation counts in diagnostics. The
   [8.48 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336)
   failed the Persian viewer identity check after 8,000 successful reads.

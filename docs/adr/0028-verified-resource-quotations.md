@@ -23,7 +23,11 @@ checks the literal record and citation against it, seals a detached binding
 before calling the backend and clears the binding on consumption. A guide,
 user question, log line, other read or unknown record cannot grant a binding.
 
-Keep the full literal value in the authorized evidence. A local processor
+Keep the full literal value in the authorized evidence. When a guide is
+present, retain the original document prompt and schema without field
+selection. [The first run](https://github.com/Ilia-Shakeri/Stackplore/pull/15#issuecomment-8221067699)
+showed that extra inventory instructions could disrupt a Persian guide
+quotation even when the citation was correct. For observation-only requests a local processor
 may explicitly select one field in place of transcribing an opaque identifier.
 The private section must have exactly three fields. Its kind must be
 `facts`, its field must be `resource_id` and its citations array must contain
