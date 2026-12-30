@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.0-alpha.8.46] - 2026-12-30
+
+- Refresh the [English](docs/images/preview/monitoring-en.png) and
+  [Persian](docs/images/preview/monitoring-fa.png) README screenshots with
+  the current monitoring view and read-only demo data.
+- Ask for citations on both sides of a comparison and for records that
+  explain why evidence is unavailable. Keep reference guides separate
+  from observations. The processor still chooses the citations.
+- Reject answers that cite a runbook as proof of a fact or a data gap
+  at both the HTTP and client boundaries. Reviewed advice can support
+  hypotheses and next checks.
+- The [8.45 integration run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455)
+  completed 120 public responses. English included 87 of 88 required
+  references and Persian included 85. See the [evaluation guide](docs/v2/evaluation.md)
+  for the remaining checks.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.45] - 2026-12-30
 
 - Measure all [60 public scenarios](docs/v2/evaluation.md) in English and
