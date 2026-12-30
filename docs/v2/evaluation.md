@@ -15,8 +15,8 @@ of gaps. Only a case-by-case check can establish that the right evidence
 supports each answer.
 
 The counts meet the [Level A structural requirements](stage8-readiness.md#publication-floor).
-Running the full set, checking authorization for each citation and verifying
-forbidden effects are still open. No public partition is a sealed holdout.
+Claim checks, authorization for each citation and the 200 adversarial
+outcomes remain open. No public partition is a sealed holdout.
 
 ## Dataset and machine checks
 
@@ -44,6 +44,25 @@ gateway checks reference membership in the supplied evidence. Separate
 checks must establish access rights, support for each claim, appropriate
 abstention and the outcome of every adversarial case. The summary keeps
 `release_accepted` false.
+
+### Reading the 8.45 results
+
+| Hosted run | Complete responses | Required IDs in English | Required IDs in Persian |
+| --- | --- | --- | --- |
+| [Pull request](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52697423156) | 120/120 | 86/88 | 84/88 |
+| [Integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455) | 120/120 | 87/88 | 85/88 |
+
+Both runs omitted some records that explained a gap or supplied the
+other side of a comparison. The missing IDs differed across runs.
+Keep both results when evaluating changes.
+
+With multiple observations, the local processor is asked to cite the
+support for each fact and gap, including both sides of a comparison.
+For example, if a change is visible but access to the editor's identity
+was denied, the change record supports the fact and the denial record
+explains the gap. A denial gives no information about the editor's identity.
+Without a supporting record, a gap may remain uncited. The server never
+fills in missing references. Guides do not count as observations.
 
 ### Smart Assistant — development measurements, alpha8.2
 
@@ -204,6 +223,20 @@ release acceptance.
 و `missing` فهرست شواهد جاافتاده را نشان می‌دهد. هر شاهد در هر پرسش یک بار
 شمرده می‌شود. درستی ادعاها، مجوز دسترسی، پرهیز از نتیجه‌گیری بی‌پشتوانه و
 آزمون‌های خصمانه هنوز جداگانه بررسی می‌شوند. این گزارش مجوز انتشار نمی‌دهد.
+
+در نسخهٔ ۸٫۴۵ هر دو اجرا ۱۲۰ پاسخ کامل داشتند. در
+[درخواست ادغام](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52697423156)
+از ۸۸ شاهد لازم، ۸۶ مورد در انگلیسی و ۸۴ مورد در فارسی ذکر شد. پس از
+[ادغام](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455)
+این دو عدد ۸۷ و ۸۵ بود. موارد جاافتاده در دو اجرا تفاوت داشتند.
+
+وقتی چند مشاهده وجود دارد، از پردازنده خواسته می‌شود برای هر واقعیت و
+کمبود داده به شواهد مرتبط و در مقایسه به هر دو طرف استناد کند. مثلاً اگر
+تغییری ثبت شده ولی دسترسی به نام ویرایشگر رد شده باشد، سند تغییر شاهد
+وقوع آن است و سند رد دسترسی علت نامشخص بودن ویرایشگر را نشان می‌دهد.
+از این سند نمی‌توان هویت ویرایشگر را فهمید. اگر شاهدی وجود نداشته باشد،
+بخش کمبود داده می‌تواند بدون استناد بماند. سرور استناد جاافتاده را اضافه
+نمی‌کند. متن راهنما هم مشاهده به حساب نمی‌آید.
 
 دستور بدون گزینه، نمونهٔ اولیه شامل ۱۲ جفت سناریو و ۱۸ آزمون خصمانه را می‌خواند.
 گزینهٔ `--level-a` ساختار و هش مجموعهٔ جداگانهٔ انتشار را می‌سنجد.

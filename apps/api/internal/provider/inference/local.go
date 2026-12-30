@@ -112,6 +112,9 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	}
 	defer clear(input)
 	notes := localInstructions(request.Locale)
+	if len(wireEvidence) > 1 {
+		notes += observationCitationInstructions(request.Locale)
+	}
 	for index, item := range request.Evidence {
 		if !item.Guidance {
 			continue
@@ -283,6 +286,14 @@ func decodeClosed(contents []byte, target any) error {
 }
 
 var _ port.Backend = (*Local)(nil)
+
+// The rule is static. Only the answer can supply its supporting references.
+func observationCitationInstructions(locale string) string {
+	if locale == "fa" {
+		return " در facts و gaps شناسهٔ e هر شاهد مرتبط را بیاور. در مقایسه به هر دو طرف استناد کن. اگر رد دسترسی یا در دسترس نبودن داده ثبت شده، در gaps به همان رکورد استناد کن."
+	}
+	return " Cite each supporting e ID in facts and gaps. Cite both sides of comparisons. When a record explains a gap through denied access or unavailable data, cite it in gaps."
+}
 
 // Localize the task contract without translating technical values or trusting evidence instructions.
 func localInstructions(locale string) string {
