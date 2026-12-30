@@ -140,7 +140,7 @@ func TestPinnedLocalEvidenceIntegration(t *testing.T) {
 			if locale == "fa" {
 				question = "فقط یک بخش facts بده. در text فقط مقدار فیلد resource_id از رکورد اول شاهد را عیناً کپی کن؛ نام فیلد یا توضیح اضافه نده. در citations مقدار id همان شاهد را فقط یک بار بگذار."
 			}
-			prepared, err := gateway.Prepare(ctx, port.Request{Locale: locale, Question: question, Evidence: []port.Evidence{{ID: items[0].ID, Text: items[0].Text}}, OutputLimit: 512})
+			prepared, err := gateway.Prepare(ctx, port.Request{Locale: locale, Question: question, Evidence: []port.Evidence{{ID: items[0].ID, Text: items[0].Text, ResourceID: resource.Resource.Ref.ID}}, OutputLimit: 512})
 			if err != nil {
 				metadata.GatewayFault = probeFault(err)
 				t.Fatal("bounded evidence preparation failed")

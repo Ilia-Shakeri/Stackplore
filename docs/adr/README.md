@@ -54,6 +54,9 @@ publication and maintainer approval for candidates, main and stable releases.
 [ADR-0027](0027-release-acceptance.md) sets the technical floor for 2.x and
 independent evaluation and pilot requirements for stable 3.x.
 
+[ADR-0028](0028-verified-resource-quotations.md) binds an explicit resource
+field selection to one authorized inventory observation.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

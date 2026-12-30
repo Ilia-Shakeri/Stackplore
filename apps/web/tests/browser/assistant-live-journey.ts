@@ -187,6 +187,7 @@ export async function assistantLiveJourney(
     // Read the current owning snapshot separately, before navigating or clearing.
     if (ownedRunID === undefined || !/^ar_[a-f0-9]{64}$/u.test(ownedRunID))
       throw new Error('Real owning run identity was not observed');
+    let exactResourceFact = false;
     try {
       const response = await page.request.get(`/api/v1/assistant/runs/${ownedRunID}`, {
         timeout: 15_000,
@@ -198,6 +199,20 @@ export async function assistantLiveJourney(
       metadata.content_state = body.content_state;
       if (body.content_state !== 'ready') throw new Error('snapshot_not_ready');
       metadata.citation_count = body.citations.length;
+      // Check the answer's own citation separately from the full read catalogue.
+      // Keep the text and all identifiers out of assertions and receipts.
+      const [fact] = body.answer.sections;
+      exactResourceFact =
+        body.answer.sections.length === 1 &&
+        fact.kind === 'facts' &&
+        fact.text === identity &&
+        fact.citations.length === 1 &&
+        body.citations.some(
+          (item) =>
+            item.id === fact.citations[0] &&
+            item.kind === 'resource' &&
+            item.resource_id === identity,
+        );
       if (goal === 'investigate_incident') {
         const expected = [
           'inventory',
@@ -241,6 +256,7 @@ export async function assistantLiveJourney(
     metadata.identity_shape = identityProbe.shape;
     metadata.resource_identity_supported = supported;
     expect(supported).toBe(true);
+    expect(exactResourceFact).toBe(true);
     const citation = panel.getByRole('button', { name: label('assistant.citation'), exact: true });
     const count = await citation.count();
     if (goal === 'explain_resource') expect(count).toBe(1);

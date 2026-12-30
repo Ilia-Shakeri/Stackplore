@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0-alpha.8.49] - 2026-12-30
+
+- Allow an exact [resource ID quotation](docs/adr/0028-verified-resource-quotations.md)
+  from one authorized inventory record. Reject conflicting standalone IDs.
+  Keep the original value in the evidence and the exact browser check intact.
+- Record only the section form and citation counts in diagnostics. The
+  [8.48 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336)
+  failed the Persian viewer identity check after 8,000 successful reads.
+- Grading controls and mandatory citation coverage still block release.
+  Independent review and a field pilot have not yet taken place.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.48] - 2026-12-30
 
 - Reduce the input for incident investigations. Send coverage as an ordered

@@ -34,8 +34,21 @@ export function summarizeAnswerShape(sections) {
     const guidance = citations.filter(
       (value) => typeof value === 'string' && /^g[1-9][0-9]{0,2}$/u.test(value),
     ).length;
+    let form = 'invalid';
+    if (section && typeof section === 'object' && Object.keys(section).length === 3) {
+      if (typeof section.text === 'string' && !Object.hasOwn(section, 'field')) form = 'literal';
+      if (
+        section.kind === 'facts' &&
+        section.field === 'resource_id' &&
+        !Object.hasOwn(section, 'text') &&
+        citations.length === 1 &&
+        observation === 1
+      )
+        form = 'resource_field';
+    }
     return {
       kind: sectionKinds.has(section?.kind) ? section.kind : 'invalid',
+      form,
       observation,
       guidance,
       other: citations.length - observation - guidance,
