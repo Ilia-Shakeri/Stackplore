@@ -18,8 +18,15 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { candidateBatches, summarizeCandidateBatch } from './candidate-evaluation.mjs';
 import { summarizeSeedEvaluation, seedEvaluationOutputTokens } from './seed-evaluation.mjs';
-import { checkCorpus } from './check-v2-corpus.mjs';
+import {
+  checkCorpus,
+  CORPUS_DIRECTORY,
+  MAXIMUM_CORPUS_BYTES,
+  readBounded,
+  RELEASE_CORPUS_DIRECTORY,
+} from './check-v2-corpus.mjs';
 import {
   evaluateLoad,
   validateSoak,
@@ -202,6 +209,125 @@ export function assertHostedProcessorEnvironment(platform, environment) {
   }
 }
 
+function positiveInteger(value) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 && String(parsed) === value ? parsed : null;
+}
+
+// start-test-postgres.sh exports these for other steps in the same hosted job.
+export function evaluationEnvironment(environment) {
+  const env = { ...environment };
+  delete env.SP_BROWSER_ADMIN_URL;
+  delete env.SP_RELEASE_ADMIN_URL;
+  delete env.STACKPLORE_TEST_POSTGRES_URL;
+  delete env.SP_RELEASE_POSTGRES_CONTAINER;
+  delete env.STACKPLORE_TEST_POSTGRES_CONTAINER;
+  return env;
+}
+
+export function hostedEvaluation(platform, env) {
+  assertHostedProcessorEnvironment(platform, env);
+  const fields = Object.keys(evaluationEnvironment(env));
+  // Only the runner may enable a measurement test in its child process.
+  if (fields.some((key) => /^STACKPLORE_TEST_(?:SEED|CANDIDATE)_/u.test(key)))
+    throw new Error('hosted_processor.evaluation_scope');
+  const selectors = fields.filter((key) => key.startsWith('SP_STAGE8_'));
+  if (!selectors.length && env.GITHUB_WORKFLOW !== 'stage8-quality') return undefined;
+  if (
+    env.GITHUB_WORKFLOW !== 'stage8-quality' ||
+    fields.some((key) => /^(?:SP_STAGE9_|SP_BROWSER_)/u.test(key))
+  )
+    throw new Error('hosted_processor.evaluation_scope');
+  if (env.SP_STAGE8_CANDIDATE_BATCH !== undefined) {
+    const batch = positiveInteger(env.SP_STAGE8_CANDIDATE_BATCH);
+    const runID = positiveInteger(env.GITHUB_RUN_ID);
+    const runAttempt = positiveInteger(env.GITHUB_RUN_ATTEMPT);
+    if (selectors.length !== 1 || !batch || batch > candidateBatches || !runID || !runAttempt)
+      throw new Error('hosted_processor.evaluation_scope');
+    return {
+      kind: 'candidate',
+      test: 'TestPinnedCandidateEvaluationIntegration',
+      batch,
+      runID,
+      runAttempt,
+    };
+  }
+  if (env.SP_STAGE8_SEED_EVALUATION !== 'true' || selectors.length > 2)
+    throw new Error('hosted_processor.evaluation_scope');
+  const pass = positiveInteger(env.SP_STAGE8_SEED_PASS);
+  if (!pass || pass > 3) throw new Error('hosted_processor.evaluation_pass');
+  return { kind: 'seed', test: 'TestPinnedSeedEvaluationIntegration', pass };
+}
+
+export async function evaluationInputs(root, evaluation) {
+  const candidate = evaluation.kind === 'candidate';
+  const checked = await checkCorpus(root, candidate ? { release: true, level: 'A' } : {});
+  const directory = candidate ? RELEASE_CORPUS_DIRECTORY : CORPUS_DIRECTORY;
+  const manifest = JSON.parse(
+    (await readBounded(root, `${directory}/corpus.manifest.json`, 16384)).toString('utf8'),
+  );
+  const file = candidate ? 'corpus.candidate.json' : 'corpus.seed.json';
+  const bytes = await readBounded(root, `${directory}/${file}`, MAXIMUM_CORPUS_BYTES);
+  if (
+    manifest.sha256 !== checked.corpus_sha256 ||
+    createHash('sha256').update(bytes).digest('hex') !== checked.corpus_sha256
+  )
+    throw new Error('hosted_processor.evaluation_corpus');
+  const variables = candidate
+    ? {
+        STACKPLORE_TEST_CANDIDATE_EVALUATION: 'true',
+        STACKPLORE_TEST_CANDIDATE_BATCH: String(evaluation.batch),
+        STACKPLORE_TEST_CANDIDATE_SHA256: checked.corpus_sha256,
+        STACKPLORE_TEST_CANDIDATE_OUTPUT_TOKENS: String(seedEvaluationOutputTokens),
+      }
+    : {
+        STACKPLORE_TEST_SEED_EVALUATION: 'true',
+        STACKPLORE_TEST_SEED_PASS: String(evaluation.pass),
+        STACKPLORE_TEST_SEED_OUTPUT_TOKENS: String(seedEvaluationOutputTokens),
+      };
+  return { manifest, bytes, variables };
+}
+
+function measurementJSON(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('hosted_processor.evaluation_metadata');
+  }
+}
+
+export function summarizeHostedEvaluation(evaluation, { manifest, bytes }, result) {
+  const observations = [];
+  const parentResults = [];
+  for (const line of (result.stdout ?? '').split('\n').filter(Boolean)) {
+    const event = measurementJSON(line);
+    if (event.Test && ['pass', 'fail', 'skip'].includes(event.Action))
+      parentResults.push(event.Test === evaluation.test ? event.Action : 'unexpected');
+    const marker = /(?:^|\s)(seed|candidate)_measurement=/u.exec(event.Output ?? '');
+    if (!marker) continue;
+    if (
+      event.Test !== evaluation.test ||
+      event.Action !== 'output' ||
+      marker[1] !== evaluation.kind
+    )
+      throw new Error('hosted_processor.evaluation_marker');
+    observations.push(measurementJSON(event.Output.slice(marker.index + marker[0].length)));
+  }
+  const summary =
+    evaluation.kind === 'candidate'
+      ? summarizeCandidateBatch(manifest, bytes, observations, evaluation.batch)
+      : summarizeSeedEvaluation(manifest, bytes, observations, [evaluation.pass]);
+  // Preserve rejected observations for the aggregate completion check.
+  const passed =
+    result.status === 0 &&
+    parentResults.length === 1 &&
+    parentResults[0] === 'pass' &&
+    summary.totals.recorded === summary.totals.expected &&
+    summary.totals.missing === 0 &&
+    summary.totals.not_run === 0;
+  return { summary, passed };
+}
+
 export function safeArchiveNames(text) {
   const names = text.trim().split('\n');
   if (
@@ -298,7 +424,7 @@ function processorArguments(model, processorPort, threads, poll = []) {
 }
 
 async function main() {
-  assertHostedProcessorEnvironment(process.platform, process.env);
+  const evaluation = hostedEvaluation(process.platform, process.env);
   const workload = process.env.SP_STAGE9_WORKLOAD;
   if (
     workload !== undefined &&
@@ -310,29 +436,17 @@ async function main() {
     (workload !== 'true' || process.env.SP_STAGE9_SOAK !== 'true')
   )
     throw new Error('hosted_processor.soak_scope');
-  const seedEvaluation = process.env.SP_STAGE8_SEED_EVALUATION;
   const realLifecycle = process.env.SP_STAGE9_REAL_LIFECYCLE;
   const lifecycleShard = process.env.SP_STAGE9_REAL_LIFECYCLE_SHARD;
-  const seedPass = Number(process.env.SP_STAGE8_SEED_PASS);
-  if (
-    seedEvaluation !== undefined &&
-    (seedEvaluation !== 'true' || process.env.GITHUB_WORKFLOW !== 'stage8-quality')
-  )
-    throw new Error('hosted_processor.evaluation_scope');
   if (
     (realLifecycle !== undefined || lifecycleShard !== undefined) &&
     (realLifecycle !== 'true' ||
       process.env.GITHUB_WORKFLOW !== 'stage9-lifecycle' ||
       !/^(?:[0-9]|10)$/u.test(lifecycleShard ?? '') ||
       workload !== undefined ||
-      seedEvaluation !== undefined)
+      evaluation !== undefined)
   )
     throw new Error('hosted_processor.real_lifecycle_scope');
-  if (
-    seedEvaluation === 'true' &&
-    (![1, 2, 3].includes(seedPass) || String(seedPass) !== process.env.SP_STAGE8_SEED_PASS)
-  )
-    throw new Error('hosted_processor.evaluation_pass');
   const installImage = process.env.SP_STAGE9_INSTALL_IMAGE;
   const runID = process.env.GITHUB_RUN_ID;
   const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
@@ -345,7 +459,7 @@ async function main() {
       !/^[0-9]+$/u.test(runAttempt ?? '') ||
       workload !== undefined ||
       realLifecycle !== undefined ||
-      seedEvaluation !== undefined)
+      evaluation !== undefined)
   )
     throw new Error('hosted_processor.install_scope');
   const root = resolve(import.meta.dirname, '..');
@@ -366,11 +480,16 @@ async function main() {
     stopped: false,
     postgres_stopped: false,
     scope:
-      seedEvaluation === 'true'
-        ? 'One real public-seed development pass; not application, blind or human quality acceptance'
-        : realLifecycle === 'true'
-          ? 'Pinned processor and real application lifecycle over authenticated HTTP with synthetic Demo evidence'
-          : 'Real bilingual protocol and desktop application with synthetic Demo evidence; not Windows runtime or general quality acceptance',
+      evaluation?.kind === 'candidate'
+        ? 'One public candidate batch with the pinned processor. Application and release acceptance remain pending.'
+        : evaluation?.kind === 'seed'
+          ? 'One real public-seed development pass; not application, blind or human quality acceptance'
+          : realLifecycle === 'true'
+            ? 'Pinned processor and real application lifecycle over authenticated HTTP with synthetic Demo evidence'
+            : 'Real bilingual protocol and desktop application with synthetic Demo evidence; not Windows runtime or general quality acceptance',
+    ...(evaluation?.kind === 'candidate'
+      ? { candidate_run_id: evaluation.runID, candidate_run_attempt: evaluation.runAttempt }
+      : {}),
     archive_sha256: archiveHash,
     model_sha256: modelHash,
     model_revision: modelRevision,
@@ -590,7 +709,7 @@ async function main() {
     processorPort = await new Promise((accept, reject) => {
       const reservation = createServer();
       reservation.once('error', reject);
-      const port = seedEvaluation === 'true' ? 0 : Number(processorPort);
+      const port = evaluation ? 0 : Number(processorPort);
       reservation.listen(port, '127.0.0.1', () => {
         const assigned = String(reservation.address().port);
         reservation.close((error) => {
@@ -699,7 +818,7 @@ async function main() {
     )
       throw new Error('hosted_processor.identity');
     const environment = {
-      ...process.env,
+      ...(evaluation ? evaluationEnvironment(process.env) : process.env),
       STACKPLORE_TEST_LOCAL_INFERENCE: 'true',
       STACKPLORE_TEST_INFERENCE_ORIGIN: `http://127.0.0.1:${processorPort}`,
       STACKPLORE_TEST_INFERENCE_ALIAS: `sha256-${modelHash}`,
@@ -802,7 +921,7 @@ async function main() {
     )
       throw new Error('hosted_processor.protocol_failed');
     await measure();
-    if (seedEvaluation !== 'true') {
+    if (!evaluation) {
       report.phase = 'web_build';
       run('corepack', ['pnpm', 'run', 'build:web'], { stdio: 'ignore' });
       run('node', ['scripts/embed-web-assets.mjs'], { stdio: 'ignore' });
@@ -814,7 +933,7 @@ async function main() {
         timeout: lifecycleShard === '0' ? 360_000 : 600_000,
       });
       await measure();
-    } else if (seedEvaluation !== 'true') {
+    } else if (!evaluation) {
       report.phase = 'application_browser';
       const browser = spawnSync(
         workload === 'true' ? 'taskset' : 'node',
@@ -1026,14 +1145,10 @@ async function main() {
       }
       await measure();
     }
-    if (seedEvaluation === 'true') {
-      report.phase = 'seed_evaluation';
-      await checkCorpus(root);
-      const manifest = JSON.parse(
-        await readFile(resolve(root, 'tests/fixtures/assistant/corpus.manifest.json'), 'utf8'),
-      );
-      const bytes = await readFile(resolve(root, 'tests/fixtures/assistant/corpus.seed.json'));
-      const seed = spawnSync(
+    if (evaluation) {
+      report.phase = `${evaluation.kind}_evaluation`;
+      const inputs = await evaluationInputs(root, evaluation);
+      const result = spawnSync(
         'go',
         [
           '-C',
@@ -1041,49 +1156,24 @@ async function main() {
           'test',
           './internal/provider/inference',
           '-run',
-          '^TestPinnedSeedEvaluationIntegration$',
+          `^${evaluation.test}$`,
           '-count=1',
           '-timeout=20m',
           '-json',
         ],
         {
           cwd: root,
-          env: {
-            ...environment,
-            STACKPLORE_TEST_SEED_EVALUATION: 'true',
-            STACKPLORE_TEST_SEED_PASS: String(seedPass),
-            STACKPLORE_TEST_SEED_OUTPUT_TOKENS: String(seedEvaluationOutputTokens),
-          },
+          env: { ...environment, ...inputs.variables },
           encoding: 'utf8',
           timeout: 1220000,
           maxBuffer: 4 * 1024 * 1024,
         },
       );
-      const observations = [];
-      const parentResults = [];
-      for (const line of (seed.stdout ?? '').split('\n').filter(Boolean)) {
-        const event = JSON.parse(line);
-        if (
-          event.Test === 'TestPinnedSeedEvaluationIntegration' &&
-          ['pass', 'fail', 'skip'].includes(event.Action)
-        )
-          parentResults.push(event.Action);
-        const marker = event.Output?.indexOf('seed_measurement=') ?? -1;
-        if (marker >= 0)
-          observations.push(
-            JSON.parse(event.Output.slice(marker + 'seed_measurement='.length).trim()),
-          );
-      }
-      report.seed_evaluation = summarizeSeedEvaluation(manifest, bytes, observations, [seedPass]);
+      const { summary, passed } = summarizeHostedEvaluation(evaluation, inputs, result);
+      if (evaluation.kind === 'candidate') report.candidate_evaluation = summary;
+      else report.seed_evaluation = summary;
       await measure();
-      if (
-        seed.status !== 0 ||
-        parentResults.length !== 1 ||
-        parentResults[0] !== 'pass' ||
-        report.seed_evaluation.totals.missing !== 0 ||
-        report.seed_evaluation.totals.not_run !== 0
-      )
-        throw new Error('hosted_processor.evaluation_incomplete');
+      if (!passed) throw new Error('hosted_processor.evaluation_incomplete');
     }
     report.status = 'passed';
     report.phase = 'complete';

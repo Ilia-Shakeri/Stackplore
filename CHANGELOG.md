@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.8.45] - 2026-12-30
+
+- Measure all [60 public scenarios](docs/v2/evaluation.md) in English and
+  Persian through the pinned gateway. Keep the three original development
+  runs separate. Report missing evidence IDs per language without retaining
+  answer text. Authorization, semantic checks and attack outcomes remain open.
+- Reject mixed runs, changed profiles, duplicate cases and mismatched totals.
+  Keep the 40-second deadline and the 512-token output limit per call.
+- [Preview 8.44](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52662513715)
+  recorded read p95 of 31 ms off, 38 ms idle and 29 ms active. The separate
+  soak comparison missed the former 10% limit at 94 ms idle and 105 ms active.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
 ## [2.0.0-alpha.8.44] - 2026-12-30
 
 - Switch label and background colors together on navigation links, chart

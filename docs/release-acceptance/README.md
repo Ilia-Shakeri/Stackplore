@@ -3,8 +3,9 @@
 **Publication remains blocked for 2.x and 3.x releases beyond numeric alphas.**
 This guide describes the [receipt schema](../../scripts/release-acceptance.mjs).
 The [current quality workflow](../../.github/workflows/stage8-quality.yml)
-measures the development seed. It cannot qualify until a full evaluation job
-checks both languages, all attacks and every citation.
+measures the development seed and [all 120 public candidate prompts](../v2/evaluation.md#measuring-all-60-public-scenarios).
+The candidate summary reports structural completion and reference coverage.
+Publication still needs claim checks, authorization and adversarial outcomes.
 
 Use `node scripts/check-v2-corpus.mjs --level-a` to inspect the
 [candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json).
