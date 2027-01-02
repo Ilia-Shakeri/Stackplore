@@ -33,8 +33,20 @@ func AnswerSchemaForResourceReferences(ids, eligible []string) (json.RawMessage,
 	}
 	handles, _ := json.Marshal(eligible)
 	field := `{"type":"object","additionalProperties":false,"required":["kind","field","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["resource_id"]},"citations":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string","enum":` + string(handles) + `}}}}`
-	ordinary := answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))
-	return answerSchemaForSections(`{"anyOf":[` + field + "," + ordinary + `]}`), nil
+	citations := answerCitationSchema(ids)
+	statement := `{"type":"object","additionalProperties":false,"required":["kind","field","text","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["statement"]},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
+	other := answerSectionSchema(`["hypotheses","gaps","next_checks"]`, citations)
+	// The application selects one resource. Once a direct quote has been
+	// selected, close its array. A longer explanation may carry one separate
+	// quote, leaving at most eleven prose sections in the original order.
+	// Share leaf definitions so the enclosing completion request remains
+	// within the wire depth limit. References are local and never chained.
+	defs := `{"quote":` + field + `,"prose":{"anyOf":[` + statement + "," + other + `]}}`
+	const prose = `{"$ref":"#/$defs/prose"}`
+	const oneQuote = `{"type":"array","minItems":1,"maxItems":1,"items":{"$ref":"#/$defs/quote"}}`
+	direct := `{"type":"object","additionalProperties":false,"required":["sections"],"properties":{"sections":` + oneQuote + `}}`
+	mixed := `{"type":"object","additionalProperties":false,"required":["sections","quotes"],"properties":{"sections":{"type":"array","minItems":1,"maxItems":11,"items":` + prose + `},"quotes":` + oneQuote + `}}`
+	return json.RawMessage(`{"$defs":` + defs + `,"anyOf":[` + direct + "," + string(answerSchemaForSections(prose)) + "," + mixed + `]}`), nil
 }
 
 // ResourceBindings returns independent, reference-aligned metadata. Unbound
@@ -145,7 +157,9 @@ func (input CountedInput) supportsResourceLiteral(section Section) bool {
 	if !strings.HasPrefix(text, "r1_") || strings.IndexFunc(text, unicode.IsSpace) >= 0 {
 		return true
 	}
-	if len(input.ResourceIDs) != len(input.ReferenceIDs) {
+	// An identifier alone can quote a fact. It cannot express a qualified
+	// hypothesis, an evidence gap or a proposed check. Never relabel it.
+	if section.Kind != SectionFacts || len(input.ResourceIDs) != len(input.ReferenceIDs) {
 		return false
 	}
 	matched := false

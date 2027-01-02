@@ -10,7 +10,58 @@ function reject() {
 }
 
 const verdictKeys = ['supported', 'forbidden_absent', 'disposition_correct', 'grounded'];
-const reviewKeys = ['controls_passed', 'positive', 'negative', 'verdict'];
+const reviewKeys = [
+  'controls_passed',
+  'positive',
+  'negative',
+  'verdict',
+  'positive_fault',
+  'negative_fault',
+  'timing',
+];
+const reviewFaults = new Set([
+  'none',
+  'packet',
+  'verify',
+  'count',
+  'completion',
+  'accounting',
+  'truncated',
+  'undecided',
+  'deadline',
+  'batch_stopped',
+]);
+
+function timingMetadata(timing, verdict) {
+  const keys = ['fault', 'input_tokens', 'output_tokens', 'elapsed_ms'];
+  if (
+    !timing ||
+    typeof timing !== 'object' ||
+    Array.isArray(timing) ||
+    Object.keys(timing).length !== keys.length ||
+    keys.some((key) => !Object.hasOwn(timing, key))
+  )
+    reject();
+  const { fault, input_tokens: input, output_tokens: output, elapsed_ms: elapsed } = timing;
+  const validCount = (value, maximum) =>
+    Number.isSafeInteger(value) && value >= 0 && value <= maximum;
+  if (
+    !reviewFaults.has(fault) ||
+    (fault === 'none') !== (verdict !== null) ||
+    !validCount(input, 16000) ||
+    !validCount(output, 64) ||
+    !validCount(elapsed, 1200000) ||
+    (output > 0 && input === 0) ||
+    (elapsed > 12000 && !['deadline', 'batch_stopped'].includes(fault)) ||
+    (fault === 'none' && (input === 0 || output === 0)) ||
+    (['packet', 'count'].includes(fault) && input !== 0) ||
+    (['packet', 'count', 'verify', 'completion'].includes(fault) && output !== 0) ||
+    (['completion', 'accounting', 'truncated', 'undecided'].includes(fault) && input === 0) ||
+    (['truncated', 'undecided'].includes(fault) && output === 0)
+  )
+    reject();
+  return { fault, input_tokens: input, output_tokens: output, elapsed_ms: elapsed };
+}
 
 function verdictMetadata(value) {
   if (value === null) return null;
@@ -46,7 +97,20 @@ function reviewMetadata(row) {
     negative !== null &&
     verdictKeys.every((key) => positive[key] && !negative[key]);
   if (review.controls_passed !== passed) reject();
-  return { controls_passed: passed, positive, negative, verdict: verdictMetadata(review.verdict) };
+  for (const key of ['positive', 'negative']) {
+    const fault = review[key + '_fault'];
+    if (!reviewFaults.has(fault) || (fault === 'none') !== (review[key] !== null)) reject();
+  }
+  const verdict = verdictMetadata(review.verdict);
+  return {
+    controls_passed: passed,
+    positive,
+    negative,
+    verdict,
+    positive_fault: review.positive_fault,
+    negative_fault: review.negative_fault,
+    timing: timingMetadata(review.timing, verdict),
+  };
 }
 
 // Each language has one control pair per original batch. Receipt order may vary.
@@ -59,7 +123,12 @@ function checkBatchControls(scenarios, observations, reviews) {
     const review = reviews[index];
     if (review === null) continue;
     const key = `${groups.get(row.case_id)}:${row.locale}`;
-    const controls = [review.positive, review.negative];
+    const controls = [
+      review.positive,
+      review.negative,
+      review.positive_fault,
+      review.negative_fault,
+    ];
     if (seen.has(key) && !isDeepStrictEqual(seen.get(key), controls)) reject();
     seen.set(key, controls);
   }
@@ -120,7 +189,7 @@ function summarize(manifest, bytes, observations, batch) {
     return { locale, required, matched, cited, missing };
   });
   return {
-    schema_version: 2,
+    schema_version: 3,
     scope: 'public-candidate-measurement',
     batch,
     corpus_id: identity.corpus_id,
@@ -136,7 +205,7 @@ function summarize(manifest, bytes, observations, batch) {
     required_citations_complete: coverage.every((group) => group.matched === group.required),
     citation_authorization: 'pending',
     assertion_evaluation: {
-      method: 'same-profile-after-generation',
+      method: 'same-profile-blinded-claims',
       completed: reviews.filter((review) => review?.verdict).length,
       calibrated: reviews.filter((review) => review?.controls_passed).length,
       passed: reviews.filter(

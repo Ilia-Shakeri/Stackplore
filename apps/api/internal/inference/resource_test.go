@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -21,6 +22,26 @@ func TestResourceReferenceSchemaRejectsAmbiguousHandles(t *testing.T) {
 	} {
 		if _, err := AnswerSchemaForResourceReferences(invalid.all, invalid.allowed); err != ErrInvalid {
 			t.Fatal("invalid field handles accepted")
+		}
+	}
+}
+
+func TestResourceGrammarFitsCompletionEnvelope(t *testing.T) {
+	t.Parallel()
+	maximum := make([]string, MaximumEvidence)
+	for i := range maximum {
+		maximum[i] = "e" + strconv.Itoa(i+1)
+	}
+	for _, ids := range [][]string{maximum[:1], maximum[:3], maximum} {
+		schema, err := AnswerSchemaForResourceReferences(ids, ids[:1])
+		if err != nil {
+			t.Fatal("resource grammar unavailable")
+		}
+		// The full request, including the outer json_schema member, passes
+		// the same bounded decoder as the PostgreSQL reservation fixture.
+		envelope, err := json.Marshal(map[string]json.RawMessage{"json_schema": schema})
+		if err != nil || len(envelope) > MaximumInputBytes || !UniqueJSON(envelope) {
+			t.Error("completion envelope exceeds the closed wire contract")
 		}
 	}
 }
@@ -181,6 +202,32 @@ func TestBareResourceLiteralRequiresCitedBinding(t *testing.T) {
 			if err != tc.want || err != nil && len(result.Answer.Sections) != 0 ||
 				err == nil && (len(result.Answer.Sections) != 1 || result.Answer.Sections[0].Text != tc.text) {
 				t.Fatal("unsupported or rewritten literal")
+			}
+		})
+	}
+}
+
+func TestStandaloneResourceCannotStandInForInterpretation(t *testing.T) {
+	t.Parallel()
+	item := resourceObservation("a", "A")
+	req := fixtureRequest()
+	req.Evidence = []Evidence{item}
+	for _, kind := range []SectionKind{SectionHypotheses, SectionGaps, SectionNextChecks} {
+		t.Run(string(kind), func(t *testing.T) {
+			gateway := fixtureGateway(t, func(b *fixtureBackend) {
+				b.generate = func(context.Context, CountedInput, int) (Generated, error) {
+					return resourceAnswer(t, Section{Kind: kind, Text: string(item.ResourceID), Citations: []string{item.ID}}), nil
+				}
+			})
+			prepared, err := gateway.Prepare(t.Context(), req)
+			if err != nil {
+				t.Fatal("prepare resource observation")
+			}
+			if result, err := gateway.Dispatch(t.Context(), prepared); err != ErrInvalidOutput || len(result.Answer.Sections) != 0 {
+				t.Fatal("a standalone resource value escaped as an interpretation")
+			}
+			if _, err := gateway.Dispatch(t.Context(), prepared); err != ErrPrepared {
+				t.Fatal("invalid interpretation allowed a second generation")
 			}
 		})
 	}

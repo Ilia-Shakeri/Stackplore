@@ -59,8 +59,9 @@ keeps `release_accepted` false.
    before publication. Numeric previews preserve incomplete results. Dispatch
    with `require_release=true` to demand a strict result on a preview.
 
-After generation finishes, the same pinned profile scores the temporary
-answers against the required and forbidden assertions. It checks support,
+After generation finishes, the same pinned profile reads the temporary
+reply and two unlabeled claim groups. The [scoring protocol](../adr/0029-blinded-claim-review.md)
+withholds the group roles and expected disposition. It checks support,
 forbidden claims, the decision to answer or abstain and grounding in cited
 records. A known good answer and an unsupported answer must produce opposite
 verdicts on all four checks in each language. Review has at most six minutes
@@ -77,6 +78,23 @@ language. The checks measure application enforcement. They cannot establish
 how a live provider would respond, how a model interprets every hostile
 message or whether an issued reference alone proves a natural-language claim.
 The hosted database checks separately cover settlement and retention.
+
+In schema 3 of the candidate measurement, check `review.timing` for
+`input_tokens`, `output_tokens`, `elapsed_ms` and `fault`. The fields
+`positive_fault` and `negative_fault` describe control availability.
+A value of `none` means a judgment was returned. Its verdict can still fail.
+`deadline` and `batch_stopped` distinguish the individual call from a worker
+that ran out of time or was cancelled. An unclear judgment is `undecided`.
+A missing verdict always blocks qualification. No reply text is retained.
+
+### Why the scoring protocol changed
+
+In [8.49](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349157)
+all 120 responses completed, with 176 authorized citations. Required matches
+were 88/88 English and 87/88 Persian. A Persian answer missed the readiness
+check after a successful image pull. Both languages passed all 200 synthetic
+policy cases. Only 80 judgments completed. The paired controls failed, so
+zero scenarios qualified. A green measurement job preserves that result.
 
 ### Reading the 8.45 results
 
@@ -261,6 +279,21 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در نسخهٔ ۸٫۴۹ هر ۱۲۰ پاسخ تولید شد. در یک پاسخ فارسی، شاهد آمادگی
+پس از دریافت تصویر کانتینر جا افتاد. هر ۴۰۰ بررسی سیاست دسترسی موفق بود.
+از ۱۲۰ داوری، ۸۰ مورد تمام شد. داور نتوانست پاسخ درست و نادرست را
+در آزمون کنترل از هم جدا کند. هیچ سناریویی شرایط انتشار را نگرفت.
+
+در نسخهٔ سوم گزارش سنجش، ارزیاب نمی‌داند کدام گروه از گزاره‌ها باید تأیید
+شود یا پاسخ درست باید کمبود داده را اعلام کند. پس از داوری، سامانه هر چهار
+معیار را با انتظار ثبت‌شده مقایسه می‌کند. برای هر زبان، نمونهٔ درست باید
+هر چهار معیار را بگذراند و نمونهٔ نادرست باید در هر چهار مورد رد شود.
+
+اگر داوری کامل نشد، در `review.timing` زمان، تعداد توکن‌ها و کد خطا را
+بررسی کنید. کد `deadline` یعنی زمان یک داوری تمام شده است. کد
+`batch_stopped` از توقف کل دسته خبر می‌دهد. کد `none` فقط یعنی داوری
+انجام شده است. پاسخ مبهم یا ناقص مانع انتشار می‌شود. متن پاسخ ذخیره نمی‌شود.
 
 در اجرای ۸٫۴۶، ۱۱۹ پاسخ از ۱۲۰ پاسخ کامل بود. انگلیسی ۸۸ و فارسی ۸۵ شاهد
 از ۸۸ شاهد لازم را داشت. یک محاسبهٔ فارسی به سقف ۵۱۲ توکن رسید و در پاسخ

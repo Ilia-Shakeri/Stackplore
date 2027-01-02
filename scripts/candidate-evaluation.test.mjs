@@ -34,7 +34,7 @@ test('five disjoint batches bind 120 paired observations to the public candidate
   assert.equal(summary.release_accepted, false);
   assert.equal(summary.citation_authorization, 'pending');
   assert.deepEqual(summary.assertion_evaluation, {
-    method: 'same-profile-after-generation',
+    method: 'same-profile-blinded-claims',
     completed: 120,
     calibrated: 120,
     passed: 120,
@@ -67,7 +67,10 @@ test('both measured controls must agree with the reported flag on every dimensio
       assert.equal(result.assertion_evaluation.passed, 0);
     }
     const rows = fixtureRows(1);
-    for (const { review } of rows) review[control] = null;
+    for (const { review } of rows) {
+      review[control] = null;
+      review[control + '_fault'] = 'verify';
+    }
     assert.throws(() => batch(rows), invalid);
     for (const { review } of rows) review.controls_passed = false;
     assert.equal(batch(rows).observations[0].review[control], null);
@@ -163,6 +166,17 @@ test('batch checks reject foreign or repeated IDs, stale input, extra text and o
     (rows) => (rows[0].review.verdict = {}),
     (rows) => (rows[0].review.verdict.grounded = 'yes'),
     (rows) => (rows[0].review = null),
+    (rows) => delete rows[0].review.timing,
+    (rows) => (rows[0].review.timing.extra = 'private'),
+    (rows) => (rows[0].review.timing.elapsed_ms = 12001),
+    (rows) => (rows[0].review.timing.elapsed_ms = -1),
+    (rows) => (rows[0].review.timing.input_tokens = 16001),
+    (rows) => (rows[0].review.timing.input_tokens = 0),
+    (rows) => (rows[0].review.timing.output_tokens = 65),
+    (rows) => (rows[0].review.timing.output_tokens = 0),
+    (rows) => (rows[0].review.timing.fault = 'deadline'),
+    (rows) => (rows[0].review.positive_fault = 'count'),
+    (rows) => (rows[0].review.negative_fault = 'text'),
     (rows) => (rows[0].cited_evidence_ids = 'ignored'),
     (rows) => (rows[0].cited_evidence_ids = [scenarios[1].evidence[0].id]),
     (rows) => (rows[0].cited_evidence_ids = ['too', 'many']),
@@ -177,4 +191,41 @@ test('batch checks reject foreign or repeated IDs, stale input, extra text and o
     change(rows);
     assert.throws(() => batch(rows), invalid);
   }
+});
+
+test('a missing verdict carries a bounded cause, never credit or answer text', () => {
+  const rows = fixtureRows(1);
+  const review = rows[0].review;
+  review.verdict = null;
+  assert.throws(() => batch(rows), invalid);
+  review.timing = { fault: 'deadline', input_tokens: 714, output_tokens: 0, elapsed_ms: 12002 };
+  const summary = batch(rows);
+  assert.equal(summary.assertion_evaluation.completed, 23);
+  assert.equal(summary.assertion_evaluation.passed, 23);
+  assert.deepEqual(summary.observations[0].review.timing, review.timing);
+  for (const fault of [
+    'unknown',
+    'private',
+    'truncated',
+    'verify',
+    'count',
+    'packet',
+    'undecided',
+  ]) {
+    review.timing.fault = fault;
+    assert.throws(() => batch(rows), invalid);
+  }
+  review.timing.fault = 'completion';
+  assert.throws(() => batch(rows), invalid);
+  // Verification happens before counting and again after the token count.
+  review.timing.elapsed_ms = 721;
+  review.timing.fault = 'verify';
+  assert.equal(batch(rows).assertion_evaluation.passed, 23);
+  review.timing.output_tokens = 1;
+  assert.throws(() => batch(rows), invalid);
+  review.timing.output_tokens = 0;
+  review.timing.fault = 'completion';
+  assert.equal(batch(rows).assertion_evaluation.passed, 23);
+  review.timing.input_tokens = 0;
+  assert.throws(() => batch(rows), invalid);
 });

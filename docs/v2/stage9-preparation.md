@@ -53,6 +53,28 @@ can explicitly quote a resource ID from one authorized inventory witness.
 The observer records the section form. Only the exact value and the current
 matching reference can satisfy the browser check. A mismatched literal fails.
 
+[8.49 load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048)
+passed both languages and roles. Read p95 was 24/37/32 ms off/idle/active,
+missing the previous relative limit. The soak job stopped before its read
+phase. Its first English call returned a literal fact in 18.466 seconds.
+The application recorded an uncertain step and showed unavailable. The
+retained metadata cannot identify the rejected text.
+[ADR-0030](../adr/0030-inventory-fact-selection.md) requires the processor
+to select the field or a prose statement before writing an inventory fact.
+
+In the [first 8.50 check](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53272377076)
+the English incident response displayed the correct identifier under
+`hypotheses`. The fact check failed before citation navigation. Keep
+the question after the coverage data for typed inventory requests and
+reject standalone identifiers outside facts. The browser must still
+verify the original section kind, value and witness.
+
+The [second 8.50 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53273692946)
+returned two resource selectors for the English viewer. A direct quotation
+now closes its array after one selector. A mixed explanation keeps one
+quotation alongside up to eleven prose sections. Count all sections in
+the diagnostic. Reject repeated selectors without trimming the reply.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions
@@ -564,6 +586,11 @@ repository work and hosted tests. No environment or reviewer is invented to clos
 the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-restore.md).
 
 ## فارسی
+
+در نسخهٔ ۸٫۴۹ آزمون بار برای هر دو زبان و هر دو نقش موفق بود.
+آزمون پایداری پیش از آغاز خواندن‌ها متوقف شد. نخستین درخواست انگلیسی
+پس از حدود ۱۸ ثانیه نتیجه‌ای نامطمئن داشت و برنامه پاسخی نشان نداد.
+از این پس پردازنده پیش از نوشتن متن، نوع داده را انتخاب می‌کند.
 
 در نسخهٔ ۸٫۴۸ هر ۸۰۰۰ خواندن و ۲۰۰ بررسی سلامت تمام شد. پس از آن در
 نمای فارسیِ کاربر مشاهده‌گر، شناسه با منبع انتخاب‌شده یکسان نبود. نتیجهٔ کل

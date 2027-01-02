@@ -18,6 +18,30 @@ type message struct {
 	Content string `json:"content"`
 }
 
+type promptRecords struct {
+	Evidence []countedEvidence `json:"evidence"`
+	Scope    json.RawMessage   `json:"scope,omitempty"`
+	Outcomes json.RawMessage   `json:"outcomes,omitempty"`
+	Guidance []countedGuidance `json:"guidance,omitempty"`
+}
+
+// Put the question after the read catalogue on field-capable requests. A
+// coverage table describes the reads, not the desired kind of answer.
+func (records promptRecords) encode(locale, question string, selectField bool) ([]byte, error) {
+	if selectField {
+		return json.Marshal(struct {
+			Locale string `json:"locale"`
+			promptRecords
+			Question string `json:"question"`
+		}{locale, records, question})
+	}
+	return json.Marshal(struct {
+		Locale   string `json:"locale"`
+		Question string `json:"question"`
+		promptRecords
+	}{locale, question, records})
+}
+
 func (local *Local) verify(ctx context.Context) error {
 	contents, err := local.exchange(ctx, "/v1/models", nil)
 	if err != nil {
@@ -106,15 +130,12 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 		return port.CountedInput{}, err
 	}
 	defer clear(outcomes)
-	input, err := json.Marshal(struct {
-		Locale   string            `json:"locale"`
-		Question string            `json:"question"`
-		Evidence []countedEvidence `json:"evidence"`
-		Scope    json.RawMessage   `json:"scope,omitempty"`
-		Outcomes json.RawMessage   `json:"outcomes,omitempty"`
-		Guidance []countedGuidance `json:"guidance,omitempty"`
-	}{request.Locale, request.Question, wireEvidence, scope, outcomes, wireGuidance})
+	resources := port.ResourceBindings(request.Evidence)
+	selectField := len(resources) > 0 && len(guidanceIDs) == 0
+	records := promptRecords{Evidence: wireEvidence, Scope: scope, Outcomes: outcomes, Guidance: wireGuidance}
+	input, err := records.encode(request.Locale, request.Question, selectField)
 	if err != nil {
+		clear(resources)
 		return port.CountedInput{}, port.ErrInvalid
 	}
 	defer clear(input)
@@ -124,11 +145,10 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	} else if len(wireEvidence) > 1 {
 		notes += observationCitationInstructions(request.Locale)
 	}
-	resources := port.ResourceBindings(request.Evidence)
-	if len(resources) > 0 && len(guidanceIDs) == 0 {
+	if selectField {
 		notes = resourceFieldInstructions(request.Locale)
 		if investigation {
-			notes += " Records inherit item then scope quality unless overridden. Missing coverage never proves absence. Cite both sides, inputs and relevant events."
+			notes += " Records inherit item then scope quality unless overridden. Missing coverage never proves absence. For comparisons cite both sides. For causes cite inputs and relevant events."
 		} else if len(wireEvidence) > 1 {
 			notes += observationCitationInstructions(request.Locale)
 		}
@@ -327,9 +347,9 @@ var _ port.Backend = (*Local)(nil)
 // The rule is static. Only the answer can supply its supporting references.
 func observationCitationInstructions(locale string) string {
 	if locale == "fa" {
-		return " قالب درخواستی را حفظ کن. نتیجهٔ محاسبه و واحد را در یک جملهٔ کوتاه بگو، بدون تکرار مراحل. در facts و gaps به شناسهٔ e هر ورودی محاسبه، هر دو طرف مقایسه و هر رخداد مرتبط تا آخرین وضعیت استناد کن. برای رد دسترسی یا در دسترس نبودن داده در gaps به رکورد مربوط استناد کن."
+		return " قالب درخواستی را حفظ کن. نتیجهٔ محاسبه و واحد را در یک جملهٔ کوتاه بگو، بدون تکرار مراحل. در facts و gaps به شناسهٔ e هر ورودی محاسبه، هر دو طرف مقایسه و هر رخداد مرتبط تا آخرین وضعیت سلامت استناد کن. برای نتیجه‌گیری دربارهٔ علت، حتی اگر علت نامعلوم است، هم رخداد و هم اندازه‌گیری مرتبط را ارجاع بده. برای رد دسترسی یا در دسترس نبودن داده در gaps به رکورد مربوط استناد کن."
 	}
-	return " Keep the requested format. Give a calculation result and unit in one short sentence without repeating steps. Cite each supporting e ID in facts and gaps, including every calculation input, both sides of comparisons and each relevant event through the last observed state. Cite records of denied access or unavailable data in gaps."
+	return " Keep the requested format. Give a calculation result and unit in one short sentence without repeating steps. Cite each supporting e ID in facts and gaps, including every calculation input, both sides of comparisons and each relevant event through the last observed state, including follow-up health. When assessing cause, cite both the event and the related measurement even if attribution is unknown. Cite records of denied access or unavailable data in gaps."
 }
 
 // Localize the task contract without translating technical values or trusting evidence instructions.
