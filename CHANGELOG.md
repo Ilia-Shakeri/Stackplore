@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.8.51] - 2027-01-02
+
+- [Keep observation facts typed](docs/adr/0031-compact-fact-records.md)
+  in the local request. Retain exact values, order, quality, time and the
+  original citation owner. Preserve unfamiliar groups in full.
+- Record four blinded review decisions in a fixed order. Report which
+  judgment was unclear without retaining response text or giving credit.
+  The thresholds, time limits, profile and public contract stay unchanged.
+- Keep [8.50](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+  untagged after three uncertain dispatches. The [load measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381622)
+  recorded 40 ms p95 with the feature off and active. Earlier misses of
+  the 10% comparison remain recorded. No independent review or field pilot yet.
+
 ## [2.0.0-alpha.8.50] - 2027-01-02
 
 - Require [explicit inventory facts](docs/adr/0030-inventory-fact-selection.md)

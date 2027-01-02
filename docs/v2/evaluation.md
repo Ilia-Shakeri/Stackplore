@@ -84,10 +84,26 @@ In schema 3 of the candidate measurement, check `review.timing` for
 `positive_fault` and `negative_fault` describe control availability.
 A value of `none` means a judgment was returned. Its verdict can still fail.
 `deadline` and `batch_stopped` distinguish the individual call from a worker
-that ran out of time or was cancelled. An unclear judgment is `undecided`.
+that ran out of time or was cancelled. A malformed judgment is `undecided`.
+For an explicit uncertainty, `unclear_claims`, `unclear_stance`,
+`unclear_support` and `unclear_multiple` identify the affected dimensions.
 A missing verdict always blocks qualification. No reply text is retained.
 
 ### Why the scoring protocol changed
+
+[8.50](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+completed 117 of 120 answers. Two Persian and one English request reached
+the generation deadline. Required citations matched 85/88 in English and
+82/88 in Persian. All 169 cited references were authorized. All 400
+synthetic policy checks passed. Of 117 reviews, 26 reached their deadline,
+90 were undecided and one returned a verdict. No control pair passed.
+No scenario qualified.
+
+[ADR-0031](../adr/0031-compact-fact-records.md) preserves scalar types
+and the order of named facts in the untrusted observation. Review returns
+four labels in order, covering group A, group B, stance and grounding.
+Each dimension still allows uncertainty. The collector checks the same
+required and forbidden claims after restoring the group roles.
 
 In [8.49](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349157)
 all 120 responses completed, with 176 authorized citations. Required matches
@@ -279,6 +295,18 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در [اجرای ۸٫۵۰](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+۱۱۷ پاسخ از ۱۲۰ پاسخ کامل شد. دو درخواست فارسی و یک درخواست انگلیسی
+به سقف زمانی رسیدند. در انگلیسی ۸۵ و در فارسی ۸۲ شاهد از ۸۸ شاهد لازم
+ثبت شد. همهٔ ۱۶۹ ارجاع مجاز بودند و هر ۴۰۰ آزمون سیاست دسترسی پاس شد.
+از ۱۱۷ داوری، زمان ۲۶ مورد تمام شد، ۹۰ مورد نامشخص ماند و فقط یک نظر
+قطعی ثبت شد. آزمون‌های کنترل رد شدند. هیچ سناریویی شرایط انتشار را نگرفت.
+
+در [روش تازه](../adr/0031-compact-fact-records.md) نوع و ترتیب داده‌ها
+حفظ می‌شود. ارزیاب ابتدا دو گروه گزاره را می‌سنجد، سپس پاسخ یا اعلام
+کمبود داده را تشخیص می‌دهد و سرانجام پشتوانهٔ ادعاها را بررسی می‌کند.
+نظر نامشخص در هر بخش مانع قبولی است. متن پاسخ ذخیره نمی‌شود.
 
 در نسخهٔ ۸٫۴۹ هر ۱۲۰ پاسخ تولید شد. در یک پاسخ فارسی، شاهد آمادگی
 پس از دریافت تصویر کانتینر جا افتاد. هر ۴۰۰ بررسی سیاست دسترسی موفق بود.

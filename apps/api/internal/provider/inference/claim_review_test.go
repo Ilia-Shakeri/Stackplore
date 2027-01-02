@@ -167,10 +167,10 @@ func (local *Local) review(ctx context.Context, packet reviewInput) (verdict *cl
 	if !result.Complete {
 		return
 	}
-	timing.Fault = "undecided"
 	verdict = classifyReview(result.Content, swap, packet.Disposition, len(packet.Required), len(packet.Forbidden))
-	if verdict != nil {
-		timing.Fault = "none"
+	timing.Fault = "none"
+	if verdict == nil {
+		timing.Fault = unavailableReview(result.Content)
 	}
 	return
 }

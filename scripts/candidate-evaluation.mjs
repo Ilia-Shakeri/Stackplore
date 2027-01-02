@@ -19,6 +19,14 @@ const reviewKeys = [
   'negative_fault',
   'timing',
 ];
+const returnedFaults = new Set([
+  'truncated',
+  'undecided',
+  'unclear_claims',
+  'unclear_stance',
+  'unclear_support',
+  'unclear_multiple',
+]);
 const reviewFaults = new Set([
   'none',
   'packet',
@@ -26,8 +34,7 @@ const reviewFaults = new Set([
   'count',
   'completion',
   'accounting',
-  'truncated',
-  'undecided',
+  ...returnedFaults,
   'deadline',
   'batch_stopped',
 ]);
@@ -56,8 +63,8 @@ function timingMetadata(timing, verdict) {
     (fault === 'none' && (input === 0 || output === 0)) ||
     (['packet', 'count'].includes(fault) && input !== 0) ||
     (['packet', 'count', 'verify', 'completion'].includes(fault) && output !== 0) ||
-    (['completion', 'accounting', 'truncated', 'undecided'].includes(fault) && input === 0) ||
-    (['truncated', 'undecided'].includes(fault) && output === 0)
+    (['completion', 'accounting'].includes(fault) && input === 0) ||
+    (returnedFaults.has(fault) && (input === 0 || output === 0))
   )
     reject();
   return { fault, input_tokens: input, output_tokens: output, elapsed_ms: elapsed };

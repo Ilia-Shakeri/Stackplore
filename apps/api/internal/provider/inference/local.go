@@ -25,10 +25,10 @@ type promptRecords struct {
 	Guidance []countedGuidance `json:"guidance,omitempty"`
 }
 
-// Put the question after the read catalogue on field-capable requests. A
-// coverage table describes the reads, not the desired kind of answer.
-func (records promptRecords) encode(locale, question string, selectField bool) ([]byte, error) {
-	if selectField {
+// Keep the question after typed observations. The read catalogue describes
+// the evidence and does not define the desired kind of answer.
+func (records promptRecords) encode(locale, question string, questionLast bool) ([]byte, error) {
+	if questionLast {
 		return json.Marshal(struct {
 			Locale string `json:"locale"`
 			promptRecords
@@ -108,7 +108,7 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	defer clear(bindings)
 	// A single lookup and a lookup with one guide keep their original framing.
 	investigation := len(request.Outcomes) >= coverageTableThreshold
-	allEvidence, scope, err := factorEvidence(request.Evidence, aliases, investigation)
+	allEvidence, scope, flat, err := prepareEvidence(request, aliases, investigation)
 	if err != nil {
 		return port.CountedInput{}, err
 	}
@@ -133,14 +133,16 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	resources := port.ResourceBindings(request.Evidence)
 	selectField := len(resources) > 0 && len(guidanceIDs) == 0
 	records := promptRecords{Evidence: wireEvidence, Scope: scope, Outcomes: outcomes, Guidance: wireGuidance}
-	input, err := records.encode(request.Locale, request.Question, selectField)
+	input, err := records.encode(request.Locale, request.Question, selectField || flat)
 	if err != nil {
 		clear(resources)
 		return port.CountedInput{}, port.ErrInvalid
 	}
 	defer clear(input)
 	notes := localInstructions(request.Locale)
-	if investigation {
+	if flat {
+		notes = factInstructions(request.Locale)
+	} else if investigation {
 		notes = investigationInstructions(request.Locale)
 	} else if len(wireEvidence) > 1 {
 		notes += observationCitationInstructions(request.Locale)
