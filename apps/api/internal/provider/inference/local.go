@@ -194,6 +194,7 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 		return port.CountedInput{}, err
 	}
 	counted.ResourceIDs = resources
+	counted.FlatObservations = flat
 	return counted, nil
 }
 
@@ -275,7 +276,7 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		}
 	}
 	defer clear(guidanceAliases)
-	schema, fields, err := localAnswerSchema(aliases, guidanceAliases, input.ResourceIDs)
+	schema, fields, err := generationSchema(input, aliases, guidanceAliases)
 	if err != nil {
 		return port.Generated{}, err
 	}
@@ -296,7 +297,7 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 }
 
 func (local *Local) complete(ctx context.Context, input port.CountedInput, schema json.RawMessage, outputLimit int) (port.Generated, error) {
-	payload, err := json.Marshal(struct {
+	request := struct {
 		Prompt         []int32         `json:"prompt"`
 		Schema         json.RawMessage `json:"json_schema"`
 		Predict        int             `json:"n_predict"`
@@ -304,7 +305,15 @@ func (local *Local) complete(ctx context.Context, input port.CountedInput, schem
 		Stream         bool            `json:"stream"`
 		CachePrompt    bool            `json:"cache_prompt"`
 		ResponseFields []string        `json:"response_fields"`
-	}{input.Tokens, schema, outputLimit, 0, false, false, []string{"content", "tokens_predicted", "tokens_evaluated", "truncated", "stop_type", "model"}})
+		*sequencePenalty
+	}{
+		Prompt: input.Tokens, Schema: schema, Predict: outputLimit,
+		ResponseFields: []string{"content", "tokens_predicted", "tokens_evaluated", "truncated", "stop_type", "model"},
+	}
+	if input.FlatObservations {
+		request.sequencePenalty = observationPenalty()
+	}
+	payload, err := json.Marshal(request)
 	if err != nil {
 		return port.Generated{}, port.ErrInvalid
 	}

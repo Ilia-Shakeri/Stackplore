@@ -139,7 +139,7 @@ func (local *Local) review(ctx context.Context, packet reviewInput) (verdict *cl
 		return
 	}
 	timing.Fault = "count"
-	counted, err := local.countPrompt(work, reviewInstructions, string(raw), nil, nil)
+	counted, err := local.countPrompt(work, wire.instructions(), string(raw), nil, nil)
 	if err != nil {
 		return
 	}
@@ -167,10 +167,12 @@ func (local *Local) review(ctx context.Context, packet reviewInput) (verdict *cl
 	if !result.Complete {
 		return
 	}
-	verdict = classifyReview(result.Content, swap, packet.Disposition, len(packet.Required), len(packet.Forbidden))
+	labels := wire.reviewLabels(result.Content)
+	defer clear(labels)
+	verdict = classifyReview(labels, swap, packet.Disposition, len(packet.Required), len(packet.Forbidden))
 	timing.Fault = "none"
 	if verdict == nil {
-		timing.Fault = unavailableReview(result.Content)
+		timing.Fault = unavailableReview(labels)
 	}
 	return
 }

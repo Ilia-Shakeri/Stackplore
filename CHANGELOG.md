@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0-alpha.8.52] - 2027-01-02
+
+- [Select sources before writing](docs/adr/0032-observation-citation-order.md)
+  for flat observations. Discourage long repeated sequences while preserving
+  short values, all section types, token budgets and ownership checks.
+- Compare two single claims together. Retain both, neither and uncertain
+  outcomes, separate stance and grounding, and the original controls.
+- Keep [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+  untagged. One seed call exhausted 512 tokens. All 120 candidate calls
+  completed, but 12 required references were missing. No control pair
+  passed. The failed seed gate blocked the technical report.
+
 ## [2.0.0-alpha.8.51] - 2027-01-02
 
 - [Keep observation facts typed](docs/adr/0031-compact-fact-records.md)

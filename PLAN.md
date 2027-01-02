@@ -5,13 +5,14 @@ and [preview 8.45](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.
 are published. Previews 8.38–8.40 are untagged. Tag 8.43 failed and remains unpublished. Start with the first open item below.
 Read the [brief](docs/v3-brief.md), [rules](AGENTS.md) and [release policy](docs/adr/0026-integration-releases.md).
 
-## Current increment · 2.0.0-alpha.8.51
+## Current increment · 2.0.0-alpha.8.52
 
 - [PR 11](https://github.com/Ilia-Shakeri/Stackplore/pull/11) brings the 2.0 preview to main. The maintainer approved the merge after integration checks and requested a full test on the resulting commit. RC and stable publication require separate approval.
 - [8.44 recovery](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52695337337) passed eight checks. The [8.45 signed archive](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52716959439) passed both startup modes. Keep 8.46–8.50 untagged. Preserve the [8.46 output limit](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394), [8.47 timeout](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52721238847) and [8.48 identity failure](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336).
 - [PR 16](https://github.com/Ilia-Shakeri/Stackplore/pull/16) merged at `68b262d`. [All eight jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53276464457) passed. The [integration load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381622) measured 40/43/40 ms off/idle/active. Retain the [earlier slowdown and failed soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048).
 - [8.50 evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563) completed 117/120 answers. Three hit the deadline. All 400 synthetic policy checks passed. Only one verdict returned and controls failed. Keep this revision untagged.
-- [Shorten the observation and review wire](docs/adr/0031-compact-fact-records.md) while preserving every scalar, authority, citation requirement and deadline. Verify 120 responses, both languages, rejection of unsupported answers, load, and one-hour soak. Check the technical verdict separately before any candidate.
+- [PR 17](https://github.com/Ilia-Shakeri/Stackplore/pull/17) merged at `3ac9374`. [All eight checks](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53282678590) passed. [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650) completed 120/120 candidate responses but only 71/72 seed calls. Eight English and four Persian sources were missing. No control pair passed. Keep 8.51 untagged.
+- [Select sources before writing](docs/adr/0032-observation-citation-order.md) and discourage long repetitions without clipping. Check all 72 seed responses, 120 candidate responses, citations and both control directions. Retain the load comparison and one-hour soak. Require the full technical verdict before any candidate.
 
 ## Increments
 

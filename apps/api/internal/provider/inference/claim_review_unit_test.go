@@ -353,9 +353,9 @@ func TestReviewProtocol(t *testing.T) {
 	if !ok {
 		t.Fatal("invalid control")
 	}
-	valid := reviewYes
+	valid := `["A","abstain","supported"]`
 	if swap {
-		valid = `["none","all","abstain","supported"]`
+		valid = `["B","abstain","supported"]`
 	}
 	fixture := &protocolFixture{}
 	fixture.mutate = func(w http.ResponseWriter, r *http.Request) bool {
@@ -366,7 +366,7 @@ func TestReviewProtocol(t *testing.T) {
 				Messages []message `json:"messages"`
 			}
 			want, _ := json.Marshal(wire)
-			if json.NewDecoder(r.Body).Decode(&body) != nil || !slices.Equal(body.Messages, []message{{Role: "system", Content: reviewInstructions}, {Role: "user", Content: string(want)}}) {
+			if json.NewDecoder(r.Body).Decode(&body) != nil || !slices.Equal(body.Messages, []message{{Role: "system", Content: comparisonInstructions}, {Role: "user", Content: string(want)}}) {
 				t.Error("wrong review framing")
 			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"prompt": "exact formatted fixture prompt"})
@@ -468,11 +468,24 @@ func TestReviewGrammarUsesActualGroupSizes(t *testing.T) {
 			Type               string
 			Additional         *bool `json:"additionalItems"`
 		}
+		size := 4
+		if count == [2]int{1, 1} {
+			size = 3
+		}
 		if json.Unmarshal(reviewSchema(wire), &schema) != nil || schema.Additional == nil || *schema.Additional ||
-			schema.Type != "array" || schema.MinItems != 4 || schema.MaxItems != 4 || len(schema.Items) != 4 ||
-			!slices.Equal(schema.Items[2].Enum, []string{"answer", "abstain", "unclear"}) ||
-			!slices.Equal(schema.Items[3].Enum, []string{"supported", "unsupported", "unclear"}) {
+			schema.Type != "array" || schema.MinItems != size || schema.MaxItems != size || len(schema.Items) != size ||
+			!slices.Equal(schema.Items[size-2].Enum, []string{"answer", "abstain", "unclear"}) ||
+			!slices.Equal(schema.Items[size-1].Enum, []string{"supported", "unsupported", "unclear"}) {
 			t.Fatal("review grammar lost its exact fields")
+		}
+		if size == 3 {
+			if wire.instructions() != comparisonInstructions || !slices.Equal(schema.Items[0].Enum, []string{"A", "B", "both", "neither", "unclear"}) {
+				t.Fatal("single comparison lost an outcome")
+			}
+			continue
+		}
+		if wire.instructions() != reviewInstructions || string(wire.reviewLabels([]byte(reviewYes))) != reviewYes {
+			t.Fatal("a group of statements needs separate counts")
 		}
 		for i := range count {
 			choices := schema.Items[i].Enum

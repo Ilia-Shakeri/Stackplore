@@ -1,7 +1,9 @@
 # ADR-0031: Preserve typed facts in a shorter observation request
 
 - Date: 2027-01-02
-- Status: Accepted design. Measurements pending.
+- Status: Measured on [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650).
+- [ADR-0032](0032-observation-citation-order.md) changes citation order
+  and combines the first two decisions for a single pair of claims.
 - Extends [ADR-0019](0019-request-local-citation-handles.md) and
   [ADR-0029](0029-blinded-claim-review.md) for the local wire only.
 
