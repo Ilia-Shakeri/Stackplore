@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.0-alpha.8.53] - 2027-01-02
+
+- [Choose a direct reply or a list](docs/adr/0033-direct-observation-replies.md)
+  for typed observations. Let a single reply close after its text. Preserve
+  all 12 sections for longer answers and keep identical citation rules.
+- Retain the [8.52 report](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226).
+  All 72 seed calls completed. One English candidate exceeded 40 seconds,
+  two Persian answers lacked a required source and the scorer failed its
+  controls. All 400 policy checks passed. Keep 8.52 untagged.
+
 ## [2.0.0-alpha.8.52] - 2027-01-02
 
 - [Select sources before writing](docs/adr/0032-observation-citation-order.md)

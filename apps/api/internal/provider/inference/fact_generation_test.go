@@ -25,8 +25,19 @@ func TestFlatObservationSchemaRetainsEveryConstraint(t *testing.T) {
 		bytes.Index(ordered, []byte(`"citations":{`)) >= bytes.Index(ordered, []byte(`"text":{`)) {
 		t.Fatal("sources must precede prose")
 	}
-	// Compare all JSON restrictions after normalizing only the required-key order.
-	normalized := bytes.Replace(ordered, []byte(`["kind","citations","text"]`), []byte(`["kind","text","citations"]`), 1)
+	var schema struct {
+		Defs    map[string]json.RawMessage `json:"$defs"`
+		Options []json.RawMessage          `json:"anyOf"`
+	}
+	const ref = `{"$ref":"#/$defs/section"}`
+	if decodeClosed(ordered, &schema) != nil || len(schema.Defs) != 1 || schema.Defs["section"] == nil ||
+		len(schema.Options) != 2 || string(schema.Options[0]) != ref || bytes.Count(schema.Options[1], []byte(ref)) != 1 {
+		t.Fatal("direct and list forms must share the exact same closed section")
+	}
+	// Compare every list restriction after resolving the one local reference
+	// and normalizing only the required-key order.
+	expanded := bytes.Replace(schema.Options[1], []byte(ref), schema.Defs["section"], 1)
+	normalized := bytes.Replace(expanded, []byte(`["kind","citations","text"]`), []byte(`["kind","text","citations"]`), 1)
 	var base, changed any
 	if json.Unmarshal(ordinary, &base) != nil || json.Unmarshal(normalized, &changed) != nil || !reflect.DeepEqual(base, changed) {
 		t.Fatal("citation order changed allowed output")
@@ -70,7 +81,8 @@ func TestFlatObservationDispatchAndFallback(t *testing.T) {
 				}
 				fixture.completion.Add(1)
 				var body map[string]json.RawMessage
-				if json.NewDecoder(r.Body).Decode(&body) != nil || string(body["prompt"]) != "[1,2,3]" ||
+				var raw json.RawMessage
+				if json.NewDecoder(r.Body).Decode(&raw) != nil || !port.UniqueJSON(raw) || json.Unmarshal(raw, &body) != nil || string(body["prompt"]) != "[1,2,3]" ||
 					string(body["n_predict"]) != "512" || string(body["temperature"]) != "0" ||
 					string(body["stream"]) != "false" || string(body["cache_prompt"]) != "false" {
 					t.Error("changed input, limit, temperature or privacy settings")
@@ -90,6 +102,9 @@ func TestFlatObservationDispatchAndFallback(t *testing.T) {
 					t.Error("wrong citation schema")
 				}
 				reply := `{"sections":[{"kind":"facts","citations":["e2"],"text":"A measured value."}]}`
+				if !tc.mixed && tc.name != "ordered" {
+					reply = `{"kind":"facts","citations":["e2"],"text":"A measured value."}`
+				}
 				if tc.foreign {
 					reply = strings.Replace(reply, "e2", "e3", 1)
 				}

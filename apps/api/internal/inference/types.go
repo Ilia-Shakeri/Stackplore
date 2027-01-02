@@ -325,7 +325,10 @@ func ObservationAnswerSchema(ids []string) (json.RawMessage, error) {
 	if _, err := answerReferenceSet(ids); err != nil || len(ids) == 0 {
 		return nil, ErrInvalid
 	}
-	return answerSchemaForSections(orderedSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids), true)), nil
+	section := orderedSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids), true)
+	const ref = `{"$ref":"#/$defs/section"}`
+	return json.RawMessage(`{"$defs":{"section":` + section + `},"anyOf":[` + ref + `,` +
+		string(answerSchemaForSections(ref)) + `]}`), nil
 }
 
 // AnswerSchemaForGuidedReferences reserves guidance citations for hypotheses

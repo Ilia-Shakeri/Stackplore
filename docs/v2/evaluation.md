@@ -91,6 +91,20 @@ A missing verdict always blocks qualification. No reply text is retained.
 
 ### Why the scoring protocol changed
 
+[8.52](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226)
+completed all 72 seed responses. A question about a trend from one memory
+reading exceeded 40 seconds in English. Of 120 candidate responses, 119
+completed. Required sources matched 87/88 in English and 86/88 in Persian.
+All 173 sources used were authorized. All 400 synthetic policy checks
+passed. The scorer returned 65 judgments but failed its paired controls.
+No case qualified for release.
+
+[ADR-0033](../adr/0033-direct-observation-replies.md) gives a direct reply
+and each entry in a longer list the same source and text checks. A single
+reply may cite several records. A list keeps its sections in order. The
+gateway rejects incomplete output before scoring. The scoring controls
+and all time and token budgets stay unchanged.
+
 [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
 completed all 120 candidate responses. English matched 80/88 required
 references and Persian matched 84/88. Of 120 reviews, 88 returned
@@ -312,6 +326,18 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در [اجرای ۸٫۵۲](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226)
+هر ۷۲ پاسخ مجموعهٔ تکراری و ۱۱۹ پاسخ از ۱۲۰ پاسخ اصلی کامل شد. یک
+پرسش انگلیسی دربارهٔ روند مصرف حافظه به سقف ۴۰ ثانیه رسید. از ۸۸ ارجاع
+لازم در هر زبان، ۸۷ ارجاع انگلیسی و ۸۶ ارجاع فارسی ثبت شد. همهٔ ۱۷۳
+ارجاع ثبت‌شده مجاز بودند. هر ۴۰۰ آزمون سیاست دسترسی موفق بود.
+داور ۶۵ نظر داد اما کنترل‌ها رد شدند. هیچ موردی شرایط انتشار را نگرفت.
+
+در [روش پاسخ مستقیم](../adr/0033-direct-observation-replies.md)، یک پاسخ
+می‌تواند چند منبع داشته باشد. برای پاسخ‌های چندبخشی، ترتیب و محتوای
+همهٔ بخش‌ها حفظ می‌شود. پاسخ ناقص همچنان رد می‌شود. معیارهای داوری،
+سقف زمان و شمار توکن‌ها تغییری نکرده‌اند.
 
 در [اجرای ۸٫۵۱](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
 هر ۱۲۰ پاسخ مجموعهٔ اصلی کامل شد. از ۸۸ ارجاع لازم در هر زبان، ۸۰ ارجاع

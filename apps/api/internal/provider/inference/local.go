@@ -286,7 +286,12 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		return port.Generated{}, err
 	}
 	if generated.Complete {
-		canonical, err := resolveResourceFields(generated.Content, bindings, fields)
+		var canonical []byte
+		if input.FlatObservations {
+			canonical, err = canonicalObservationAnswer(generated.Content, bindings)
+		} else {
+			canonical, err = resolveResourceFields(generated.Content, bindings, fields)
+		}
 		clear(generated.Content)
 		if err != nil {
 			return port.Generated{}, err
