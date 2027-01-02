@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
 )
 
 const (
@@ -43,6 +45,8 @@ type Evidence struct {
 	Text string `json:"text"`
 	// Guidance is trusted validator metadata, not a processor-selected permission.
 	Guidance bool `json:"-"`
+	// ResourceID is set only by the owner of a local resource observation.
+	ResourceID domain.ResourceID `json:"-"`
 }
 
 // Request contains volatile input supplied only after the shared privacy policy.
@@ -66,6 +70,9 @@ func (request Request) Validate() error {
 	seen := make(map[string]struct{}, len(request.Evidence))
 	for _, item := range request.Evidence {
 		if !boundedID(item.ID, MaximumReferenceLength) || !validText(item.Text, 8192) {
+			return ErrInvalid
+		}
+		if item.ResourceID != "" && !validResourceObservation(item) {
 			return ErrInvalid
 		}
 		if _, duplicate := seen[item.ID]; duplicate {
@@ -93,6 +100,7 @@ type CountedInput struct {
 	Tokens       []int32
 	ReferenceIDs []string
 	GuidanceIDs  []string
+	ResourceIDs  []domain.ResourceID `json:"-"`
 	Bytes        int
 	Revision     string
 }

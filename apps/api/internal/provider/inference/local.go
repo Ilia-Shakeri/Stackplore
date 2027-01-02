@@ -124,6 +124,15 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	} else if len(wireEvidence) > 1 {
 		notes += observationCitationInstructions(request.Locale)
 	}
+	resources := port.ResourceBindings(request.Evidence)
+	if len(resources) > 0 && len(guidanceIDs) == 0 {
+		notes = resourceFieldInstructions(request.Locale)
+		if investigation {
+			notes += " Records inherit item then scope quality unless overridden. Missing coverage never proves absence. Cite both sides, inputs and relevant events."
+		} else if len(wireEvidence) > 1 {
+			notes += observationCitationInstructions(request.Locale)
+		}
+	}
 	for index, item := range request.Evidence {
 		if !item.Guidance {
 			continue
@@ -157,7 +166,13 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 			notes += " Read coverage is displayed separately. Follow the requested answer form and section count; include only gaps relevant to its claims. Missing records never prove absence."
 		}
 	}
-	return local.countPrompt(ctx, notes, string(input), ids, guidanceIDs)
+	counted, err := local.countPrompt(ctx, notes, string(input), ids, guidanceIDs)
+	if err != nil {
+		clear(resources)
+		return port.CountedInput{}, err
+	}
+	counted.ResourceIDs = resources
+	return counted, nil
 }
 
 func (local *Local) countPrompt(ctx context.Context, notes, input string, ids, guidanceIDs []string) (port.CountedInput, error) {
@@ -238,16 +253,17 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		}
 	}
 	defer clear(guidanceAliases)
-	schema, err := port.AnswerSchemaForGuidedReferences(aliases, guidanceAliases)
+	schema, fields, err := localAnswerSchema(aliases, guidanceAliases, input.ResourceIDs)
 	if err != nil {
 		return port.Generated{}, err
 	}
+	defer clear(fields)
 	generated, err := local.complete(ctx, input, schema, outputLimit)
 	if err != nil {
 		return port.Generated{}, err
 	}
 	if generated.Complete {
-		canonical, err := canonicalAnswer(generated.Content, bindings)
+		canonical, err := resolveResourceFields(generated.Content, bindings, fields)
 		clear(generated.Content)
 		if err != nil {
 			return port.Generated{}, err

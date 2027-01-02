@@ -39,6 +39,20 @@ or quality status remains attached to its record. Resource IDs stay at their
 original paths. Guide text stays separate. The original authority, budget,
 timeout and settlement checks apply.
 
+## Exact resource identity
+
+The [8.48 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336)
+completed both incident requests with 568 English and 602 Persian input
+tokens in 17.527 and 20.333 seconds. Load p95 was 29/29/32 ms off/idle/active.
+This missed the previous 10% comparison. The one-hour read phase passed
+100 cycles, 8,000 reads and 200 health checks. The following Persian viewer
+journey failed the exact identity check, so the overall job failed.
+
+Under [ADR-0028](../adr/0028-verified-resource-quotations.md), a processor
+can explicitly quote a resource ID from one authorized inventory witness.
+The observer records the section form. Only the exact value and the current
+matching reference can satisfy the browser check. A mismatched literal fails.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions
@@ -550,6 +564,11 @@ repository work and hosted tests. No environment or reviewer is invented to clos
 the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-restore.md).
 
 ## فارسی
+
+در نسخهٔ ۸٫۴۸ هر ۸۰۰۰ خواندن و ۲۰۰ بررسی سلامت تمام شد. پس از آن در
+نمای فارسیِ کاربر مشاهده‌گر، شناسه با منبع انتخاب‌شده یکسان نبود. نتیجهٔ کل
+آزمون مردود ماند. برای نقل شناسهٔ دقیق، پردازنده می‌تواند فیلد شناسه را از
+یک شاهد مجاز انتخاب کند. شناسهٔ ناسازگار رد می‌شود.
 
 در آزمون بار ۸٫۴۷ هر هفت خواندن در هر دو زبان کامل شد، ولی پردازش پاسخ
 به سقف ۴۰ ثانیه رسید. وضعیت مصرف نامشخص ماند. از ۸٫۴۸ برای بررسی رخداد با

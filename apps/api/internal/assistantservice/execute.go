@@ -104,11 +104,9 @@ func (service *Service) collect(ctx context.Context, entry *memoryRun) ([]infere
 	if err := service.authorizeContent(ctx, entry); err != nil {
 		return nil, err
 	}
-	result := make([]inference.Evidence, len(items))
-	for index, item := range items {
-		result[index] = inference.Evidence{ID: item.ID, Text: item.Text}
-	}
-	return result, nil
+	// Only the checked inventory witness can supply an exact field quote.
+	// Subsequent reads, guide text and client input never grant this binding.
+	return []inference.Evidence{{ID: ref.ID, Text: items[0].Text, ResourceID: ref.ResourceID}}, nil
 }
 
 func (service *Service) finishCompleted(ctx context.Context, entry *memoryRun) (assistant.Run, error) {

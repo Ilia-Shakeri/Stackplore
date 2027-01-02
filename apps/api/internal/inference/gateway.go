@@ -62,6 +62,8 @@ func (gateway *Gateway) Prepare(ctx context.Context, request Request) (*Prepared
 	guidance := make(map[string]struct{})
 	quotes := make(map[string][]string)
 	references := make([]string, 0, len(request.Evidence))
+	resources := ResourceBindings(request.Evidence)
+	defer clear(resources)
 	var guidanceReferences []string
 	for _, item := range request.Evidence {
 		refs[item.ID] = struct{}{}
@@ -101,6 +103,7 @@ func (gateway *Gateway) Prepare(ctx context.Context, request Request) (*Prepared
 	input.Tokens = slices.Clone(input.Tokens)
 	input.ReferenceIDs = references
 	input.GuidanceIDs = guidanceReferences
+	input.ResourceIDs = slices.Clone(resources)
 	return &Prepared{owner: gateway, input: input, evidence: refs, guidance: guidance, quotes: quotes, limit: request.OutputLimit, expires: gateway.now().Add(PreparationLifetime), used: new(atomic.Bool)}, nil
 }
 
@@ -118,6 +121,7 @@ func (gateway *Gateway) Dispatch(ctx context.Context, prepared *Prepared) (Resul
 	defer clear(prepared.input.Tokens)
 	defer clear(prepared.input.ReferenceIDs)
 	defer clear(prepared.input.GuidanceIDs)
+	defer clear(prepared.input.ResourceIDs)
 	defer clear(prepared.quotes)
 	work, cancel := context.WithTimeout(ctx, MaximumCallDuration)
 	defer cancel()
@@ -126,6 +130,8 @@ func (gateway *Gateway) Dispatch(ctx context.Context, prepared *Prepared) (Resul
 	defer clear(input.ReferenceIDs)
 	input.GuidanceIDs = slices.Clone(input.GuidanceIDs)
 	defer clear(input.GuidanceIDs)
+	input.ResourceIDs = slices.Clone(input.ResourceIDs)
+	defer clear(input.ResourceIDs)
 	input.Tokens = slices.Clone(input.Tokens)
 	generated, err := gateway.backend.Generate(work, input, prepared.limit)
 	clear(input.Tokens)
@@ -144,6 +150,9 @@ func (gateway *Gateway) Dispatch(ctx context.Context, prepared *Prepared) (Resul
 		return Result{}, err
 	}
 	for _, section := range answer.Sections {
+		if !prepared.input.supportsResourceLiteral(section) {
+			return Result{}, ErrInvalidOutput
+		}
 		if guides, known := prepared.quotes[section.Text]; known && !slices.ContainsFunc(section.Citations, func(id string) bool { return slices.Contains(guides, id) }) {
 			return Result{}, ErrInvalidOutput
 		}

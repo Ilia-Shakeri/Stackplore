@@ -75,7 +75,7 @@ func TestSelectedDocumentRunReservesReadAndKeepsGuidanceSeparate(t *testing.T) {
 				for _, item := range request.Evidence {
 					if item.Guidance {
 						found++
-						if !strings.Contains(item.Text, "reviewed_guidance_not_live_facts") {
+						if item.ResourceID != "" || !strings.Contains(item.Text, "reviewed_guidance_not_live_facts") {
 							t.Fatal("guide supplied as observation")
 						}
 					}

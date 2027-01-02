@@ -51,9 +51,18 @@ test('answer diagnostic retains only known kinds and counts', () => {
       { kind: 'private-kind', citations: null },
     ]),
     [
-      { kind: 'facts', observation: 2, guidance: 1, other: 1, duplicates: 1, citation_array: true },
+      {
+        kind: 'facts',
+        form: 'literal',
+        observation: 2,
+        guidance: 1,
+        other: 1,
+        duplicates: 1,
+        citation_array: true,
+      },
       {
         kind: 'invalid',
+        form: 'invalid',
         observation: 0,
         guidance: 0,
         other: 0,
@@ -63,6 +72,23 @@ test('answer diagnostic retains only known kinds and counts', () => {
     ],
   );
   assert.deepEqual(summarizeAnswerShape(Array(13).fill(null)), []);
+});
+
+test('resource quote diagnostics retain only fixed shape labels and counts', () => {
+  const valid = { kind: 'facts', field: 'resource_id', citations: ['e12'] };
+  const shape = summarizeAnswerShape([
+    valid,
+    { ...valid, text: 'private-value' },
+    { ...valid, citations: ['g1'] },
+    { ...valid, citations: ['e1', 'e2'] },
+    { ...valid, kind: 'gaps' },
+    { ...valid, field: 'private-field' },
+  ]);
+  assert.deepEqual(
+    shape.map((row) => row.form),
+    ['resource_field', 'invalid', 'invalid', 'invalid', 'invalid', 'invalid'],
+  );
+  assert.doesNotMatch(JSON.stringify(shape), /private|e12|resource_id/u);
 });
 
 test('private completion signal is limited to the Stage 9 hosted workload', async () => {
