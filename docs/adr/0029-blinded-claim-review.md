@@ -64,3 +64,5 @@ candidate or stable build.
 
 [ADR-0031](0031-compact-fact-records.md) encodes the same four decisions
 as an ordered tuple without changing the controls or acceptance criteria.
+[ADR-0032](0032-observation-citation-order.md) encodes a single pair of
+claims as one choice, preserving all four combinations.

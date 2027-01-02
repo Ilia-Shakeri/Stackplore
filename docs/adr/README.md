@@ -66,6 +66,9 @@ resource quotation and a prose fact before the processor generates text.
 [ADR-0031](0031-compact-fact-records.md) keeps flat observations typed
 and defines the four positions of a blinded review.
 
+[ADR-0032](0032-observation-citation-order.md) selects sources before prose,
+discourages repetition and compares two single statements in one decision.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

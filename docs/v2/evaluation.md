@@ -91,6 +91,23 @@ A missing verdict always blocks qualification. No reply text is retained.
 
 ### Why the scoring protocol changed
 
+[8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+completed all 120 candidate responses. English matched 80/88 required
+references and Persian matched 84/88. Of 120 reviews, 88 returned
+judgments, 24 left the stance unclear and eight hit the deadline.
+No control pair passed. Separately, one of the 72 seed calls reached
+512 tokens. Its two other passes finished in 126 tokens. The failed
+seed gate prevented a technical report. No authorization or policy
+result can be inferred for that run.
+
+[ADR-0032](../adr/0032-observation-citation-order.md) asks for citations
+before the text of a flat observation and discourages long repeated
+sequences. For one statement in each group the scorer selects A alone,
+B alone, both, neither or unclear. The collector keeps the two claim
+decisions separate. Stance and grounding each keep their own decision.
+Multiple statements still require individual group counts. No incomplete
+response, missing source or ambiguous vote can gain credit.
+
 [8.50](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
 completed 117 of 120 answers. Two Persian and one English request reached
 the generation deadline. Required citations matched 85/88 in English and
@@ -100,7 +117,7 @@ synthetic policy checks passed. Of 117 reviews, 26 reached their deadline,
 No scenario qualified.
 
 [ADR-0031](../adr/0031-compact-fact-records.md) preserves scalar types
-and the order of named facts in the untrusted observation. Review returns
+and the order of named facts in the untrusted observation. Its review used
 four labels in order, covering group A, group B, stance and grounding.
 Each dimension still allows uncertainty. The collector checks the same
 required and forbidden claims after restoring the group roles.
@@ -295,6 +312,20 @@ results remain **pending**. Public development measurements do not establish
 release acceptance.
 
 ## فارسی
+
+در [اجرای ۸٫۵۱](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+هر ۱۲۰ پاسخ مجموعهٔ اصلی کامل شد. از ۸۸ ارجاع لازم در هر زبان، ۸۰ ارجاع
+انگلیسی و ۸۴ ارجاع فارسی ثبت شد. در ۸۸ مورد نظر داور ثبت شد. در ۲۴ مورد
+مشخص نشد پاسخ قطعی است یا به کمبود شواهد اشاره می‌کند. زمان هشت داوری
+تمام شد. هیچ جفت کنترلی قبول نشد. در آزمون جداگانهٔ ۷۲ پاسخی، یک پاسخ
+فارسی به سقف ۵۱۲ توکن رسید. گزارش فنی و نتیجهٔ بررسی مجوزها تولید نشد.
+
+طبق [تصمیم ۳۲](../adr/0032-observation-citation-order.md)، برای مشاهدات
+ساده، منبع پیش از متن انتخاب می‌شود و احتمال تکرار عبارت‌های طولانی کمتر
+می‌شود. وقتی هر گروه یک ادعا دارد، داور مشخص می‌کند پاسخ کدام ادعا را
+تأیید کرده است. انتخاب هر دو، هیچ‌کدام و حالت نامشخص هم ممکن است.
+کفایت شواهد و تصمیم به پاسخ‌دادن جداگانه سنجیده می‌شوند. نتیجهٔ نامشخص
+امتیاز نمی‌گیرد.
 
 در [اجرای ۸٫۵۰](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
 ۱۱۷ پاسخ از ۱۲۰ پاسخ کامل شد. دو درخواست فارسی و یک درخواست انگلیسی

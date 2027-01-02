@@ -101,8 +101,10 @@ type CountedInput struct {
 	ReferenceIDs []string
 	GuidanceIDs  []string
 	ResourceIDs  []domain.ResourceID `json:"-"`
-	Bytes        int
-	Revision     string
+	// FlatObservations selects a private generation format. It grants no access.
+	FlatObservations bool `json:"-"`
+	Bytes            int
+	Revision         string
 }
 
 func (CountedInput) Format(state fmt.State, _ rune) {
@@ -317,6 +319,15 @@ func AnswerSchemaForReferences(ids []string) (json.RawMessage, error) {
 	return answerSchemaForSections(answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))), nil
 }
 
+// ObservationAnswerSchema asks for sources before prose without adding
+// references or changing the accepted kinds, bounds or required fields.
+func ObservationAnswerSchema(ids []string) (json.RawMessage, error) {
+	if _, err := answerReferenceSet(ids); err != nil || len(ids) == 0 {
+		return nil, ErrInvalid
+	}
+	return answerSchemaForSections(orderedSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids), true)), nil
+}
+
 // AnswerSchemaForGuidedReferences reserves guidance citations for hypotheses
 // and next checks. The authorized request references still bound both branches.
 func AnswerSchemaForGuidedReferences(ids, guidanceIDs []string) (json.RawMessage, error) {
@@ -371,8 +382,18 @@ func answerCitationSchema(ids []string) string {
 }
 
 func answerSectionSchema(kinds, citations string) string {
-	return `{"type":"object","additionalProperties":false,"required":["kind","text","citations"],"properties":{"kind":{"type":"string","enum":` + kinds +
-		`},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
+	return orderedSectionSchema(kinds, citations, false)
+}
+
+func orderedSectionSchema(kinds, citations string, citeFirst bool) string {
+	const text = `"text":{"type":"string","minLength":1,"maxLength":4096}`
+	refs := `"citations":` + citations
+	required, properties := `"text","citations"`, text+","+refs
+	if citeFirst {
+		required, properties = `"citations","text"`, refs+","+text
+	}
+	return `{"type":"object","additionalProperties":false,"required":["kind",` + required +
+		`],"properties":{"kind":{"type":"string","enum":` + kinds + `},` + properties + `}}`
 }
 
 func answerSchemaForSections(section string) json.RawMessage {
