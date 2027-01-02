@@ -193,17 +193,44 @@ func TestResourceFieldScope(t *testing.T) {
 	if err != nil || len(fields) != 1 || fields["e2"] != id {
 		t.Fatal("wrong field owner")
 	}
+	type list struct {
+		MinItems, MaxItems int
+		Items              json.RawMessage
+	}
 	var root struct {
-		Properties struct {
-			Sections struct {
-				Items struct{ AnyOf []json.RawMessage }
-			}
+		AnyOf []struct {
+			AdditionalProperties *bool
+			Required             []string
+			Properties           map[string]list
 		}
 	}
-	if json.Unmarshal(schema, &root) != nil || len(root.Properties.Sections.Items.AnyOf) != 3 {
+	if json.Unmarshal(schema, &root) != nil || len(root.AnyOf) != 3 {
 		t.Fatal("missing alternative")
 	}
-	branches := root.Properties.Sections.Items.AnyOf
+	for index, variant := range root.AnyOf {
+		want := []string{"sections"}
+		if index == 2 {
+			want = append(want, "quotes")
+		}
+		if variant.AdditionalProperties == nil || *variant.AdditionalProperties || !slices.Equal(variant.Required, want) || len(variant.Properties) != len(want) {
+			t.Fatal("open resource response")
+		}
+	}
+	direct := root.AnyOf[0].Properties["sections"]
+	prose := root.AnyOf[1].Properties["sections"]
+	explanation, quote := root.AnyOf[2].Properties["sections"], root.AnyOf[2].Properties["quotes"]
+	if direct.MinItems != 1 || direct.MaxItems != 1 || quote.MinItems != 1 || quote.MaxItems != 1 ||
+		!bytes.Equal(direct.Items, quote.Items) || !bytes.Equal(prose.Items, explanation.Items) ||
+		prose.MinItems != 1 || prose.MaxItems != port.MaximumSections ||
+		explanation.MinItems != 1 || explanation.MaxItems != port.MaximumSections-1 ||
+		bytes.Contains(prose.Items, []byte(`"resource_id"`)) {
+		t.Fatal("resource selector repeated or displaced a prose section")
+	}
+	var alternatives struct{ AnyOf []json.RawMessage }
+	if json.Unmarshal(prose.Items, &alternatives) != nil || len(alternatives.AnyOf) != 2 {
+		t.Fatal("missing prose alternative")
+	}
+	branches := append([]json.RawMessage{direct.Items}, alternatives.AnyOf...)
 	if !bytes.Contains(branches[0], []byte(`"enum":["e2"]`)) ||
 		bytes.Contains(branches[0], []byte(`"e1"`)) || bytes.Contains(branches[0], []byte(`"g1"`)) ||
 		!bytes.Contains(branches[0], []byte(`"minItems":1,"maxItems":1`)) || bytes.Contains(branches[0], []byte(`"text"`)) {
@@ -225,8 +252,7 @@ func TestResourceFieldScope(t *testing.T) {
 			}
 		}
 	}
-	mixed := []byte(`{"sections":[
-	 {"kind":"facts","field":"resource_id","citations":["e2"]},
+	mixed := []byte(`{"quotes":[{"kind":"facts","field":"resource_id","citations":["e2"]}],"sections":[
 	 {"kind":"next_checks","text":"Inspect the resource_id field.","citations":["g1"]},
 	 {"kind":"gaps","text":"No current state.","citations":[]},
 	 {"kind":"facts","field":"statement","text":"Health is unknown.","citations":["e1"]}
@@ -245,6 +271,45 @@ func TestResourceFieldScope(t *testing.T) {
 		guide.Kind != port.SectionNextChecks || guide.Text != "Inspect the resource_id field." || !slices.Equal(guide.Citations, []string{"guide"}) ||
 		gap.Kind != port.SectionGaps || gap.Text != "No current state." || gap.Citations == nil || len(gap.Citations) != 0 {
 		t.Fatal("resource selection changed a neighboring section or citation")
+	}
+}
+
+func TestOneResourceQuotePerAnswer(t *testing.T) {
+	t.Parallel()
+	item := boundResourceItem(t)
+	bindings := map[string]string{"e1": item.ID}
+	fields := map[string]domain.ResourceID{"e1": item.ResourceID}
+	const quote = `{"kind":"facts","field":"resource_id","citations":["e1"]}`
+	const statement = `{"kind":"facts","field":"statement","text":"Health is unknown.","citations":["e1"]}`
+	const gap = `{"kind":"gaps","text":"No metrics.","citations":[]}`
+	eleven := strings.Repeat(statement+",", port.MaximumSections-2) + gap
+	for _, wire := range []string{
+		`{"sections":[` + quote + "," + quote + `]}`,
+		`{"sections":[` + statement + "," + quote + `]}`,
+		`{"sections":[` + quote + "," + gap + `]}`,
+		`{"sections":[` + quote + `],"quotes":[` + quote + `]}`,
+		`{"sections":[` + gap + `],"quotes":[` + quote + "," + quote + `]}`,
+		`{"sections":[` + gap + `],"quotes":[` + statement + `]}`,
+		`{"sections":[` + gap + `],"quotes":[` + gap + `]}`,
+		`{"sections":[],"quotes":[` + quote + `]}`,
+		`{"sections":[` + gap + `],"quotes":[]}`,
+		`{"sections":[` + gap + `],"quotes":null}`,
+		`{"sections":[` + gap + `],"quotes":[` + quote + `],"extra":null}`,
+		`{"sections":[` + eleven + "," + gap + `],"quotes":[` + quote + `]}`,
+	} {
+		if content, err := resolveResourceFields([]byte(wire), bindings, fields); err != port.ErrInvalidOutput || len(content) != 0 {
+			t.Fatal("invalid resource count or variant was accepted or silently shortened")
+		}
+	}
+	for _, wire := range []string{
+		`{"sections":[` + eleven + "," + gap + `]}`,
+		`{"sections":[` + eleven + `],"quotes":[` + quote + `]}`,
+	} {
+		content, err := resolveResourceFields([]byte(wire), bindings, fields)
+		var answer port.Answer
+		if err != nil || decodeClosed(content, &answer) != nil || len(answer.Sections) != port.MaximumSections {
+			t.Fatal("valid full-length answer lost sections")
+		}
 	}
 }
 

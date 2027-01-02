@@ -33,12 +33,17 @@ func AnswerSchemaForResourceReferences(ids, eligible []string) (json.RawMessage,
 	}
 	handles, _ := json.Marshal(eligible)
 	field := `{"type":"object","additionalProperties":false,"required":["kind","field","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["resource_id"]},"citations":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string","enum":` + string(handles) + `}}}}`
-	// Both fact branches start with the same keys. Select the representation
-	// before free text is possible. Other section kinds keep their grammar.
 	citations := answerCitationSchema(ids)
 	statement := `{"type":"object","additionalProperties":false,"required":["kind","field","text","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["statement"]},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
 	other := answerSectionSchema(`["hypotheses","gaps","next_checks"]`, citations)
-	return answerSchemaForSections(`{"anyOf":[` + field + "," + statement + "," + other + `]}`), nil
+	// The application selects one resource. Once a direct quote has been
+	// selected, close its array. A longer explanation may carry one separate
+	// quote, leaving at most eleven prose sections in the original order.
+	prose := `{"anyOf":[` + statement + "," + other + `]}`
+	oneQuote := `{"type":"array","minItems":1,"maxItems":1,"items":` + field + `}`
+	direct := `{"type":"object","additionalProperties":false,"required":["sections"],"properties":{"sections":` + oneQuote + `}}`
+	mixed := `{"type":"object","additionalProperties":false,"required":["sections","quotes"],"properties":{"sections":{"type":"array","minItems":1,"maxItems":11,"items":` + prose + `},"quotes":` + oneQuote + `}}`
+	return json.RawMessage(`{"anyOf":[` + direct + "," + string(answerSchemaForSections(prose)) + "," + mixed + `]}`), nil
 }
 
 // ResourceBindings returns independent, reference-aligned metadata. Unbound

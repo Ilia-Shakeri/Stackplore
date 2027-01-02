@@ -24,9 +24,10 @@ export function assertHostedObserverEnvironment(environment) {
   }
 }
 
-export function summarizeAnswerShape(sections) {
-  if (!Array.isArray(sections) || sections.length > 12) return [];
-  return sections.map((section) => {
+export function summarizeAnswerShape(sections, quotes = []) {
+  if (!Array.isArray(sections) || !Array.isArray(quotes) || sections.length + quotes.length > 12)
+    return [];
+  return [...quotes, ...sections].map((section) => {
     const citations = Array.isArray(section?.citations) ? section.citations.slice(0, 64) : [];
     const observation = citations.filter(
       (value) => typeof value === 'string' && /^e[1-9][0-9]{0,2}$/u.test(value),
@@ -173,7 +174,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
                   result.truncated === false && ['eos', 'word'].includes(result.stop_type);
                 const answer =
                   typeof result.content === 'string' ? JSON.parse(result.content) : null;
-                observation.section_shape = summarizeAnswerShape(answer?.sections);
+                observation.section_shape = summarizeAnswerShape(answer?.sections, answer?.quotes);
                 observation.sections = observation.section_shape.length;
                 observation.citation_count = observation.section_shape.reduce(
                   (sum, section) => sum + section.observation + section.guidance + section.other,

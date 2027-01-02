@@ -69,6 +69,12 @@ the question after the coverage data for typed inventory requests and
 reject standalone identifiers outside facts. The browser must still
 verify the original section kind, value and witness.
 
+The [second 8.50 run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53273692946)
+returned two resource selectors for the English viewer. A direct quotation
+now closes its array after one selector. A mixed explanation keeps one
+quotation alongside up to eleven prose sections. Count all sections in
+the diagnostic. Reject repeated selectors without trimming the reply.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions

@@ -18,6 +18,12 @@ quoted the right identifier in the English incident view, but selected
 `hypotheses`. The browser correctly rejected it. The request originally
 put the question before the observations and all seven read outcomes.
 
+The [next run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53273692946)
+returned two resource selectors for the English viewer's incident request.
+Each cited one observation. The first value was exact. The browser
+correctly required a single fact. The section grammar had allowed the
+processor to select the same field again after the first quotation.
+
 ## Decision
 
 When a request has a verified inventory binding and no guide, every
@@ -28,6 +34,20 @@ private `facts` section must choose a `field` before generating any text.
 - `statement` carries literal text and its citations. Remove the type
   marker before canonical validation. Never change the text.
 - Other section kinds retain their text and citations without a field.
+
+One request selects one resource. Enforce the following three shapes
+in the private schema and decoder. Never trim an extra section.
+
+| Reply | `sections` | `quotes` |
+| --- | --- | --- |
+| Direct quotation | One resource selector | Absent |
+| Prose | 1–12 prose sections | Absent |
+| Mixed | 1–11 prose sections | One resource selector |
+
+The mixed form places the quotation first for display. Preserve all
+prose and citations in their original order. A second selector is
+invalid even if it would yield the same value. No new field appears
+in the public contract.
 
 A guide or a request without a binding keeps its existing grammar.
 On field-capable requests only, put the question after the read catalogue.

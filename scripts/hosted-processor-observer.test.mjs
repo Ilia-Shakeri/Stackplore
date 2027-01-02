@@ -76,6 +76,16 @@ test('answer diagnostic retains only known kinds and counts', () => {
 
 test('resource quote diagnostics retain only fixed shape labels and counts', () => {
   const valid = { kind: 'facts', field: 'resource_id', citations: ['e12'] };
+  const prose = { kind: 'gaps', text: 'private-value', citations: [] };
+  const mixed = summarizeAnswerShape([prose], [valid]);
+  assert.deepEqual(
+    mixed.map((item) => item.form),
+    ['resource_field', 'literal'],
+  );
+  assert.doesNotMatch(JSON.stringify(mixed), /private|e12|resource_id/u);
+  assert.equal(summarizeAnswerShape([valid, valid]).length, 2);
+  assert.deepEqual(summarizeAnswerShape(Array(12).fill(prose), [valid]), []);
+  assert.deepEqual(summarizeAnswerShape([prose], null), []);
   const shape = summarizeAnswerShape([
     valid,
     { ...valid, text: 'private-value' },
