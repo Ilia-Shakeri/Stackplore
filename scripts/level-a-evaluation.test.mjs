@@ -140,6 +140,7 @@ test('every claim dimension and a measured verdict are mandatory', () => {
       items[3].review.verdict.grounded = false;
       items[4].review.verdict = null;
       items[5].review.verdict = null;
+      for (const item of items.slice(4, 6)) item.review.timing.fault = 'undecided';
       items[6].cited_evidence_ids = [];
       items[7] = rejectedRow(items[7]);
     }),
@@ -158,6 +159,7 @@ test('a failed control blocks qualification for exactly the affected batch and l
       for (const { locale, review } of items) {
         if (locale !== 'en') continue;
         review.negative = null;
+        review.negative_fault = 'verify';
         review.controls_passed = false;
       }
     }),

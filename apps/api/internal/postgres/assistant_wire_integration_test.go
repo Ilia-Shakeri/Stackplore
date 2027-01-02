@@ -166,8 +166,8 @@ func newAssistantWireFixture(t *testing.T, backend *assistantServiceBackend) inf
 				reject()
 				return
 			}
-			content, _ := json.Marshal(inference.Answer{Sections: []inference.Section{{Kind: inference.SectionFacts, Text: "Health is healthy.", Citations: []string{"e1"}}}})
-			_ = json.NewEncoder(w).Encode(map[string]any{"content": string(content), "tokens_predicted": 10, "tokens_evaluated": 3, "truncated": false, "stop_type": "eos", "model": alias})
+			const content = `{"sections":[{"kind":"facts","field":"statement","text":"Health is healthy.","citations":["e1"]}]}`
+			_ = json.NewEncoder(w).Encode(map[string]any{"content": content, "tokens_predicted": 10, "tokens_evaluated": 3, "truncated": false, "stop_type": "eos", "model": alias})
 		default:
 			reject()
 		}

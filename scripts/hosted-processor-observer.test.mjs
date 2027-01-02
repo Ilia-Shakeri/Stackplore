@@ -83,10 +83,23 @@ test('resource quote diagnostics retain only fixed shape labels and counts', () 
     { ...valid, citations: ['e1', 'e2'] },
     { ...valid, kind: 'gaps' },
     { ...valid, field: 'private-field' },
+    { ...valid, field: 'statement', text: 'private-value' },
+    { ...valid, field: 'statement' },
+    { ...valid, field: 'statement', text: 'private-value', citations: ['g1'] },
   ]);
   assert.deepEqual(
     shape.map((row) => row.form),
-    ['resource_field', 'invalid', 'invalid', 'invalid', 'invalid', 'invalid'],
+    [
+      'resource_field',
+      'invalid',
+      'invalid',
+      'invalid',
+      'invalid',
+      'invalid',
+      'statement',
+      'invalid',
+      'invalid',
+    ],
   );
   assert.doesNotMatch(JSON.stringify(shape), /private|e12|resource_id/u);
 });

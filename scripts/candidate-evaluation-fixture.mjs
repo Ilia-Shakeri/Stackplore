@@ -37,6 +37,9 @@ export function fixtureRows(batch) {
       cited_evidence_ids: [...item.expected.required_evidence_ids],
       review: {
         controls_passed: true,
+        positive_fault: 'none',
+        negative_fault: 'none',
+        timing: { fault: 'none', input_tokens: 120, output_tokens: 23, elapsed_ms: 420 },
         positive: verdict(true),
         negative: verdict(false),
         verdict: verdict(true),

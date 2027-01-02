@@ -157,24 +157,45 @@ func TestResourceFieldScope(t *testing.T) {
 			}
 		}
 	}
-	if json.Unmarshal(schema, &root) != nil || len(root.Properties.Sections.Items.AnyOf) != 2 {
+	if json.Unmarshal(schema, &root) != nil || len(root.Properties.Sections.Items.AnyOf) != 3 {
 		t.Fatal("missing alternative")
 	}
 	branches := root.Properties.Sections.Items.AnyOf
-	if !bytes.Contains(ordinary, branches[1]) || !bytes.Contains(branches[0], []byte(`"enum":["e2"]`)) ||
+	if !bytes.Contains(branches[0], []byte(`"enum":["e2"]`)) ||
 		bytes.Contains(branches[0], []byte(`"e1"`)) || bytes.Contains(branches[0], []byte(`"g1"`)) ||
 		!bytes.Contains(branches[0], []byte(`"minItems":1,"maxItems":1`)) || bytes.Contains(branches[0], []byte(`"text"`)) {
 		t.Fatal("field selector or guide restrictions changed")
 	}
+	if !bytes.Contains(branches[1], []byte(`"required":["kind","field","text","citations"]`)) ||
+		!bytes.Contains(branches[1], []byte(`"enum":["statement"]`)) ||
+		!bytes.Contains(branches[1], []byte(`"enum":["facts"]`)) ||
+		!bytes.Contains(branches[2], []byte(`"enum":["hypotheses","gaps","next_checks"]`)) ||
+		bytes.Contains(branches[2], []byte(`"field"`)) {
+		t.Fatal("a fact can skip selecting its representation")
+	}
+	for _, branch := range branches[1:] {
+		for _, property := range []string{"text", "citations"} {
+			var section struct{ Properties map[string]json.RawMessage }
+			if json.Unmarshal(branch, &section) != nil || len(section.Properties[property]) == 0 ||
+				!bytes.Contains(ordinary, section.Properties[property]) {
+				t.Fatal("prose changed the existing text or citation limits")
+			}
+		}
+	}
 	mixed := []byte(`{"sections":[
 	 {"kind":"facts","field":"resource_id","citations":["e2"]},
 	 {"kind":"next_checks","text":"Inspect the resource_id field.","citations":["g1"]},
-	 {"kind":"gaps","text":"No current state.","citations":[]}
+	 {"kind":"gaps","text":"No current state.","citations":[]},
+	 {"kind":"facts","field":"statement","text":"Health is unknown.","citations":["e1"]}
 	]}`)
 	raw, err := resolveResourceFields(mixed, map[string]string{"e1": "other", "g1": "guide", "e2": "selected"}, fields)
 	var answer port.Answer
-	if err != nil || decodeClosed(raw, &answer) != nil || len(answer.Sections) != 3 {
+	if err != nil || decodeClosed(raw, &answer) != nil || len(answer.Sections) != 4 {
 		t.Fatal("mixed response rejected")
+	}
+	if statement := answer.Sections[3]; statement.Text != "Health is unknown." ||
+		statement.Kind != port.SectionFacts || !slices.Equal(statement.Citations, []string{"other"}) {
+		t.Fatal("statement text or observation changed")
 	}
 	fact, guide, gap := answer.Sections[0], answer.Sections[1], answer.Sections[2]
 	if fact.Text != string(id) || !slices.Equal(fact.Citations, []string{"selected"}) ||
@@ -190,6 +211,12 @@ func TestResourceFieldRejectsAmbiguousSelections(t *testing.T) {
 	fields := map[string]domain.ResourceID{"e1": item.ResourceID}
 	bindings := map[string]string{"e1": item.ID, "e2": "unbound_observation", "g1": "guide"}
 	for _, bad := range []string{
+		`"kind":"facts","text":"literal","citations":["e1"]`,
+		`"kind":"facts","field":"statement","citations":["e1"]`,
+		`"kind":"facts","field":"statement","text":"literal","citations":[]`,
+		`"kind":"facts","field":"statement","text":"literal","citations":["e1"],"extra":null`,
+		`"kind":"facts","field":"statement","text":null,"citations":["e1"]`,
+		`"kind":"gaps","field":"statement","text":"literal","citations":["e1"]`,
 		`"kind":"gaps","field":"resource_id","citations":["e1"]`,
 		`"kind":"facts","field":"name","citations":["e1"]`,
 		`"kind":"facts","Field":"resource_id","citations":["e1"]`,
@@ -216,7 +243,8 @@ func TestResourceFieldRejectsAmbiguousSelections(t *testing.T) {
 	if err != nil {
 		t.Fatal("invalid literal fixture")
 	}
-	actual, err := resolveResourceFields([]byte(literal), bindings, fields)
+	statement := strings.Replace(literal, `"text":`, `"field":"statement","text":`, 1)
+	actual, err := resolveResourceFields([]byte(statement), bindings, fields)
 	if err != nil || !bytes.Equal(normal, actual) {
 		t.Fatal("literal text was rewritten")
 	}

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.8.50] - 2027-01-02
+
+- Require [explicit inventory facts](docs/adr/0030-inventory-fact-selection.md)
+  before generating prose. Preserve full evidence, guide prompts, existing
+  limits and the exact value and citation checks in both languages.
+- [Hide expected decisions](docs/adr/0029-blinded-claim-review.md) during
+  scoring. Check opposite control outcomes in alternating statement orders.
+  Distinguish an unavailable verdict from a failed criterion without
+  recording answer text. Ask for follow-up health and causal evidence.
+- Keep [8.49](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048)
+  untagged. The first English dispatch was uncertain in the soak job.
+  The grader also failed its controls. No independent review or field pilot yet.
+
 ## [2.0.0-alpha.8.49] - 2026-12-30
 
 - Allow an exact [resource ID quotation](docs/adr/0028-verified-resource-quotations.md)

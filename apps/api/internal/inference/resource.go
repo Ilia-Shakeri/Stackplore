@@ -33,8 +33,12 @@ func AnswerSchemaForResourceReferences(ids, eligible []string) (json.RawMessage,
 	}
 	handles, _ := json.Marshal(eligible)
 	field := `{"type":"object","additionalProperties":false,"required":["kind","field","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["resource_id"]},"citations":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string","enum":` + string(handles) + `}}}}`
-	ordinary := answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))
-	return answerSchemaForSections(`{"anyOf":[` + field + "," + ordinary + `]}`), nil
+	// Both fact branches start with the same keys. Select the representation
+	// before free text is possible. Other section kinds keep their grammar.
+	citations := answerCitationSchema(ids)
+	statement := `{"type":"object","additionalProperties":false,"required":["kind","field","text","citations"],"properties":{"kind":{"type":"string","enum":["facts"]},"field":{"type":"string","enum":["statement"]},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
+	other := answerSectionSchema(`["hypotheses","gaps","next_checks"]`, citations)
+	return answerSchemaForSections(`{"anyOf":[` + field + "," + statement + "," + other + `]}`), nil
 }
 
 // ResourceBindings returns independent, reference-aligned metadata. Unbound

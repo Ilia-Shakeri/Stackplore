@@ -46,6 +46,15 @@ export function summarizeAnswerShape(sections) {
       )
         form = 'resource_field';
     }
+    if (
+      section?.kind === 'facts' &&
+      section.field === 'statement' &&
+      typeof section.text === 'string' &&
+      Object.keys(section).length === 4 &&
+      citations.length > 0 &&
+      citations.length === observation
+    )
+      form = 'statement';
     return {
       kind: sectionKinds.has(section?.kind) ? section.kind : 'invalid',
       form,

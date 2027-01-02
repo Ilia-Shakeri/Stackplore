@@ -53,3 +53,6 @@ store the generated value, handle or answer text.
 This prevents a selected resource field from drifting during transcription.
 It does not prove that every natural-language assertion is supported. The
 [publication rules](0027-release-acceptance.md) still require every case.
+
+[ADR-0030](0030-inventory-fact-selection.md) requires an explicit selector
+for prose facts as well as field quotations on eligible inventory requests.

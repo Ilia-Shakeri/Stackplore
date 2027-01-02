@@ -53,6 +53,15 @@ can explicitly quote a resource ID from one authorized inventory witness.
 The observer records the section form. Only the exact value and the current
 matching reference can satisfy the browser check. A mismatched literal fails.
 
+[8.49 load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048)
+passed both languages and roles. Read p95 was 24/37/32 ms off/idle/active,
+missing the previous relative limit. The soak job stopped before its read
+phase. Its first English call returned a literal fact in 18.466 seconds.
+The application recorded an uncertain step and showed unavailable. The
+retained metadata cannot identify the rejected text.
+[ADR-0030](../adr/0030-inventory-fact-selection.md) requires the processor
+to select the field or a prose statement before writing an inventory fact.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions
@@ -564,6 +573,11 @@ repository work and hosted tests. No environment or reviewer is invented to clos
 the matrix. [Full roadmap](../roadmap-v2.md), [recovery](../operations/backup-restore.md).
 
 ## فارسی
+
+در نسخهٔ ۸٫۴۹ آزمون بار برای هر دو زبان و هر دو نقش موفق بود.
+آزمون پایداری پیش از آغاز خواندن‌ها متوقف شد. نخستین درخواست انگلیسی
+پس از حدود ۱۸ ثانیه نتیجه‌ای نامطمئن داشت و برنامه پاسخی نشان نداد.
+از این پس پردازنده پیش از نوشتن متن، نوع داده را انتخاب می‌کند.
 
 در نسخهٔ ۸٫۴۸ هر ۸۰۰۰ خواندن و ۲۰۰ بررسی سلامت تمام شد. پس از آن در
 نمای فارسیِ کاربر مشاهده‌گر، شناسه با منبع انتخاب‌شده یکسان نبود. نتیجهٔ کل

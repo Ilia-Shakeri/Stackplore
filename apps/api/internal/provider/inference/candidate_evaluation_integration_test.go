@@ -45,7 +45,7 @@ func TestPinnedCandidateEvaluationIntegration(t *testing.T) {
 		rows = append(rows, row)
 	})
 	// Finish generation before the isolated scorer sees any expected assertions.
-	reviewCandidateAnswers(t, local, rows, data)
+	reviewCandidateAnswers(t, local, rows, data, batch)
 	for _, row := range rows {
 		encoded, err := json.Marshal(row)
 		if err != nil {
