@@ -49,6 +49,14 @@ prose and citations in their original order. A second selector is
 invalid even if it would yield the same value. No new field appears
 in the public contract.
 
+The [first bounded schema](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53275572265)
+exceeded the decoder's nesting limit inside the full completion request.
+Reuse two local definitions for quotations and prose. Keep references
+one level deep, with no external lookup or reference chains. The
+[pinned runtime guide](https://github.com/ggml-org/llama.cpp/blob/b11729/grammars/README.md)
+documents the supported subset. Check the complete envelope with 1, 3
+and 64 handles before testing the SQL reservation and real processor.
+
 A guide or a request without a binding keeps its existing grammar.
 On field-capable requests only, put the question after the read catalogue.
 Describe direct quotations as facts and limit multi-source instructions to

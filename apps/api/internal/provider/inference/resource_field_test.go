@@ -78,7 +78,9 @@ func TestResourceFieldProtocol(t *testing.T) {
 		var body struct {
 			Schema json.RawMessage `json:"json_schema"`
 		}
-		if json.NewDecoder(r.Body).Decode(&body) != nil || bytes.Contains(body.Schema, []byte(item.ResourceID)) || bytes.Contains(body.Schema, []byte(item.ID)) ||
+		var envelope json.RawMessage
+		if json.NewDecoder(r.Body).Decode(&envelope) != nil || !port.UniqueJSON(envelope) || json.Unmarshal(envelope, &body) != nil ||
+			bytes.Contains(body.Schema, []byte(item.ResourceID)) || bytes.Contains(body.Schema, []byte(item.ID)) ||
 			!bytes.Contains(body.Schema, []byte(`"field"`)) {
 			t.Error("wrong private field schema")
 		}
@@ -198,7 +200,8 @@ func TestResourceFieldScope(t *testing.T) {
 		Items              json.RawMessage
 	}
 	var root struct {
-		AnyOf []struct {
+		Definitions map[string]json.RawMessage `json:"$defs"`
+		AnyOf       []struct {
 			AdditionalProperties *bool
 			Required             []string
 			Properties           map[string]list
@@ -223,14 +226,16 @@ func TestResourceFieldScope(t *testing.T) {
 		!bytes.Equal(direct.Items, quote.Items) || !bytes.Equal(prose.Items, explanation.Items) ||
 		prose.MinItems != 1 || prose.MaxItems != port.MaximumSections ||
 		explanation.MinItems != 1 || explanation.MaxItems != port.MaximumSections-1 ||
-		bytes.Contains(prose.Items, []byte(`"resource_id"`)) {
+		string(direct.Items) != `{"$ref":"#/$defs/quote"}` || string(prose.Items) != `{"$ref":"#/$defs/prose"}` ||
+		len(root.Definitions) != 2 || bytes.Count(schema, []byte(`"$ref"`)) != 4 ||
+		bytes.Contains(root.Definitions["prose"], []byte(`"resource_id"`)) {
 		t.Fatal("resource selector repeated or displaced a prose section")
 	}
 	var alternatives struct{ AnyOf []json.RawMessage }
-	if json.Unmarshal(prose.Items, &alternatives) != nil || len(alternatives.AnyOf) != 2 {
+	if json.Unmarshal(root.Definitions["prose"], &alternatives) != nil || len(alternatives.AnyOf) != 2 {
 		t.Fatal("missing prose alternative")
 	}
-	branches := append([]json.RawMessage{direct.Items}, alternatives.AnyOf...)
+	branches := append([]json.RawMessage{root.Definitions["quote"]}, alternatives.AnyOf...)
 	if !bytes.Contains(branches[0], []byte(`"enum":["e2"]`)) ||
 		bytes.Contains(branches[0], []byte(`"e1"`)) || bytes.Contains(branches[0], []byte(`"g1"`)) ||
 		!bytes.Contains(branches[0], []byte(`"minItems":1,"maxItems":1`)) || bytes.Contains(branches[0], []byte(`"text"`)) {

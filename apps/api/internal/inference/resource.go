@@ -39,11 +39,14 @@ func AnswerSchemaForResourceReferences(ids, eligible []string) (json.RawMessage,
 	// The application selects one resource. Once a direct quote has been
 	// selected, close its array. A longer explanation may carry one separate
 	// quote, leaving at most eleven prose sections in the original order.
-	prose := `{"anyOf":[` + statement + "," + other + `]}`
-	oneQuote := `{"type":"array","minItems":1,"maxItems":1,"items":` + field + `}`
+	// Share leaf definitions so the enclosing completion request remains
+	// within the wire depth limit. References are local and never chained.
+	defs := `{"quote":` + field + `,"prose":{"anyOf":[` + statement + "," + other + `]}}`
+	const prose = `{"$ref":"#/$defs/prose"}`
+	const oneQuote = `{"type":"array","minItems":1,"maxItems":1,"items":{"$ref":"#/$defs/quote"}}`
 	direct := `{"type":"object","additionalProperties":false,"required":["sections"],"properties":{"sections":` + oneQuote + `}}`
 	mixed := `{"type":"object","additionalProperties":false,"required":["sections","quotes"],"properties":{"sections":{"type":"array","minItems":1,"maxItems":11,"items":` + prose + `},"quotes":` + oneQuote + `}}`
-	return json.RawMessage(`{"anyOf":[` + direct + "," + string(answerSchemaForSections(prose)) + "," + mixed + `]}`), nil
+	return json.RawMessage(`{"$defs":` + defs + `,"anyOf":[` + direct + "," + string(answerSchemaForSections(prose)) + "," + mixed + `]}`), nil
 }
 
 // ResourceBindings returns independent, reference-aligned metadata. Unbound

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -21,6 +22,26 @@ func TestResourceReferenceSchemaRejectsAmbiguousHandles(t *testing.T) {
 	} {
 		if _, err := AnswerSchemaForResourceReferences(invalid.all, invalid.allowed); err != ErrInvalid {
 			t.Fatal("invalid field handles accepted")
+		}
+	}
+}
+
+func TestResourceGrammarFitsCompletionEnvelope(t *testing.T) {
+	t.Parallel()
+	maximum := make([]string, MaximumEvidence)
+	for i := range maximum {
+		maximum[i] = "e" + strconv.Itoa(i+1)
+	}
+	for _, ids := range [][]string{maximum[:1], maximum[:3], maximum} {
+		schema, err := AnswerSchemaForResourceReferences(ids, ids[:1])
+		if err != nil {
+			t.Fatal("resource grammar unavailable")
+		}
+		// The full request, including the outer json_schema member, passes
+		// the same bounded decoder as the PostgreSQL reservation fixture.
+		envelope, err := json.Marshal(map[string]json.RawMessage{"json_schema": schema})
+		if err != nil || len(envelope) > MaximumInputBytes || !UniqueJSON(envelope) {
+			t.Error("completion envelope exceeds the closed wire contract")
 		}
 	}
 }
