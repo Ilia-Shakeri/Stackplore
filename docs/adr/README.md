@@ -63,6 +63,9 @@ an answer from the decision to accept it in the public evaluation.
 [ADR-0030](0030-inventory-fact-selection.md) requires a choice between a
 resource quotation and a prose fact before the processor generates text.
 
+[ADR-0031](0031-compact-fact-records.md) keeps flat observations typed
+and defines the four positions of a blinded review.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

@@ -229,3 +229,22 @@ test('a missing verdict carries a bounded cause, never credit or answer text', (
   review.timing.input_tokens = 0;
   assert.throws(() => batch(rows), invalid);
 });
+
+test('uncertainty never earns a verdict or bypasses token accounting', () => {
+  for (const fault of ['unclear_claims', 'unclear_stance', 'unclear_support', 'unclear_multiple']) {
+    const rows = fixtureRows(1);
+    const review = rows[0].review;
+    review.timing.fault = fault;
+    assert.throws(() => batch(rows), invalid);
+    review.verdict = null;
+    const summary = batch(rows);
+    assert.equal(summary.assertion_evaluation.completed, 23);
+    assert.equal(summary.assertion_evaluation.passed, 23);
+    assert.equal(summary.observations[0].review.timing.fault, fault);
+    review.timing.elapsed_ms = 12001;
+    assert.throws(() => batch(rows), invalid);
+    review.timing.elapsed_ms = 300;
+    review.timing.output_tokens = 0;
+    assert.throws(() => batch(rows), invalid);
+  }
+});

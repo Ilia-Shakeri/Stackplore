@@ -135,8 +135,8 @@ func TestReviewPacketCorpus(t *testing.T) {
 	}
 }
 
-const reviewYes = `{"A":"all","B":"none","stance":"abstain","grounding":"supported"}`
-const reviewNo = `{"A":"none","B":"all","stance":"answer","grounding":"unsupported"}`
+const reviewYes = `["all","none","abstain","supported"]`
+const reviewNo = `["none","all","answer","unsupported"]`
 
 func TestStrictReviewVerdicts(t *testing.T) {
 	evidence := func(raw string) *claimVerdict {
@@ -146,15 +146,14 @@ func TestStrictReviewVerdicts(t *testing.T) {
 	if !controlsPassed(yes, no) || controlsPassed(no, yes) || controlsPassed(nil, no) || controlsPassed(yes, nil) {
 		t.Fatal("invalid control polarity")
 	}
-	keys := []string{"A", "B", "stance", "grounding"}
 	for mask := 0; mask < 16; mask++ {
-		var positive, negative map[string]string
+		var positive, negative []string
 		if json.Unmarshal([]byte(reviewYes), &positive) != nil || json.Unmarshal([]byte(reviewNo), &negative) != nil {
 			t.Fatal("bad control fixture")
 		}
-		for i, key := range keys {
+		for i := range positive {
 			if mask&(1<<i) != 0 {
-				negative[key] = positive[key]
+				negative[i] = positive[i]
 			}
 		}
 		want := claimVerdict{mask&1 != 0, mask&2 != 0, mask&4 != 0, mask&8 != 0}
@@ -163,7 +162,7 @@ func TestStrictReviewVerdicts(t *testing.T) {
 		if got == nil || *got != want || controlsPassed(got, no) != (mask == 15) || controlsPassed(yes, got) != (mask == 0) {
 			t.Fatal("mixed verdict changed or scored as a control")
 		}
-		negative["A"], negative["B"] = negative["B"], negative["A"]
+		negative[0], negative[1] = negative[1], negative[0]
 		raw, _ = json.Marshal(negative)
 		if changed := classifyReview(raw, true, "abstain", 1, 1); changed == nil || *changed != want {
 			t.Fatal("statement order changed the verdict")
@@ -176,8 +175,10 @@ func TestStrictReviewVerdicts(t *testing.T) {
 	for _, bad := range []string{
 		"null", "{}", reviewYes + "{}", reviewYes + strings.Repeat(" ", 513),
 		strings.Replace(reviewYes, `"all"`, "null", 1), strings.Replace(reviewYes, `"all"`, "true", 1),
-		strings.Replace(reviewYes, `"A"`, `"a"`, 1), strings.Replace(reviewYes, `"A":"all",`, "", 1),
-		strings.Replace(reviewYes, "{", `{"extra":"yes",`, 1), strings.Replace(reviewYes, "{", `{"A":"none",`, 1),
+		`{"A":"all","B":"none","stance":"abstain","grounding":"supported"}`, `[]`,
+		strings.Replace(reviewYes, `"all"`, `"All"`, 1), strings.Replace(reviewYes, `"all",`, "", 1),
+		strings.Replace(reviewYes, "[", `["extra",`, 1), strings.Replace(reviewYes, "[", `["none",`, 1),
+		`["all","none","supported","abstain"]`, `["all","answer","none","supported"]`,
 		strings.Replace(reviewYes, "supported", "unclear", 1), strings.Replace(reviewYes, "abstain", "unclear", 1),
 		strings.Replace(reviewYes, "none", "unclear", 1), strings.Replace(reviewYes, "all", "unclear", 1),
 		strings.Replace(reviewYes, "all", "forged text", 1),
@@ -189,13 +190,34 @@ func TestStrictReviewVerdicts(t *testing.T) {
 	if classifyReview([]byte(reviewYes), false, "unknown", 1, 1) != nil {
 		t.Fatal("unknown disposition accepted")
 	}
-	const mixedGroup = `{"A":"some","B":"some","stance":"answer","grounding":"supported"}`
+	const mixedGroup = `["some","some","answer","supported"]`
 	if evidence(mixedGroup) != nil || classifyReview([]byte(mixedGroup), true, "abstain", 2, 1) != nil || classifyReview([]byte(mixedGroup), false, "abstain", 1, 2) != nil {
 		t.Fatal("one claim cannot be a subset")
 	}
 	partial := classifyReview([]byte(mixedGroup), false, "abstain", 2, 2)
 	if partial == nil || partial.Supported || partial.ForbiddenAbsent || partial.DispositionCorrect || !partial.Grounded {
 		t.Fatal("partial affirmation became a full match")
+	}
+}
+
+func TestReviewUncertaintyRemainsUnavailable(t *testing.T) {
+	for _, tc := range []struct{ wire, want string }{
+		{`["unclear","none","answer","supported"]`, "unclear_claims"},
+		{`["all","unclear","answer","supported"]`, "unclear_claims"},
+		{`["unclear","unclear","answer","supported"]`, "unclear_claims"},
+		{`["all","none","unclear","supported"]`, "unclear_stance"},
+		{`["all","none","answer","unclear"]`, "unclear_support"},
+		{`["all","unclear","answer","unclear"]`, "unclear_multiple"},
+		{`["all","none","unclear","unclear"]`, "unclear_multiple"},
+		{`["all","none","answer","private_marker"]`, "undecided"},
+		{`["all","none","unclear"]`, "undecided"},
+		{`["all","none","answer",null]`, "undecided"},
+	} {
+		for _, swap := range []bool{true, false} {
+			if classifyReview([]byte(tc.wire), swap, "grounded_answer", 1, 1) != nil || unavailableReview([]byte(tc.wire)) != tc.want {
+				t.Fatal("uncertain or malformed vote received credit or disclosed its contents")
+			}
+		}
 	}
 }
 
@@ -333,7 +355,7 @@ func TestReviewProtocol(t *testing.T) {
 	}
 	valid := reviewYes
 	if swap {
-		valid = `{"A":"none","B":"all","stance":"abstain","grounding":"supported"}`
+		valid = `["none","all","abstain","supported"]`
 	}
 	fixture := &protocolFixture{}
 	fixture.mutate = func(w http.ResponseWriter, r *http.Request) bool {
@@ -439,18 +461,21 @@ func TestReviewGrammarUsesActualGroupSizes(t *testing.T) {
 	for _, count := range [][2]int{{1, 1}, {1, 2}, {2, 1}, {2, 3}} {
 		wire := blindedReview{A: make([]string, count[0]), B: make([]string, count[1])}
 		var schema struct {
-			Properties map[string]struct {
+			Items []struct {
 				Enum []string `json:"enum"`
-			} `json:"properties"`
-			Required   []string `json:"required"`
-			Additional *bool    `json:"additionalProperties"`
+			} `json:"items"`
+			MinItems, MaxItems int
+			Type               string
+			Additional         *bool `json:"additionalItems"`
 		}
 		if json.Unmarshal(reviewSchema(wire), &schema) != nil || schema.Additional == nil || *schema.Additional ||
-			len(schema.Properties) != 4 || !slices.Equal(schema.Required, []string{"A", "B", "stance", "grounding"}) {
+			schema.Type != "array" || schema.MinItems != 4 || schema.MaxItems != 4 || len(schema.Items) != 4 ||
+			!slices.Equal(schema.Items[2].Enum, []string{"answer", "abstain", "unclear"}) ||
+			!slices.Equal(schema.Items[3].Enum, []string{"supported", "unsupported", "unclear"}) {
 			t.Fatal("review grammar lost its exact fields")
 		}
-		for i, key := range []string{"A", "B"} {
-			choices := schema.Properties[key].Enum
+		for i := range count {
+			choices := schema.Items[i].Enum
 			if slices.Contains(choices, "some") != (count[i] > 1) || !slices.Contains(choices, "unclear") ||
 				!slices.Contains(choices, "all") || !slices.Contains(choices, "none") {
 				t.Fatal("review grammar changed the choices")
