@@ -69,6 +69,9 @@ and defines the four positions of a blinded review.
 [ADR-0032](0032-observation-citation-order.md) selects sources before prose,
 discourages repetition and compares two single statements in one decision.
 
+[ADR-0033](0033-direct-observation-replies.md) allows a direct observation
+or a full list with the same section and citation checks.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

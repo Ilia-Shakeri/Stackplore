@@ -1,7 +1,9 @@
 # ADR-0032: Select sources before writing a flat observation
 
 - Date: 2027-01-02
-- Status: Accepted design. Hosted measurement pending.
+- Status: Measured on [8.52](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226).
+- [ADR-0033](0033-direct-observation-replies.md) adds a direct form
+  for a single observation answer.
 - Amends [ADR-0031](0031-compact-fact-records.md) for private generation
   and [ADR-0029](0029-blinded-claim-review.md) for single-claim comparisons.
 
