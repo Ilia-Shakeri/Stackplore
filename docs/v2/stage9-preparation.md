@@ -62,6 +62,13 @@ retained metadata cannot identify the rejected text.
 [ADR-0030](../adr/0030-inventory-fact-selection.md) requires the processor
 to select the field or a prose statement before writing an inventory fact.
 
+In the [first 8.50 check](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53272377076)
+the English incident response displayed the correct identifier under
+`hypotheses`. The fact check failed before citation navigation. Keep
+the question after the coverage data for typed inventory requests and
+reject standalone identifiers outside facts. The browser must still
+verify the original section kind, value and witness.
+
 ## Hosted lifecycle precursor
 
 The separate `stage9-lifecycle` workflow runs eight service-boundary regressions

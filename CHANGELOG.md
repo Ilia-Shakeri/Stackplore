@@ -5,6 +5,8 @@
 - Require [explicit inventory facts](docs/adr/0030-inventory-fact-selection.md)
   before generating prose. Preserve full evidence, guide prompts, existing
   limits and the exact value and citation checks in both languages.
+  Put the inventory question after the read results. Reject a standalone
+  resource ID presented as an explanation, gap or next step.
 - [Hide expected decisions](docs/adr/0029-blinded-claim-review.md) during
   scoring. Check opposite control outcomes in alternating statement orders.
   Distinguish an unavailable verdict from a failed criterion without

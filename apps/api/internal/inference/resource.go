@@ -149,7 +149,9 @@ func (input CountedInput) supportsResourceLiteral(section Section) bool {
 	if !strings.HasPrefix(text, "r1_") || strings.IndexFunc(text, unicode.IsSpace) >= 0 {
 		return true
 	}
-	if len(input.ResourceIDs) != len(input.ReferenceIDs) {
+	// An identifier alone can quote a fact. It cannot express a qualified
+	// hypothesis, an evidence gap or a proposed check. Never relabel it.
+	if section.Kind != SectionFacts || len(input.ResourceIDs) != len(input.ReferenceIDs) {
 		return false
 	}
 	matched := false

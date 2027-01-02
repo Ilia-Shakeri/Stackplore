@@ -105,6 +105,49 @@ func TestResourceFieldProtocol(t *testing.T) {
 	}
 }
 
+func TestResourceFieldKeepsQuestionAfterCoverage(t *testing.T) {
+	t.Parallel()
+	outcomes := []port.ToolOutcome{
+		{Tool: "inventory", Availability: "available", Completeness: "complete", Records: 1},
+		{Tool: "health", Availability: "available", Completeness: "complete", Records: 1},
+		{Tool: "metrics", Availability: "stale", Completeness: "partial"},
+		{Tool: "events", Availability: "available", Completeness: "complete"},
+		{Tool: "topology", Availability: "unsupported", Completeness: "complete"},
+		{Tool: "alert_history", Availability: "unavailable", Completeness: "complete"},
+		{Tool: "workload_history", Availability: "available", Completeness: "partial"},
+	}
+	for _, locale := range []string{"en", "fa"} {
+		for _, reads := range []int{1, len(outcomes)} {
+			req := testRequest()
+			req.Locale = locale
+			req.Question = "وضعیت «سرویس» / \"health\"?"
+			req.Evidence = []port.Evidence{boundResourceItem(t)}
+			if reads > 1 {
+				req.Evidence = append(req.Evidence, investigationItem(t, "health", "available", false))
+			}
+			req.Outcomes = outcomes[:reads]
+			system, user := citationPrompt(t, req)
+			suffix, err := json.Marshal(req.Question)
+			if err != nil || !strings.HasSuffix(user, `,"question":`+string(suffix)+"}") ||
+				!port.UniqueJSON([]byte(user)) || !strings.Contains(system, `"kind":"facts","field":"resource_id"`) {
+				t.Fatal("the field request lost its question or section contract")
+			}
+			req.Evidence[0].ResourceID = ""
+			_, plain := citationPrompt(t, req)
+			var bound, unbound map[string]json.RawMessage
+			if json.Unmarshal([]byte(user), &bound) != nil || json.Unmarshal([]byte(plain), &unbound) != nil ||
+				!strings.HasPrefix(plain, `{"locale":"`+locale+`","question":`) || len(bound) != len(unbound) || bound["outcomes"] == nil {
+				t.Fatal("a prompt key or the ordinary request order changed")
+			}
+			for key, value := range bound {
+				if !bytes.Equal(value, unbound[key]) {
+					t.Fatal("field selection changed request data")
+				}
+			}
+		}
+	}
+}
+
 func TestResourceFieldDoesNotChangeDocumentPrompt(t *testing.T) {
 	t.Parallel()
 	for _, locale := range []string{"en", "fa"} {

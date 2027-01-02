@@ -13,6 +13,11 @@ job the first English reply had one literal fact and one citation. The
 dispatch settled as uncertain and the browser showed unavailable.
 The receipt contains no answer text. It cannot identify a character error.
 
+The [first typed run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53272377076)
+quoted the right identifier in the English incident view, but selected
+`hypotheses`. The browser correctly rejected it. The request originally
+put the question before the observations and all seven read outcomes.
+
 ## Decision
 
 When a request has a verified inventory binding and no guide, every
@@ -25,6 +30,11 @@ private `facts` section must choose a `field` before generating any text.
 - Other section kinds retain their text and citations without a field.
 
 A guide or a request without a binding keeps its existing grammar.
+On field-capable requests only, put the question after the read catalogue.
+Describe direct quotations as facts and limit multi-source instructions to
+the comparisons or explanations they support. Keep every input value
+unchanged. With an inventory binding, reject a standalone resource ID
+as a hypothesis, gap or next check. Do not relabel the section.
 All inputs retain the original resource identifier. No rule inspects
 question wording, locale, role, fixture values or specific handles to
 select a result. Preserve the byte, token and time limits. Recheck
