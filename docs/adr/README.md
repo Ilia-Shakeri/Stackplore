@@ -48,6 +48,30 @@ Records 0014–0016 are accepted version 2 target design from roadmap stage 0.
 Their acceptance does not ship a helper, HTTP route, migration, runtime profile
 or release. Implementation and source-bound proof remain in the active plan.
 
+[ADR-0026](0026-integration-releases.md) defines integration branches, alpha
+publication and maintainer approval for candidates, main and stable releases.
+
+[ADR-0027](0027-release-acceptance.md) sets the technical floor for 2.x and
+independent evaluation and pilot requirements for stable 3.x.
+
+[ADR-0028](0028-verified-resource-quotations.md) binds an explicit resource
+field selection to one authorized inventory observation.
+
+[ADR-0029](0029-blinded-claim-review.md) separates observations about
+an answer from the decision to accept it in the public evaluation.
+
+[ADR-0030](0030-inventory-fact-selection.md) requires a choice between a
+resource quotation and a prose fact before the processor generates text.
+
+[ADR-0031](0031-compact-fact-records.md) keeps flat observations typed
+and defines the four positions of a blinded review.
+
+[ADR-0032](0032-observation-citation-order.md) selects sources before prose,
+discourages repetition and compares two single statements in one decision.
+
+[ADR-0033](0033-direct-observation-replies.md) allows a direct observation
+or a full list with the same section and citation checks.
+
 ## Adding a record
 
 [ADR-0025](0025-common-evidence-metadata.md) permits lossless sharing of identical

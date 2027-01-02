@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Stackplore API
-  version: 2.0.0-alpha.8.38
+  version: 2.0.0-alpha.8.53
   description: Provider-neutral transport shapes for the versioned Stackplore HTTP API.
   license:
     name: Apache-2.0
@@ -3818,7 +3818,7 @@ components:
             - $ref: '#/components/schemas/RunbookReference'
             - type: 'null'
           description: Present only for selected document guidance. It is not a live observation or independent read authority.
-      description: Exact read family mapped to a fixed authorized witness view; no href, path or raw prose. Document witnesses require a fresh document read and cannot support facts sections.
+      description: Each read maps to a fixed authorized witness view without a URL, path or raw prose. Document witnesses require a fresh document read and may appear only in hypotheses and next_checks.
     AssistantReadCoverage:
       type: object
       additionalProperties: false
@@ -3875,7 +3875,7 @@ components:
           maxItems: 8
           items:
             $ref: '#/components/schemas/AssistantReadCoverage'
-      description: Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs; an explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts sections or enter the incident observation timeline.
+      description: Investigation requires fixed ordered coverage with record counts equal to actual citations. Explanation omits coverage for inventory-only runs. An explicitly selected document adds one guidance citation and a two-read coverage plan. All references share the admitted selected-resource scope and exact range. Document guidance cannot support facts or gaps or enter the incident observation timeline.
     AssistantRunResponse:
       oneOf:
         - $ref: '#/components/schemas/AssistantPendingResponse'

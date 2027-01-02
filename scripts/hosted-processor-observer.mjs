@@ -24,9 +24,10 @@ export function assertHostedObserverEnvironment(environment) {
   }
 }
 
-export function summarizeAnswerShape(sections) {
-  if (!Array.isArray(sections) || sections.length > 12) return [];
-  return sections.map((section) => {
+export function summarizeAnswerShape(sections, quotes = []) {
+  if (!Array.isArray(sections) || !Array.isArray(quotes) || sections.length + quotes.length > 12)
+    return [];
+  return [...quotes, ...sections].map((section) => {
     const citations = Array.isArray(section?.citations) ? section.citations.slice(0, 64) : [];
     const observation = citations.filter(
       (value) => typeof value === 'string' && /^e[1-9][0-9]{0,2}$/u.test(value),
@@ -34,8 +35,30 @@ export function summarizeAnswerShape(sections) {
     const guidance = citations.filter(
       (value) => typeof value === 'string' && /^g[1-9][0-9]{0,2}$/u.test(value),
     ).length;
+    let form = 'invalid';
+    if (section && typeof section === 'object' && Object.keys(section).length === 3) {
+      if (typeof section.text === 'string' && !Object.hasOwn(section, 'field')) form = 'literal';
+      if (
+        section.kind === 'facts' &&
+        section.field === 'resource_id' &&
+        !Object.hasOwn(section, 'text') &&
+        citations.length === 1 &&
+        observation === 1
+      )
+        form = 'resource_field';
+    }
+    if (
+      section?.kind === 'facts' &&
+      section.field === 'statement' &&
+      typeof section.text === 'string' &&
+      Object.keys(section).length === 4 &&
+      citations.length > 0 &&
+      citations.length === observation
+    )
+      form = 'statement';
     return {
       kind: sectionKinds.has(section?.kind) ? section.kind : 'invalid',
+      form,
       observation,
       guidance,
       other: citations.length - observation - guidance,
@@ -151,7 +174,7 @@ export async function startHostedProcessorObserver(environment, completionSignal
                   result.truncated === false && ['eos', 'word'].includes(result.stop_type);
                 const answer =
                   typeof result.content === 'string' ? JSON.parse(result.content) : null;
-                observation.section_shape = summarizeAnswerShape(answer?.sections);
+                observation.section_shape = summarizeAnswerShape(answer?.sections, answer?.quotes);
                 observation.sections = observation.section_shape.length;
                 observation.citation_count = observation.section_shape.reduce(
                   (sum, section) => sum + section.observation + section.guidance + section.other,

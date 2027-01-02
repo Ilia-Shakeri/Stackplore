@@ -63,6 +63,26 @@ async function logout(page: Page) {
   expect((await page.request.get('/api/v1/auth/session')).status()).toBe(401);
 }
 
+async function verifyDashboardLinks(page: Page) {
+  await expect(page.locator('.workspace-navigation a')).toHaveCount(6);
+  const links = page.locator(
+    '.workspace-navigation, .workspace-navigation a, .shell-tabs .shell-nav__link',
+  );
+  const delayed = await links.evaluateAll((items) =>
+    items.some((item) => {
+      const style = getComputedStyle(item);
+      const durations = style.transitionDuration.split(',').map(Number.parseFloat);
+      const delays = style.transitionDelay.split(',').map(Number.parseFloat);
+      return style.transitionProperty.split(',').some((property, index) => {
+        if (!['all', 'color', 'background', 'background-color'].includes(property.trim()))
+          return false;
+        return durations[index % durations.length] !== 0 || delays[index % delays.length] !== 0;
+      });
+    }),
+  );
+  expect(delayed, 'Dashboard link colors must switch with the navigation background').toBe(false);
+}
+
 async function verifyThemeControl(page: Page) {
   const trigger = themeMenuTrigger(page, locale);
   await trigger.focus();
@@ -169,6 +189,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(trend.locator('.trend-plot-scale')).toBeVisible();
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'dark');
+    await verifyDashboardLinks(page);
     await page.evaluate(() => {
       globalThis.scrollTo(0, 0);
     });
@@ -180,6 +201,7 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await chooseBrowserTheme(page, locale, 'light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     if (captureHostedFrontend) await auditFrontendPage(page, 'dashboard', locale, 'light');
+    await verifyDashboardLinks(page);
     await page.evaluate(() => {
       globalThis.scrollTo(0, 0);
     });
@@ -215,6 +237,16 @@ test(`normal ${locale}: setup, recent authentication, role boundaries, history a
     await choices.first().click();
     await expect(page.locator('#assistant-selected-resource')).toBeFocused();
     await expect(page.locator('.assistant textarea')).toBeVisible();
+    const ongoingBackgroundMotion = await page
+      .locator('.app-shell__mesh')
+      .evaluate((mesh) =>
+        mesh
+          .getAnimations({ subtree: true })
+          .some((animation) => animation.effect?.getTiming().iterations === Infinity),
+      );
+    expect(ongoingBackgroundMotion, 'The idle workspace must stop animating its background').toBe(
+      false,
+    );
     await page.locator('.assistant textarea').fill('Temporary browser question');
     await page
       .getByRole('button', { name: label('assistant.workspace.change'), exact: true })

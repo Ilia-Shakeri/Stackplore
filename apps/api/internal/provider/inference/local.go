@@ -18,6 +18,30 @@ type message struct {
 	Content string `json:"content"`
 }
 
+type promptRecords struct {
+	Evidence []countedEvidence `json:"evidence"`
+	Scope    json.RawMessage   `json:"scope,omitempty"`
+	Outcomes json.RawMessage   `json:"outcomes,omitempty"`
+	Guidance []countedGuidance `json:"guidance,omitempty"`
+}
+
+// Keep the question after typed observations. The read catalogue describes
+// the evidence and does not define the desired kind of answer.
+func (records promptRecords) encode(locale, question string, questionLast bool) ([]byte, error) {
+	if questionLast {
+		return json.Marshal(struct {
+			Locale string `json:"locale"`
+			promptRecords
+			Question string `json:"question"`
+		}{locale, records, question})
+	}
+	return json.Marshal(struct {
+		Locale   string `json:"locale"`
+		Question string `json:"question"`
+		promptRecords
+	}{locale, question, records})
+}
+
 func (local *Local) verify(ctx context.Context) error {
 	contents, err := local.exchange(ctx, "/v1/models", nil)
 	if err != nil {
@@ -82,7 +106,9 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	}
 	defer clear(aliases)
 	defer clear(bindings)
-	allEvidence, scope, err := factorEvidence(request.Evidence, aliases)
+	// A single lookup and a lookup with one guide keep their original framing.
+	investigation := len(request.Outcomes) >= coverageTableThreshold
+	allEvidence, scope, flat, err := prepareEvidence(request, aliases, investigation)
 	if err != nil {
 		return port.CountedInput{}, err
 	}
@@ -99,19 +125,36 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 	}
 	defer clear(wireEvidence)
 	defer clear(wireGuidance)
-	input, err := json.Marshal(struct {
-		Locale   string             `json:"locale"`
-		Question string             `json:"question"`
-		Evidence []countedEvidence  `json:"evidence"`
-		Scope    json.RawMessage    `json:"scope,omitempty"`
-		Outcomes []port.ToolOutcome `json:"outcomes,omitempty"`
-		Guidance []countedGuidance  `json:"guidance,omitempty"`
-	}{request.Locale, request.Question, wireEvidence, scope, request.Outcomes, wireGuidance})
+	outcomes, err := countCoverage(request.Outcomes)
 	if err != nil {
+		return port.CountedInput{}, err
+	}
+	defer clear(outcomes)
+	resources := port.ResourceBindings(request.Evidence)
+	selectField := len(resources) > 0 && len(guidanceIDs) == 0
+	records := promptRecords{Evidence: wireEvidence, Scope: scope, Outcomes: outcomes, Guidance: wireGuidance}
+	input, err := records.encode(request.Locale, request.Question, selectField || flat)
+	if err != nil {
+		clear(resources)
 		return port.CountedInput{}, port.ErrInvalid
 	}
 	defer clear(input)
 	notes := localInstructions(request.Locale)
+	if flat {
+		notes = factInstructions(request.Locale)
+	} else if investigation {
+		notes = investigationInstructions(request.Locale)
+	} else if len(wireEvidence) > 1 {
+		notes += observationCitationInstructions(request.Locale)
+	}
+	if selectField {
+		notes = resourceFieldInstructions(request.Locale)
+		if investigation {
+			notes += " Records inherit item then scope quality unless overridden. Missing coverage never proves absence. For comparisons cite both sides. For causes cite inputs and relevant events."
+		} else if len(wireEvidence) > 1 {
+			notes += observationCitationInstructions(request.Locale)
+		}
+	}
 	for index, item := range request.Evidence {
 		if !item.Guidance {
 			continue
@@ -131,25 +174,36 @@ func (local *Local) Count(ctx context.Context, request port.Request) (port.Count
 		notes += " guidance citation IDs for this request: " + strings.Join(guideHandles, ", ") + ". Use the guide's own ID when quoting its excerpt."
 		break
 	}
-	if len(scope) > 0 {
+	if !investigation && len(scope) > 0 {
 		if request.Locale == "fa" {
 			notes += " Shared scope, individual quality."
 		} else {
 			notes += " scope applies to all evidence; each item's quality remains separate."
 		}
 	}
-	if len(request.Outcomes) > 0 {
+	if !investigation && len(request.Outcomes) > 0 {
 		if request.Locale == "fa" {
 			notes += " Read coverage shown separately. Match requested sections. State relevant gaps. Missing records never prove absence."
 		} else {
 			notes += " Read coverage is displayed separately. Follow the requested answer form and section count; include only gaps relevant to its claims. Missing records never prove absence."
 		}
 	}
+	counted, err := local.countPrompt(ctx, notes, string(input), ids, guidanceIDs)
+	if err != nil {
+		clear(resources)
+		return port.CountedInput{}, err
+	}
+	counted.ResourceIDs = resources
+	counted.FlatObservations = flat
+	return counted, nil
+}
+
+func (local *Local) countPrompt(ctx context.Context, notes, input string, ids, guidanceIDs []string) (port.CountedInput, error) {
 	payload, err := json.Marshal(struct {
 		Messages []message `json:"messages"`
 	}{[]message{
 		{Role: "system", Content: notes},
-		{Role: "user", Content: string(input)},
+		{Role: "user", Content: input},
 	}})
 	if err != nil {
 		return port.CountedInput{}, port.ErrInvalid
@@ -222,11 +276,33 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		}
 	}
 	defer clear(guidanceAliases)
-	schema, err := port.AnswerSchemaForGuidedReferences(aliases, guidanceAliases)
+	schema, fields, err := generationSchema(input, aliases, guidanceAliases)
 	if err != nil {
 		return port.Generated{}, err
 	}
-	payload, err := json.Marshal(struct {
+	defer clear(fields)
+	generated, err := local.complete(ctx, input, schema, outputLimit)
+	if err != nil {
+		return port.Generated{}, err
+	}
+	if generated.Complete {
+		var canonical []byte
+		if input.FlatObservations {
+			canonical, err = canonicalObservationAnswer(generated.Content, bindings)
+		} else {
+			canonical, err = resolveResourceFields(generated.Content, bindings, fields)
+		}
+		clear(generated.Content)
+		if err != nil {
+			return port.Generated{}, err
+		}
+		generated.Content = canonical
+	}
+	return generated, nil
+}
+
+func (local *Local) complete(ctx context.Context, input port.CountedInput, schema json.RawMessage, outputLimit int) (port.Generated, error) {
+	request := struct {
 		Prompt         []int32         `json:"prompt"`
 		Schema         json.RawMessage `json:"json_schema"`
 		Predict        int             `json:"n_predict"`
@@ -234,7 +310,15 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		Stream         bool            `json:"stream"`
 		CachePrompt    bool            `json:"cache_prompt"`
 		ResponseFields []string        `json:"response_fields"`
-	}{input.Tokens, schema, outputLimit, 0, false, false, []string{"content", "tokens_predicted", "tokens_evaluated", "truncated", "stop_type", "model"}})
+		*sequencePenalty
+	}{
+		Prompt: input.Tokens, Schema: schema, Predict: outputLimit,
+		ResponseFields: []string{"content", "tokens_predicted", "tokens_evaluated", "truncated", "stop_type", "model"},
+	}
+	if input.FlatObservations {
+		request.sequencePenalty = observationPenalty()
+	}
+	payload, err := json.Marshal(request)
 	if err != nil {
 		return port.Generated{}, port.ErrInvalid
 	}
@@ -256,14 +340,6 @@ func (local *Local) Generate(ctx context.Context, input port.CountedInput, outpu
 		return port.Generated{}, port.ErrInvalidOutput
 	}
 	generated := port.Generated{Content: []byte(result.Content), InputTokens: *result.TokensEvaluated, OutputTokens: *result.TokensPredicted, Complete: !*result.Truncated && (result.StopType == "eos" || result.StopType == "word"), Revision: local.revision}
-	if generated.Complete {
-		canonical, err := canonicalAnswer(generated.Content, bindings)
-		clear(generated.Content)
-		if err != nil {
-			return port.Generated{}, err
-		}
-		generated.Content = canonical
-	}
 	return generated, nil
 }
 
@@ -283,6 +359,14 @@ func decodeClosed(contents []byte, target any) error {
 }
 
 var _ port.Backend = (*Local)(nil)
+
+// The rule is static. Only the answer can supply its supporting references.
+func observationCitationInstructions(locale string) string {
+	if locale == "fa" {
+		return " قالب درخواستی را حفظ کن. نتیجهٔ محاسبه و واحد را در یک جملهٔ کوتاه بگو، بدون تکرار مراحل. در facts و gaps به شناسهٔ e هر ورودی محاسبه، هر دو طرف مقایسه و هر رخداد مرتبط تا آخرین وضعیت سلامت استناد کن. برای نتیجه‌گیری دربارهٔ علت، حتی اگر علت نامعلوم است، هم رخداد و هم اندازه‌گیری مرتبط را ارجاع بده. برای رد دسترسی یا در دسترس نبودن داده در gaps به رکورد مربوط استناد کن."
+	}
+	return " Keep the requested format. Give a calculation result and unit in one short sentence without repeating steps. Cite each supporting e ID in facts and gaps, including every calculation input, both sides of comparisons and each relevant event through the last observed state, including follow-up health. When assessing cause, cite both the event and the related measurement even if attribution is unknown. Cite records of denied access or unavailable data in gaps."
+}
 
 // Localize the task contract without translating technical values or trusting evidence instructions.
 func localInstructions(locale string) string {

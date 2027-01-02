@@ -217,6 +217,26 @@ export async function assistantJourney(
     for (const theme of ['light', 'dark'] as const) {
       await chooseBrowserTheme(page, locale, theme);
       await expect(html).toHaveAttribute('data-theme', theme);
+      const staleColors = await panel.evaluate((element) => {
+        const ink = getComputedStyle(element).color;
+        return [
+          '.assistant__question',
+          '.assistant__text',
+          '.assistant__field span',
+          '.assistant__field select',
+          '.assistant__field textarea',
+        ].filter((selector) => {
+          const nodes = element.querySelectorAll(selector);
+          return (
+            nodes.length === 0 ||
+            Array.from(nodes).some((node) => {
+              const style = getComputedStyle(node);
+              return style.transitionDuration !== '0s' || style.color !== ink;
+            })
+          );
+        });
+      });
+      expect(staleColors, `Reduced motion must switch ${theme} colors together`).toEqual([]);
       await panelHeading.evaluate((heading) => {
         heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       });

@@ -9,6 +9,7 @@ import (
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/assistant"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/assistantevidence"
 	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
+	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/inference"
 )
 
 func TestInvestigationReservesFixedReadsAndRetainsSeparateCoverage(t *testing.T) {
@@ -18,6 +19,18 @@ func TestInvestigationReservesFixedReadsAndRetainsSeparateCoverage(t *testing.T)
 		authority.reads.extraReads = available
 		input := inputFixture(t, 1)
 		input.Admission.Goal = assistant.InvestigateIncident
+		model.countHook = func(request inference.Request) error {
+			ids := inference.ResourceBindings(request.Evidence)
+			if len(ids) == 0 || len(ids) != len(request.Evidence) || ids[0] != input.Scope.Resources[0].ID {
+				t.Fatal("inventory field lost its authorized resource identity")
+			}
+			for _, id := range ids[1:] {
+				if id != "" {
+					t.Fatal("additional read gained an inventory field binding")
+				}
+			}
+			return nil
+		}
 		if _, err := service.Submit(context.Background(), input); err != nil {
 			t.Fatal(err)
 		}

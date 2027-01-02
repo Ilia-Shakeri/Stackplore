@@ -194,9 +194,11 @@ func assistantReply(snapshot assistantservice.Snapshot, owner, id string) (assis
 		return assistantReplyJSON{}, assistant.ErrUnavailable
 	}
 	documents := 0
+	var guideID string
 	for _, ref := range snapshot.Citations {
 		if ref.Kind == "document" {
 			documents++
+			guideID = ref.ID
 		}
 	}
 	if documents > 1 {
@@ -252,15 +254,10 @@ func assistantReply(snapshot assistantservice.Snapshot, owner, id string) (assis
 	if inference.ValidateAnswer(answer, allowed) != nil {
 		return assistantReplyJSON{}, assistant.ErrUnavailable
 	}
-	for _, section := range answer.Sections {
-		if section.Kind != inference.SectionFacts {
-			continue
-		}
-		for _, id := range section.Citations {
-			for _, citation := range citations {
-				if citation.ID == id && citation.Kind == "document" {
-					return assistantReplyJSON{}, assistant.ErrUnavailable
-				}
+	if hasDocument {
+		for _, section := range answer.Sections {
+			if !section.Kind.AllowsGuidance() && slices.Contains(section.Citations, guideID) {
+				return assistantReplyJSON{}, assistant.ErrUnavailable
 			}
 		}
 	}

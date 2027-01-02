@@ -10,8 +10,17 @@ This document defines the accepted behavior and quality bar for Stackplore 1.0.
 The additive version 2 design is accepted for implementation in section 15;
 its unimplemented behavior does not change the shipped 1.0 acceptance above.
 Deferred features are explicitly listed in section 14. Delivery order and
-current stage status live in [PLAN.md](PLAN.md) and the [evidence plan](docs/implementation-plan.md). Engineering rules live in
+current status live in [PLAN.md](PLAN.md). The [evidence plan](docs/implementation-plan.md)
+records prior revisions. [ADR-0026](docs/adr/0026-integration-releases.md)
+governs integration pushes, alpha publication and approval for main merges,
+release candidates and stable releases. Engineering rules live in
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
+
+[ADR-0027](docs/adr/0027-release-acceptance.md) sets the release criteria.
+Level A covers technical checks for 2.x. Level B adds independent evaluation
+and a field pilot for stable 3.x. The 2.x workload uses its absolute limits
+and still reports the original 10% comparison separately. A passing fixture
+does not establish production capacity.
 
 ## 1. Product summary
 

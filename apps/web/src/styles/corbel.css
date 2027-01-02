@@ -204,6 +204,7 @@
   background: var(--sp-well);
 }
 
+/* Link text must change in the same frame as the navigation background. */
 .workspace-navigation a,
 .settings-nav__link,
 .help-topics a {
@@ -214,7 +215,6 @@
   color: var(--sp-text-muted);
   font-size: var(--sp-font-size-sm);
   font-weight: var(--sp-font-weight-semibold);
-  transition: color var(--sp-duration-normal) var(--sp-ease-standard);
 }
 
 .workspace-navigation a[aria-current='page'],
@@ -283,9 +283,6 @@
   font-size: 0.8125rem;
   font-weight: var(--sp-font-weight-semibold);
   white-space: nowrap;
-  transition:
-    background-color var(--sp-duration-normal) var(--sp-ease-standard),
-    color var(--sp-duration-normal) var(--sp-ease-standard);
 }
 
 .segmented input:checked + span {
@@ -585,7 +582,6 @@ section:has(> .workspace-shortcuts) > h2 {
   font-size: var(--sp-font-size-sm);
   font-weight: var(--sp-font-weight-semibold);
   text-decoration: none;
-  transition: background-color var(--sp-duration-fast) var(--sp-ease-standard);
 }
 
 .resource-detail-links a:hover {

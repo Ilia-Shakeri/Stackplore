@@ -264,12 +264,14 @@ export const parseAssistantRunResponse = (
     )
   )
     return fail();
-  const documentCount = citations.filter((citation) => citation.kind === 'document').length;
+  const documents = citations.filter((citation) => citation.kind === 'document');
+  const documentCount = documents.length;
   if (
     documentCount > 1 ||
     (run.goal === 'explain_resource' && citations.length !== 1 + documentCount)
   )
     return fail();
+  const guideId = documents[0]?.id;
   let coverage: AssistantReadCoverage[] | undefined;
   if (run.goal === 'investigate_incident' || documentCount > 0) {
     coverage = parseCoverage(response.coverage, citations, run.scope.window_minutes, run.goal);
@@ -290,10 +292,10 @@ export const parseAssistantRunResponse = (
     )
       return fail();
     if (
-      section.kind === 'facts' &&
-      ids.some((id) =>
-        citations.some((citation) => citation.id === id && citation.kind === 'document'),
-      )
+      section.kind !== 'hypotheses' &&
+      section.kind !== 'next_checks' &&
+      guideId !== undefined &&
+      ids.includes(guideId)
     )
       return fail();
     return { kind: section.kind, text: section.text, citations: ids };

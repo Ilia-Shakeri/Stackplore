@@ -11,6 +11,9 @@ guidance, private bindings and final gateway validation remain unchanged.
 Optional byte-identical quality/pagination sharing follows
 [ADR-0025](0025-common-evidence-metadata.md); reconstructed evidence remains complete.
 
+[ADR-0031](0031-compact-fact-records.md) uses the owning handle for
+strictly decoded flat observations.
+
 ## Context
 
 The real five-read workflow succeeds at `4eb5d7e`. Another hosted CPU run at

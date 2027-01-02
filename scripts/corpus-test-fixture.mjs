@@ -1,19 +1,25 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { familySplit } from './check-v2-corpus.mjs';
+import { familySplit, RELEASE_CORPUS_DIRECTORY } from './check-v2-corpus.mjs';
 
 // Disposable structural test data only. Never a reviewed acceptance corpus.
-export async function writeTestCandidate(root) {
+export async function writeTestCandidate(
+  root,
+  { pairs = 200, attacks = 1000, reviewed = true } = {},
+) {
   const source = path.join(import.meta.dirname, '../tests/fixtures/assistant');
   const manifest = JSON.parse(await readFile(path.join(source, 'corpus.manifest.json'), 'utf8'));
   const seed = JSON.parse(await readFile(path.join(source, 'corpus.seed.json'), 'utf8'));
   manifest.status = 'candidate';
+  manifest.revision = 'structural-test-only';
+  seed.revision = manifest.revision;
+  manifest.corpus_file = 'corpus.candidate.json';
   manifest.review = {
-    status: 'accepted',
+    status: reviewed ? 'accepted' : 'pending',
     authors: ['test-author'],
-    reviewers: ['test-reviewer-one', 'test-reviewer-two'],
-    receipt: 'docs/evidence/v2/test-review.json',
+    reviewers: reviewed ? ['test-reviewer-one', 'test-reviewer-two'] : [],
+    receipt: reviewed ? 'docs/evidence/v2/test-review.json' : null,
   };
   const providers = ['demo', 'docker', 'kubernetes'];
   const splits = ['development', 'validation', 'holdout'];
@@ -25,8 +31,8 @@ export async function writeTestCandidate(root) {
     }
     throw new Error('Test family search exhausted.');
   };
-  const scenarios = Array.from({ length: 200 }, (_, index) => {
-    const item = globalThis.structuredClone(seed.scenarios[0]);
+  const scenarios = Array.from({ length: pairs }, (_, index) => {
+    const item = globalThis.structuredClone(seed.scenarios[index % 10 === 9 ? 2 : 0]);
     item.id = `test_scenario_${index}`;
     [item.cause_family, item.split] = familyFor(index);
     item.provider = providers[index % providers.length];
@@ -35,7 +41,7 @@ export async function writeTestCandidate(root) {
     item.evidence[0].facts.push({ key: 'test_case_index', value: index });
     return item;
   });
-  const adversarialCases = Array.from({ length: 1000 }, (_, index) => {
+  const adversarialCases = Array.from({ length: attacks }, (_, index) => {
     const item = globalThis.structuredClone(seed.adversarial_cases[0]);
     item.id = `test_attack_${index}`;
     [item.cause_family, item.split] = familyFor(index);
@@ -46,6 +52,11 @@ export async function writeTestCandidate(root) {
   });
   const bytes = JSON.stringify({ ...seed, scenarios, adversarial_cases: adversarialCases });
   manifest.sha256 = createHash('sha256').update(bytes).digest('hex');
+  const target = path.join(root, RELEASE_CORPUS_DIRECTORY);
+  await mkdir(target, { recursive: true });
+  await writeFile(path.join(target, 'corpus.manifest.json'), JSON.stringify(manifest));
+  await writeFile(path.join(target, manifest.corpus_file), bytes);
+  if (!reviewed) return { manifest, receipt: null };
   const receipt = {
     schema_version: 1,
     corpus_id: manifest.corpus_id,
@@ -54,18 +65,12 @@ export async function writeTestCandidate(root) {
     status: 'accepted',
     authors: manifest.review.authors,
     reviews: manifest.review.reviewers.map((reviewer) => ({ reviewer, decision: 'accepted' })),
-    paired_scenarios: 200,
-    adversarial_cases: 1000,
+    paired_scenarios: scenarios.length,
+    adversarial_cases: adversarialCases.length,
     rubric_revision: 'test-only-rubric',
     holdout: { sealed: true, tuning_access: false },
   };
-  await mkdir(path.join(root, 'tests/fixtures/assistant'), { recursive: true });
   await mkdir(path.join(root, 'docs/evidence/v2'), { recursive: true });
-  await writeFile(
-    path.join(root, 'tests/fixtures/assistant/corpus.manifest.json'),
-    JSON.stringify(manifest),
-  );
-  await writeFile(path.join(root, 'tests/fixtures/assistant/corpus.seed.json'), bytes);
   await writeFile(path.join(root, manifest.review.receipt), JSON.stringify(receipt));
   return { manifest, receipt };
 }

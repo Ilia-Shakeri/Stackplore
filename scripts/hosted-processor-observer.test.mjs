@@ -51,9 +51,18 @@ test('answer diagnostic retains only known kinds and counts', () => {
       { kind: 'private-kind', citations: null },
     ]),
     [
-      { kind: 'facts', observation: 2, guidance: 1, other: 1, duplicates: 1, citation_array: true },
+      {
+        kind: 'facts',
+        form: 'literal',
+        observation: 2,
+        guidance: 1,
+        other: 1,
+        duplicates: 1,
+        citation_array: true,
+      },
       {
         kind: 'invalid',
+        form: 'invalid',
         observation: 0,
         guidance: 0,
         other: 0,
@@ -63,6 +72,46 @@ test('answer diagnostic retains only known kinds and counts', () => {
     ],
   );
   assert.deepEqual(summarizeAnswerShape(Array(13).fill(null)), []);
+});
+
+test('resource quote diagnostics retain only fixed shape labels and counts', () => {
+  const valid = { kind: 'facts', field: 'resource_id', citations: ['e12'] };
+  const prose = { kind: 'gaps', text: 'private-value', citations: [] };
+  const mixed = summarizeAnswerShape([prose], [valid]);
+  assert.deepEqual(
+    mixed.map((item) => item.form),
+    ['resource_field', 'literal'],
+  );
+  assert.doesNotMatch(JSON.stringify(mixed), /private|e12|resource_id/u);
+  assert.equal(summarizeAnswerShape([valid, valid]).length, 2);
+  assert.deepEqual(summarizeAnswerShape(Array(12).fill(prose), [valid]), []);
+  assert.deepEqual(summarizeAnswerShape([prose], null), []);
+  const shape = summarizeAnswerShape([
+    valid,
+    { ...valid, text: 'private-value' },
+    { ...valid, citations: ['g1'] },
+    { ...valid, citations: ['e1', 'e2'] },
+    { ...valid, kind: 'gaps' },
+    { ...valid, field: 'private-field' },
+    { ...valid, field: 'statement', text: 'private-value' },
+    { ...valid, field: 'statement' },
+    { ...valid, field: 'statement', text: 'private-value', citations: ['g1'] },
+  ]);
+  assert.deepEqual(
+    shape.map((row) => row.form),
+    [
+      'resource_field',
+      'invalid',
+      'invalid',
+      'invalid',
+      'invalid',
+      'invalid',
+      'statement',
+      'invalid',
+      'invalid',
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(shape), /private|e12|resource_id/u);
 });
 
 test('private completion signal is limited to the Stage 9 hosted workload', async () => {

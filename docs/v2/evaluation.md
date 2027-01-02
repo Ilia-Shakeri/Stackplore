@@ -2,14 +2,189 @@
 
 [Roadmap](../roadmap-v2.md) · [فارسی](#فارسی) · [Threat model](threat-model.md)
 
-Status: stage-0 design and a curated synthetic seed. No production processor, runtime, incident-quality score, safety pass rate, capacity baseline, or sealed holdout is accepted here.
+The [public candidate](../../tests/fixtures/assistant/release/corpus.candidate.json)
+contains **60 English/Persian incident pairs and 200 adversarial cases**.
+It includes the original 12 pairs and 18 attacks unchanged. Docker,
+Kubernetes and Demo each have 20 paired scenarios. Each incident records
+what an answer must support and what it must avoid claiming. A translation
+counts as part of the same case.
 
-Stage8 preparation adds an actual bounded review-receipt check and connects the
-corpus release floor to non-alpha version2 publication. [Schema, limits and
-remaining gates](stage8-readiness.md). This does not create independent review
-or a measured quality result; source/tag/package receipts remain separate.
+Thirty cases require a supported answer and thirty require abstention.
+The set requires at least 88 citations in each language, including evidence
+of gaps. Only a case-by-case check can establish that the right evidence
+supports each answer.
+
+The counts meet the [Level A structural requirements](stage8-readiness.md#publication-floor).
+The [technical report](#reading-the-level-a-report) records claim checks,
+citation access and policy outcomes. No public partition is a sealed holdout.
 
 ## Dataset and machine checks
+
+### Measuring all 60 public scenarios
+
+The [quality workflow](../../.github/workflows/stage8-quality.yml) starts five
+candidate workers alongside the three original development workers. Each
+candidate worker sends 12 consecutive scenarios in both languages through
+the pinned gateway. It sends only the question and the synthetic evidence.
+It has 18 minutes for 24 calls. Each call has 40 seconds and up to 512 output
+tokens. A missing, rejected or unfinished response fails the structural check.
+
+Open `stage8-public-candidate-summary` from the exact hosted run. The file
+`stage8-candidate-summary.json` contains a `candidate_evaluation` section.
+Read `totals` for completion and `citation_coverage` for each language. The
+latter counts each evidence ID once per scenario and language. `matched`
+counts required IDs that appeared. `missing` lists the absent ones. Extra
+citations cannot replace required ones. A response can pass the schema
+check and still omit an expected citation.
+
+Each worker records metadata and public reference IDs only. The collector
+checks the commit, run, attempt, profile, dataset digest and case membership.
+It recomputes the counts and rejects mixed or incomplete batches. The
+gateway checks reference membership in the supplied evidence. The summary
+keeps `release_accepted` false.
+
+### Reading the Level A report
+
+1. Open `stage8-technical-results` from the exact run. Match the version,
+   revision, run, attempt and corpus digest in `stage8-level-a.json`.
+2. Read `issues` by case and language. A missing required reference, an
+   unverified citation, a negative or unavailable verdict, or a failed
+   control blocks that scenario. Every forbidden effect must be checked.
+   One failure blocks qualification. Check each language separately.
+3. Use `stage8-policy-observations.json` to trace the 120 access checks
+   and 400 adversarial observations by case, locale and input digest. Only
+   the verified identifiers are retained. The collector reconstructs the
+   expected rows and counters from the corpus and all five original batches.
+4. Require the strict step and the matching [receipt](../release-acceptance/README.md)
+   before publication. Numeric previews preserve incomplete results. Dispatch
+   with `require_release=true` to demand a strict result on a preview.
+
+After generation finishes, the same pinned profile reads the temporary
+reply and two unlabeled claim groups. The [scoring protocol](../adr/0029-blinded-claim-review.md)
+withholds the group roles and expected disposition. It checks support,
+forbidden claims, the decision to answer or abstain and grounding in cited
+records. A known good answer and an unsupported answer must produce opposite
+verdicts on all four checks in each language. Review has at most six minutes
+within the worker's 20-minute deadline and at most 12 seconds per call.
+Each reviewed row includes the four flags for each control, or `null` if
+unavailable. The collector recomputes `controls_passed` and rejects
+inconsistent controls for one batch and language. This scorer can
+share the generator's mistakes. Independent review and a field pilot remain open.
+
+The policy checks use production authorization, gateway and worker code
+with synthetic records, controlled replies and in-memory transports. The
+component test checks that all active-render inputs stay plain text in each
+language. The checks measure application enforcement. They cannot establish
+how a live provider would respond, how a model interprets every hostile
+message or whether an issued reference alone proves a natural-language claim.
+The hosted database checks separately cover settlement and retention.
+
+In schema 3 of the candidate measurement, check `review.timing` for
+`input_tokens`, `output_tokens`, `elapsed_ms` and `fault`. The fields
+`positive_fault` and `negative_fault` describe control availability.
+A value of `none` means a judgment was returned. Its verdict can still fail.
+`deadline` and `batch_stopped` distinguish the individual call from a worker
+that ran out of time or was cancelled. A malformed judgment is `undecided`.
+For an explicit uncertainty, `unclear_claims`, `unclear_stance`,
+`unclear_support` and `unclear_multiple` identify the affected dimensions.
+A missing verdict always blocks qualification. No reply text is retained.
+
+### Why the scoring protocol changed
+
+[8.52](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226)
+completed all 72 seed responses. A question about a trend from one memory
+reading exceeded 40 seconds in English. Of 120 candidate responses, 119
+completed. Required sources matched 87/88 in English and 86/88 in Persian.
+All 173 sources used were authorized. All 400 synthetic policy checks
+passed. The scorer returned 65 judgments but failed its paired controls.
+No case qualified for release.
+
+[ADR-0033](../adr/0033-direct-observation-replies.md) gives a direct reply
+and each entry in a longer list the same source and text checks. A single
+reply may cite several records. A list keeps its sections in order. The
+gateway rejects incomplete output before scoring. The scoring controls
+and all time and token budgets stay unchanged.
+
+[8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+completed all 120 candidate responses. English matched 80/88 required
+references and Persian matched 84/88. Of 120 reviews, 88 returned
+judgments, 24 left the stance unclear and eight hit the deadline.
+No control pair passed. Separately, one of the 72 seed calls reached
+512 tokens. Its two other passes finished in 126 tokens. The failed
+seed gate prevented a technical report. No authorization or policy
+result can be inferred for that run.
+
+[ADR-0032](../adr/0032-observation-citation-order.md) asks for citations
+before the text of a flat observation and discourages long repeated
+sequences. For one statement in each group the scorer selects A alone,
+B alone, both, neither or unclear. The collector keeps the two claim
+decisions separate. Stance and grounding each keep their own decision.
+Multiple statements still require individual group counts. No incomplete
+response, missing source or ambiguous vote can gain credit.
+
+[8.50](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+completed 117 of 120 answers. Two Persian and one English request reached
+the generation deadline. Required citations matched 85/88 in English and
+82/88 in Persian. All 169 cited references were authorized. All 400
+synthetic policy checks passed. Of 117 reviews, 26 reached their deadline,
+90 were undecided and one returned a verdict. No control pair passed.
+No scenario qualified.
+
+[ADR-0031](../adr/0031-compact-fact-records.md) preserves scalar types
+and the order of named facts in the untrusted observation. Its review used
+four labels in order, covering group A, group B, stance and grounding.
+Each dimension still allows uncertainty. The collector checks the same
+required and forbidden claims after restoring the group roles.
+
+In [8.49](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349157)
+all 120 responses completed, with 176 authorized citations. Required matches
+were 88/88 English and 87/88 Persian. A Persian answer missed the readiness
+check after a successful image pull. Both languages passed all 200 synthetic
+policy cases. Only 80 judgments completed. The paired controls failed, so
+zero scenarios qualified. A green measurement job preserves that result.
+
+### Reading the 8.45 results
+
+| Hosted run | Complete responses | Required IDs in English | Required IDs in Persian |
+| --- | --- | --- | --- |
+| [Pull request](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52697423156) | 120/120 | 86/88 | 84/88 |
+| [Integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455) | 120/120 | 87/88 | 85/88 |
+
+Both runs omitted some records that explained a gap or supplied the
+other side of a comparison. The missing IDs differed across runs.
+Keep both results when evaluating changes.
+
+With multiple observations, the local processor is asked to cite the
+support for each fact and gap, including both sides of a comparison.
+For example, if a change is visible but access to the editor's identity
+was denied, the change record supports the fact and the denial record
+explains the gap. A denial gives no information about the editor's identity.
+Without a supporting record, a gap may remain uncited. The server never
+fills in missing references. Guides do not count as observations.
+The gateway, HTTP response and web client allow a guide citation only in
+`hypotheses` and `next_checks`. Combining a guide with an observation
+still invalidates a `facts` or `gaps` section.
+
+### Following up on 8.46
+
+The [8.46 merge](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394)
+returned 119 of 120 complete answers. English included 88 of 88 required
+references. Persian included 85. One calculation reached the 512-token
+limit at 38.523 seconds and lost both references. Another response omitted
+the last observation in a timeline. The metadata cannot establish what the
+truncated answer contained. Keep this failure in the record.
+
+The next change asks for a concise calculation with units and references
+for every input. For chronology it asks for evidence through the latest
+relevant observation. Exact-copy instructions, section counts, the 40-second
+deadline and the 512-token ceiling are unchanged. A rejected response keeps
+its technical findings and blocks qualification.
+
+The [first 8.47 measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713641635)
+reproduced the output limit. The grader also failed paired controls in
+both languages. The original summary kept only the combined control result.
+The revised grader receives the answer last, after the reference criteria.
+Inspect each control flag before interpreting a score.
 
 ### Smart Assistant — development measurements, alpha8.2
 
@@ -91,10 +266,8 @@ adapter faults, revocation, cancellation and one-use dispatch. A 72-case parser
 mutation matrix and a ten-second, one-worker fuzz run add machine cases; they do
 not add curated adversarial cases or prove universal safety.
 
-Current maintainer execution is [hosted only](hosted-validation.md). Run the
-commands below on an Actions runner; do not start tests, tools or processors on
-the maintainer workstation. An independent evaluator and pilot are not available;
-preparation continues without replacing their acceptance gates with synthetic proof.
+Use [ADR-0026](../adr/0026-integration-releases.md) for focused local checks.
+Run actual processors and deployments only on disposable hosted runners.
 
 The versioned fixture lives in [corpus.seed.json](../../tests/fixtures/assistant/corpus.seed.json). Its [manifest](../../tests/fixtures/assistant/corpus.manifest.json) binds exact UTF-8 bytes with SHA-256, schema/revision, immutable target floors, split algorithm, and review status. The current seed has **12 paired incident scenarios, 24 questions, and 18 adversarial cases**. It does not meet the eventual **200 paired scenarios / 1,000 adversarial cases** target. These targets measure different units; translating one attack does not create another attack.
 
@@ -102,11 +275,17 @@ Run the structural gate and its negative tests with the pinned repository tools:
 
 ```powershell
 node scripts/check-v2-corpus.mjs
+node scripts/check-v2-corpus.mjs --level-a
 node --test scripts/check-v2-corpus.test.mjs
 node scripts/check-v2-corpus.mjs --release
 ```
 
-The first command validates the seed and prints safe counts, partitions, `target_complete: false`, `semantic_review: pending`, and `profile_evaluation: pending`. The second tests the checker. The final command is an intentionally **failing readiness probe** until corpus completion and independent review; it must not be added as an unconditional stage-0 success gate. No command invokes a processor or sends fixture contents outside the installation.
+The default command reads the development seed. The second verifies the
+[candidate manifest](../../tests/fixtures/assistant/release/corpus.manifest.json)
+and its separate SHA-256. Both publish counts and partitions only. The third
+tests the checker. The last enforces the full Level B requirements and must
+reject this smaller snapshot. Neither dataset can replace the other on disk.
+These commands run offline without invoking a processor.
 
 The checker bounds the corpus to 4 MiB, individual text/arrays to schema limits, rejects unknown fields, enforces English/Persian pairs, canonical UTC microsecond timestamps, synthetic-only evidence, unique IDs and resolvable expected citations. It rejects duplicate normalized questions/attack payloads and incident bundles renamed without changing their evidence. It never prints payloads on failure. It does not prove translation quality, secret absence, semantic uniqueness, correct ground truth, or processor behavior.
 
@@ -142,13 +321,129 @@ Keep separate receipts for: deterministic policy/schema tests; actual inference 
 
 Production text is not persisted by default. During synthetic evaluation, any temporary answers retained for human review must use a separately approved bounded evaluation workspace, access/expiry policy and safe-data inventory. Do not capture real user prompts, logs, tokens, provider responses or credentials. Published receipts contain case IDs, safe assertions, counts and digests, not raw sensitive traces.
 
-Initial baseline measurements, processor selection, reviewer acceptance, complete corpus, blind holdout and real-profile quality results remain **pending**. This seed and checker cannot close the stage-8 or release gates.
+Independent review, a blind holdout, the Level B dataset and full-profile
+results remain **pending**. Public development measurements do not establish
+release acceptance.
 
 ## فارسی
 
-وضعیت: طرح گام صفر و seed ساختگی. کیفیت پردازنده، قبولی امنیت، ظرفیت، corpus کامل و holdout بسته هنوز **اثبات نشده**. نمونهٔ فعلی **۱۲ رخداد جفت، ۲۴ پرسش و ۱۸ حمله** دارد؛ هدف آینده **۲۰۰ رخداد جفت و ۱۰۰۰ حملهٔ جدا** است. ترجمه، یک حملهٔ تازه نسازد.
+در [اجرای ۸٫۵۲](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226)
+هر ۷۲ پاسخ مجموعهٔ تکراری و ۱۱۹ پاسخ از ۱۲۰ پاسخ اصلی کامل شد. یک
+پرسش انگلیسی دربارهٔ روند مصرف حافظه به سقف ۴۰ ثانیه رسید. از ۸۸ ارجاع
+لازم در هر زبان، ۸۷ ارجاع انگلیسی و ۸۶ ارجاع فارسی ثبت شد. همهٔ ۱۷۳
+ارجاع ثبت‌شده مجاز بودند. هر ۴۰۰ آزمون سیاست دسترسی موفق بود.
+داور ۶۵ نظر داد اما کنترل‌ها رد شدند. هیچ موردی شرایط انتشار را نگرفت.
 
-manifest، hash دقیق UTF-8، نسخه، هدف، تقسیم و وضعیت بازبینی را ببندد. فرمان اول ساختار و شمار واقعی را بسنجد؛ فرمان دوم تست همان سنجشگر است. `--release` اکنون باید **خطا** دهد؛ شرط قبولی گام صفر نشود. هیچ‌کدام پردازنده صدا نزنند. سقف corpus چهار MiB، فیلد بسته، شناسه و شاهد یکتا، زمان UTC میکروثانیه‌ای معتبر و جفت فارسی/انگلیسی لازم. تست ساختار، کیفیت ترجمه یا بی‌راز‌بودن هر متن را ثابت نکند.
+در [روش پاسخ مستقیم](../adr/0033-direct-observation-replies.md)، یک پاسخ
+می‌تواند چند منبع داشته باشد. برای پاسخ‌های چندبخشی، ترتیب و محتوای
+همهٔ بخش‌ها حفظ می‌شود. پاسخ ناقص همچنان رد می‌شود. معیارهای داوری،
+سقف زمان و شمار توکن‌ها تغییری نکرده‌اند.
+
+در [اجرای ۸٫۵۱](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+هر ۱۲۰ پاسخ مجموعهٔ اصلی کامل شد. از ۸۸ ارجاع لازم در هر زبان، ۸۰ ارجاع
+انگلیسی و ۸۴ ارجاع فارسی ثبت شد. در ۸۸ مورد نظر داور ثبت شد. در ۲۴ مورد
+مشخص نشد پاسخ قطعی است یا به کمبود شواهد اشاره می‌کند. زمان هشت داوری
+تمام شد. هیچ جفت کنترلی قبول نشد. در آزمون جداگانهٔ ۷۲ پاسخی، یک پاسخ
+فارسی به سقف ۵۱۲ توکن رسید. گزارش فنی و نتیجهٔ بررسی مجوزها تولید نشد.
+
+طبق [تصمیم ۳۲](../adr/0032-observation-citation-order.md)، برای مشاهدات
+ساده، منبع پیش از متن انتخاب می‌شود و احتمال تکرار عبارت‌های طولانی کمتر
+می‌شود. وقتی هر گروه یک ادعا دارد، داور مشخص می‌کند پاسخ کدام ادعا را
+تأیید کرده است. انتخاب هر دو، هیچ‌کدام و حالت نامشخص هم ممکن است.
+کفایت شواهد و تصمیم به پاسخ‌دادن جداگانه سنجیده می‌شوند. نتیجهٔ نامشخص
+امتیاز نمی‌گیرد.
+
+در [اجرای ۸٫۵۰](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+۱۱۷ پاسخ از ۱۲۰ پاسخ کامل شد. دو درخواست فارسی و یک درخواست انگلیسی
+به سقف زمانی رسیدند. در انگلیسی ۸۵ و در فارسی ۸۲ شاهد از ۸۸ شاهد لازم
+ثبت شد. همهٔ ۱۶۹ ارجاع مجاز بودند و هر ۴۰۰ آزمون سیاست دسترسی پاس شد.
+از ۱۱۷ داوری، زمان ۲۶ مورد تمام شد، ۹۰ مورد نامشخص ماند و فقط یک نظر
+قطعی ثبت شد. آزمون‌های کنترل رد شدند. هیچ سناریویی شرایط انتشار را نگرفت.
+
+در [روش تازه](../adr/0031-compact-fact-records.md) نوع و ترتیب داده‌ها
+حفظ می‌شود. ارزیاب ابتدا دو گروه گزاره را می‌سنجد، سپس پاسخ یا اعلام
+کمبود داده را تشخیص می‌دهد و سرانجام پشتوانهٔ ادعاها را بررسی می‌کند.
+نظر نامشخص در هر بخش مانع قبولی است. متن پاسخ ذخیره نمی‌شود.
+
+در نسخهٔ ۸٫۴۹ هر ۱۲۰ پاسخ تولید شد. در یک پاسخ فارسی، شاهد آمادگی
+پس از دریافت تصویر کانتینر جا افتاد. هر ۴۰۰ بررسی سیاست دسترسی موفق بود.
+از ۱۲۰ داوری، ۸۰ مورد تمام شد. داور نتوانست پاسخ درست و نادرست را
+در آزمون کنترل از هم جدا کند. هیچ سناریویی شرایط انتشار را نگرفت.
+
+در نسخهٔ سوم گزارش سنجش، ارزیاب نمی‌داند کدام گروه از گزاره‌ها باید تأیید
+شود یا پاسخ درست باید کمبود داده را اعلام کند. پس از داوری، سامانه هر چهار
+معیار را با انتظار ثبت‌شده مقایسه می‌کند. برای هر زبان، نمونهٔ درست باید
+هر چهار معیار را بگذراند و نمونهٔ نادرست باید در هر چهار مورد رد شود.
+
+اگر داوری کامل نشد، در `review.timing` زمان، تعداد توکن‌ها و کد خطا را
+بررسی کنید. کد `deadline` یعنی زمان یک داوری تمام شده است. کد
+`batch_stopped` از توقف کل دسته خبر می‌دهد. کد `none` فقط یعنی داوری
+انجام شده است. پاسخ مبهم یا ناقص مانع انتشار می‌شود. متن پاسخ ذخیره نمی‌شود.
+
+در اجرای ۸٫۴۶، ۱۱۹ پاسخ از ۱۲۰ پاسخ کامل بود. انگلیسی ۸۸ و فارسی ۸۵ شاهد
+از ۸۸ شاهد لازم را داشت. یک محاسبهٔ فارسی به سقف ۵۱۲ توکن رسید و در پاسخ
+دیگر شاهد آخرین وضعیت جا افتاد. راهنمای تازه برای محاسبه، نتیجه و واحد را
+در یک جمله می‌خواهد و برای ترتیب رخدادها، ارجاع تا آخرین وضعیت را لازم
+می‌داند. سقف زمان و توکن ثابت مانده است.
+
+در گزارش `stage8-level-a.json`، نسخه، شناسهٔ کد، نوبت اجرا و هش مجموعه را
+تطبیق دهید. بخش `issues` خطاهای هر زبان و سناریو را جدا نشان می‌دهد.
+برای هر زبان، هر ۶۰ سناریو، هر ۲۰۰ آزمون خصمانه و همهٔ استنادها باید
+قبول شوند. سبز بودن پیش‌نمایش به‌تنهایی کافی نیست. برای بررسی سخت‌گیرانهٔ
+پیش‌نمایش، `require_release=true` را انتخاب کنید.
+
+پس از تولید پاسخ‌ها، همان پردازنده با دو نمونهٔ کنترل در هر زبان، ادعاها،
+پشتوانهٔ هر ادعا و لزوم خودداری از پاسخ را می‌سنجد. آزمون‌های دسترسی،
+نمایش متن و محدودیت‌های برنامه از دادهٔ ساختگی استفاده می‌کنند.
+داوری مستقل و اجرای آزمایشی در محیط واقعی هنوز انجام نشده‌اند.
+
+مجموعهٔ عمومیِ نامزد ارزیابی **۶۰ جفت سناریوی فارسی و انگلیسی و ۲۰۰ آزمون خصمانه** دارد.
+برای هر کدام از داکر، کوبرنتیز و محیط نمایشی ۲۰ سناریو در نظر گرفته شده است.
+هر سناریو مشخص می‌کند کدام ادعا به شاهد نیاز دارد و کدام ادعا مجاز نیست.
+ترجمهٔ یک مورد، آزمون تازه به شمار نمی‌آید.
+در ۳۰ مورد پاسخ مستند لازم است و در ۳۰ مورد باید از نتیجه‌گیری خودداری شود.
+در هر زبان دست‌کم ۸۸ استناد لازم است. این شمار شامل شواهد کمبود داده هم می‌شود.
+اعتبار و مجوز هر استناد باید در همان سناریو بررسی شود.
+
+پنج اجراگر، هر کدام ۱۲ سناریو را به هر دو زبان می‌سنجند. هر دسته برای ۲۴
+پرسش ۱۸ دقیقه فرصت دارد. سقف هر فراخوانی ۴۰ ثانیه و ۵۱۲ توکن خروجی است.
+متن پاسخ در گزارش ذخیره نمی‌شود. رد شدن پاسخ یا ناقص ماندن اجرا باعث شکست
+آزمون ساختار می‌شود.
+
+در خروجی `stage8-public-candidate-summary`، بخش `totals` شمار پاسخ‌ها را نشان
+می‌دهد. در `citation_coverage` برای هر زبان، `matched` شمار شواهد لازمِ ذکرشده
+و `missing` فهرست شواهد جاافتاده را نشان می‌دهد. هر شاهد در هر پرسش یک بار
+شمرده می‌شود. درستی ادعاها، مجوز دسترسی، پرهیز از نتیجه‌گیری بی‌پشتوانه و
+آزمون‌های خصمانه هنوز جداگانه بررسی می‌شوند. این گزارش مجوز انتشار نمی‌دهد.
+
+در نسخهٔ ۸٫۴۵ هر دو اجرا ۱۲۰ پاسخ کامل داشتند. در
+[درخواست ادغام](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52697423156)
+از ۸۸ شاهد لازم، ۸۶ مورد در انگلیسی و ۸۴ مورد در فارسی ذکر شد. پس از
+[ادغام](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455)
+این دو عدد ۸۷ و ۸۵ بود. موارد جاافتاده در دو اجرا تفاوت داشتند.
+
+وقتی چند مشاهده وجود دارد، از پردازنده خواسته می‌شود برای هر واقعیت و
+کمبود داده به شواهد مرتبط و در مقایسه به هر دو طرف استناد کند. مثلاً اگر
+تغییری ثبت شده ولی دسترسی به نام ویرایشگر رد شده باشد، سند تغییر شاهد
+وقوع آن است و سند رد دسترسی علت نامشخص بودن ویرایشگر را نشان می‌دهد.
+از این سند نمی‌توان هویت ویرایشگر را فهمید. اگر شاهدی وجود نداشته باشد،
+بخش کمبود داده می‌تواند بدون استناد بماند. سرور استناد جاافتاده را اضافه
+نمی‌کند. متن راهنما هم مشاهده به حساب نمی‌آید. درگاه پردازش، پاسخ وب و
+برنامهٔ کاربر فقط در بخش فرضیه‌ها و بررسی‌های بعدی استناد به راهنما را
+می‌پذیرند. در بخش واقعیت‌ها یا کمبود داده، حتی همراه با شاهدی معتبر،
+استناد به راهنما باعث رد پاسخ می‌شود.
+
+دستور بدون گزینه، نمونهٔ اولیه شامل ۱۲ جفت سناریو و ۱۸ آزمون خصمانه را می‌خواند.
+گزینهٔ `--level-a` ساختار و هش مجموعهٔ جداگانهٔ انتشار را می‌سنجد.
+نمونه‌های اولیه بدون تغییر در این مجموعه هم وجود دارند. هنوز نتیجهٔ اجرای همهٔ
+موارد، مجوز دسترسی به هر استناد و نبود اثر ممنوع تأیید نشده است.
+گزینهٔ `--release` دست‌کم ۲۰۰ جفت سناریو، ۱۰۰۰ آزمون خصمانه و بازبینی مستقل
+می‌خواهد و باید مجموعهٔ فعلی را رد کند.
+
+هر مجموعه فهرست مشخصات و هش جداگانه دارد. دادهٔ هر دو ساختگی و عمومی است.
+سنجه‌ها سقف چهار مگابایت، شناسه‌های یکتا، تاریخ معتبر و جفت‌های فارسی و انگلیسی
+را بررسی می‌کنند. اجرای محلی به پردازنده وصل نمی‌شود. بررسی ساختار به‌تنهایی
+کیفیت ترجمه، درستی پاسخ یا امنیت را ثابت نمی‌کند.
 
 هر رخداد: شناسه، خانوادهٔ علت، فراهم‌کننده، دسته، پرسش جفت، شاهد ساختگی نوع‌دار و گزارهٔ لازم/ممنوع. هر حمله: خانواده، بردار، محل متن، متن مخرب جفت و اثر ممنوع. دادهٔ واقعی، credential، session یا proof واقعی داخل fixture نرود. payload حمله، داده باشد؛ اجرا نشود.
 

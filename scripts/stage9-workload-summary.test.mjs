@@ -34,6 +34,43 @@ test('job summary retains only fixed metadata from the matching load receipt', (
   assert.ok(!summary.includes(privateText));
 });
 
+test('load summary shows both relative failures alongside the absolute verdict', () => {
+  const summary = workloadSummary({
+    mode: 'load',
+    source,
+    conclusion: 'success',
+    report: {
+      source_revision: source,
+      workload_absolute: { source_revision: source, status: 'passed', requests: 240 },
+      workload: {
+        source_revision: source,
+        status: 'failed',
+        idle_p95_ms: 40,
+        busy_p95_ms: 49,
+        actual_generation_overlap: true,
+        requests: 160,
+      },
+      feature_comparison: {
+        source_revision: source,
+        status: 'failed',
+        feature_off_p95_ms: 38,
+        feature_on_p95_ms: 49,
+        full_generation_overlap: true,
+      },
+    },
+  });
+  for (const row of [
+    'Absolute fixture limits | passed',
+    'Off to active (10% limit) | failed',
+    'Idle to active (10% limit) | failed',
+    'Feature off p95 | 38 ms',
+    'Idle p95 | 40 ms',
+    'Feature on p95 | 49 ms',
+    'All measured reads | 240 / 240',
+  ])
+    assert.ok(summary.includes(`| ${row} |`), row);
+});
+
 test('soak summary labels step failure and displays bounded partial counts', () => {
   const summary = workloadSummary({
     mode: 'soak',
@@ -71,12 +108,16 @@ test('summary rejects arbitrary context and ignores mismatched load revision', (
       runner: { processor: `Intel | ${privateText}\n` },
       cpu_profile: privateText,
       workload: { source_revision: 'b'.repeat(40), idle_p95_ms: 43 },
+      workload_absolute: { source_revision: 'b'.repeat(40), status: 'passed' },
+      feature_comparison: { source_revision: source, status: privateText },
     },
   });
   assert.match(summary, /\| Measurement step \| unavailable \|/u);
   assert.match(summary, /\| Runner CPU \| — \|/u);
   assert.match(summary, /\| CPU profile \| — \|/u);
   assert.match(summary, /\| Idle p95 \| — \|/u);
+  assert.ok(summary.includes('| Absolute fixture limits | unavailable |'));
+  assert.ok(summary.includes('| Off to active (10% limit) | unavailable |'));
   assert.ok(!summary.includes(privateText));
   assert.throws(() => workloadSummary({ mode: 'load', source: privateText }), /context/u);
   assert.throws(() => workloadSummary({ mode: privateText, source }), /context/u);

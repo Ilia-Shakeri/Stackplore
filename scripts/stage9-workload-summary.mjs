@@ -22,6 +22,10 @@ function processorName(value) {
   return /[^\w ().@+-]/u.test(value) ? '—' : value;
 }
 
+function verdict(value) {
+  return value === 'passed' || value === 'failed' ? value : 'unavailable';
+}
+
 export function workloadSummary({ mode, source, conclusion, report, partial }) {
   const title = titles.get(mode);
   if (!title || typeof source !== 'string' || !/^[a-f0-9]{40}$/u.test(source))
@@ -46,11 +50,17 @@ export function workloadSummary({ mode, source, conclusion, report, partial }) {
     const load = candidate?.source_revision === source ? candidate : undefined;
     const comparison = exactReport?.feature_comparison;
     const exactComparison = comparison?.source_revision === source ? comparison : undefined;
+    const absolute = exactReport?.workload_absolute;
+    const exactAbsolute = absolute?.source_revision === source ? absolute : undefined;
     const overlap = load?.actual_generation_overlap === true;
     rows.push(
+      ['Absolute fixture limits', verdict(exactAbsolute?.status)],
+      ['Off to active (10% limit)', verdict(exactComparison?.status)],
+      ['Idle to active (10% limit)', verdict(load?.status)],
       ['Idle p95', numeric(load?.idle_p95_ms, ' ms', 10_000)],
       ['Busy p95', numeric(load?.busy_p95_ms, ' ms', 10_000)],
-      ['Completed reads', numeric(load?.requests, ' / 160', 160)],
+      ['Idle and active reads', numeric(load?.requests, ' / 160', 160)],
+      ['All measured reads', numeric(exactAbsolute?.requests, ' / 240', 240)],
       ['Generation overlap', overlap ? 'verified' : 'unavailable'],
       ['Feature off p95', numeric(exactComparison?.feature_off_p95_ms, ' ms', 10_000)],
       ['Feature on p95', numeric(exactComparison?.feature_on_p95_ms, ' ms', 10_000)],

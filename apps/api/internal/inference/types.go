@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Ilia-Shakeri/stackplore/apps/api/internal/domain"
 )
 
 const (
@@ -43,6 +45,8 @@ type Evidence struct {
 	Text string `json:"text"`
 	// Guidance is trusted validator metadata, not a processor-selected permission.
 	Guidance bool `json:"-"`
+	// ResourceID is set only by the owner of a local resource observation.
+	ResourceID domain.ResourceID `json:"-"`
 }
 
 // Request contains volatile input supplied only after the shared privacy policy.
@@ -66,6 +70,9 @@ func (request Request) Validate() error {
 	seen := make(map[string]struct{}, len(request.Evidence))
 	for _, item := range request.Evidence {
 		if !boundedID(item.ID, MaximumReferenceLength) || !validText(item.Text, 8192) {
+			return ErrInvalid
+		}
+		if item.ResourceID != "" && !validResourceObservation(item) {
 			return ErrInvalid
 		}
 		if _, duplicate := seen[item.ID]; duplicate {
@@ -93,8 +100,11 @@ type CountedInput struct {
 	Tokens       []int32
 	ReferenceIDs []string
 	GuidanceIDs  []string
-	Bytes        int
-	Revision     string
+	ResourceIDs  []domain.ResourceID `json:"-"`
+	// FlatObservations selects a private generation format. It grants no access.
+	FlatObservations bool `json:"-"`
+	Bytes            int
+	Revision         string
 }
 
 func (CountedInput) Format(state fmt.State, _ rune) {
@@ -130,6 +140,11 @@ const (
 	SectionGaps       SectionKind = "gaps"
 	SectionNextChecks SectionKind = "next_checks"
 )
+
+// AllowsGuidance limits reviewed documents to advice. Observations must support facts and recorded gaps.
+func (kind SectionKind) AllowsGuidance() bool {
+	return kind == SectionHypotheses || kind == SectionNextChecks
+}
 
 type Section struct {
 	Kind      SectionKind `json:"kind"`
@@ -304,6 +319,18 @@ func AnswerSchemaForReferences(ids []string) (json.RawMessage, error) {
 	return answerSchemaForSections(answerSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids))), nil
 }
 
+// ObservationAnswerSchema asks for sources before prose without adding
+// references or changing the accepted kinds, bounds or required fields.
+func ObservationAnswerSchema(ids []string) (json.RawMessage, error) {
+	if _, err := answerReferenceSet(ids); err != nil || len(ids) == 0 {
+		return nil, ErrInvalid
+	}
+	section := orderedSectionSchema(allAnswerSectionKinds, answerCitationSchema(ids), true)
+	const ref = `{"$ref":"#/$defs/section"}`
+	return json.RawMessage(`{"$defs":{"section":` + section + `},"anyOf":[` + ref + `,` +
+		string(answerSchemaForSections(ref)) + `]}`), nil
+}
+
 // AnswerSchemaForGuidedReferences reserves guidance citations for hypotheses
 // and next checks. The authorized request references still bound both branches.
 func AnswerSchemaForGuidedReferences(ids, guidanceIDs []string) (json.RawMessage, error) {
@@ -358,8 +385,18 @@ func answerCitationSchema(ids []string) string {
 }
 
 func answerSectionSchema(kinds, citations string) string {
-	return `{"type":"object","additionalProperties":false,"required":["kind","text","citations"],"properties":{"kind":{"type":"string","enum":` + kinds +
-		`},"text":{"type":"string","minLength":1,"maxLength":4096},"citations":` + citations + `}}`
+	return orderedSectionSchema(kinds, citations, false)
+}
+
+func orderedSectionSchema(kinds, citations string, citeFirst bool) string {
+	const text = `"text":{"type":"string","minLength":1,"maxLength":4096}`
+	refs := `"citations":` + citations
+	required, properties := `"text","citations"`, text+","+refs
+	if citeFirst {
+		required, properties = `"citations","text"`, refs+","+text
+	}
+	return `{"type":"object","additionalProperties":false,"required":["kind",` + required +
+		`],"properties":{"kind":{"type":"string","enum":` + kinds + `},` + properties + `}}`
 }
 
 func answerSchemaForSections(section string) json.RawMessage {

@@ -13,6 +13,7 @@ version="$(node -p 'JSON.parse(require("fs").readFileSync("package.json", "utf8"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.-]+)?$ ]]
 if test "${GITHUB_REF_TYPE:-}" = tag; then test "$GITHUB_REF_NAME" = "v$version"; fi
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+node scripts/check-runtime-images.mjs
 epoch="$(git show -s --format=%ct HEAD)"
 export SOURCE_DATE_EPOCH="$epoch"
 

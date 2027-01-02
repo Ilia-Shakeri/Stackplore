@@ -1,158 +1,36 @@
 # Stackplore delivery plan
 
-**December 29, 2026.** Active branch `v2/runbooks-prep`, schema 22.
-[Published 8.37](docs/evidence/2.0.0-alpha.8.37/README.md) is the baseline
-for preview 8.38. Start with the [active implementation record](docs/implementation-plan.md)
-and [release gates](docs/v2/stable-release-checklist.md). Earlier entries
-below describe their own revisions and worktrees.
+**Current milestone** — 2.0.0, schema 22. Stable [1.0.3](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.3)
+and [preview 8.45](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.8.45)
+are published. Previews 8.38–8.40 are untagged. Tag 8.43 failed and remains unpublished. Start with the first open item below.
+Read the [brief](docs/v3-brief.md), [rules](AGENTS.md) and [release policy](docs/adr/0026-integration-releases.md).
 
-## Historical implementation record
+## Current increment · 2.0.0-alpha.8.53
 
-**2026-11-01 execution rule:** local reads, edits and lightweight Git only;
-tests, services, builds, installs and scans use Actions. Desktop comes first.
-Published **2.0.0-alpha.5**, schema **18**, is immutable at
-`3038a64d500e044802e7fa43035695f7bf6c2a35`. [Recorded evidence](docs/evidence/2.0.0-alpha.5/README.md)
-binds eight green exact-tag jobs, real local processor/desktop journeys and
-signed package/security publication. Optional remote profiles remain disabled;
-independent public consumption, broader quality/capacity and stable-v2 acceptance
-remain separate. Bounded investigation passes all eight source and exact-tag
-jobs, signed trial and publication with 39 public assets. Stage 6 prepares on
-`v2/alpha6`; later stages remain unaccepted. [Implementation ledger](docs/v2/implementation.md),
-[stage-5 catalog and stop rules](docs/v2/investigation.md),
-[validation policy](docs/v2/hosted-validation.md).
-Canonical project: `D:\Projects\Stackplore\repository`; isolated development
-worktree: `D:\Projects\Stackplore\worktrees\v2-alpha5`.
+- [PR 11](https://github.com/Ilia-Shakeri/Stackplore/pull/11) brings the 2.0 preview to main. The maintainer approved the merge after integration checks and requested a full test on the resulting commit. RC and stable publication require separate approval.
+- [8.44 recovery](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52695337337) passed eight checks. The [8.45 signed archive](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52716959439) passed both startup modes. Keep 8.46–8.50 untagged. Preserve the [8.46 output limit](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394), [8.47 timeout](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52721238847) and [8.48 identity failure](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336).
+- [PR 16](https://github.com/Ilia-Shakeri/Stackplore/pull/16) merged at `68b262d`. [All eight jobs](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53276464457) passed. The [integration load](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381622) measured 40/43/40 ms off/idle/active. Retain the [earlier slowdown and failed soak](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048).
+- [8.50 evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563) completed 117/120 answers. Three hit the deadline. All 400 synthetic policy checks passed. Only one verdict returned and controls failed. Keep this revision untagged.
+- [PR 17](https://github.com/Ilia-Shakeri/Stackplore/pull/17) merged at `3ac9374`. [All eight checks](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53282678590) passed. [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650) completed 120/120 candidate responses but only 71/72 seed calls. Eight English and four Persian sources were missing. No control pair passed. Keep 8.51 untagged.
+- [PR 18](https://github.com/Ilia-Shakeri/Stackplore/pull/18) merged at `bb0fc74`. [8.52](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226) completed 72/72 seed and 119/120 candidate calls. One English trend question timed out. All 400 policy checks and all 173 issued citation checks passed. Three required references were absent. Scoring controls failed. Keep 8.52 untagged.
+- [Choose a direct answer or a list](docs/adr/0033-direct-observation-replies.md) before generating a flat observation. Verify source ownership, full 12-section support, exact text and no truncation. Check all seed and candidate responses, load and one-hour soak. Qualification still requires all calibrated verdicts and required references.
 
-## Active version 2 implementation — 2026-10-24
+## Increments
 
-The maintainer authorized all stages, tests, documentation, checkpoint versions,
-commits and pushes on 2026-10-19. This explicit authorization supersedes the
-default no-push repository rule for this delivery. Preserve every existing tag
-and all unrelated user work. Stage 0 starts at `2.0.0-alpha.0`; stable 1.0.3 and
-its schema-17 acceptance remain immutable. The bounded local conversation is published; new investigation acceptance remains pending.
+All items after the current one are pending. Split large changes into separately tested alphas.
 
-Published stage-0 checkpoint **2.0.0-alpha.0**, schema **17**, is immutable at
-`eb86ab7554db555f023c1de72c3119acf101226a`. Main CI
-[39258522963](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39258522963)
-and tag CI [39262174884](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39262174884)
-pass all six jobs; release run
-[39262174841](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39262174841)
-published prerelease [417357745](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v2.0.0-alpha.0).
-[Public acceptance](docs/evidence/2.0.0-alpha.0/published-release.json) binds
-39 files, 30 checksums, 31 provenance subjects, seven SBOM attestations and eight
-strict scans with zero HIGH/CRITICAL findings. Public Windows bytes match the
-actual recovery-tested trial. Application-image load/identity passed without
-starting a container; the different public PostgreSQL archive independently
-passed engine/helper/root-drop, bounded isolated SQL and six-container cleanup
-with absence verified. **Stage 0 is accepted within the recorded scope.**
-[Alpha.0 evidence](docs/evidence/2.0.0-alpha.0/README.md) retains failed consumer
-attempts and separates each runtime claim.
+| Milestone | Increments |
+| --- | --- |
+| **2.0.0** | **Published in preview** — browser contrast, processor timeouts, release rules, inventory reads, runtime fixes and the 60/200 evaluation set · **Integrated** — scenario, policy and citation checks · **In progress** — typed resource quotations and grading controls · **Pending** — full citation and verdict acceptance, release-source install, upgrade and restore tests · release candidate · stable |
+| **2.1.0** | Evidence and image cleanup · docs and rule cleanup · code and script cleanup · new docs structure · encrypted secrets · provider interface and Chat Completions-compatible adapter · Ollama and other local servers · GPT API, Anthropic and Gemini · settings screen and data permissions · resource check · README and pictures · stable |
+| **2.2.0** | Channel framework and email · Telegram, Slack and Discord · combined rules, templates and preview · grouping and incidents · silences and maintenance · escalation and on-call · other channels and tickets · API tokens and docs · webhooks in and out · stable |
+| **2.3.0** | Agent identity and transport · host collectors · agent packages · website and certificate checks · exporter framework · PostgreSQL and MySQL · Redis and Nginx · more inputs · joined topology and templates · status page · stable |
+| **2.4.0** | Metric partitions and summaries · Prometheus query and scrape · remote write and OTLP · VictoriaMetrics · log storage and search · server dashboards · panel types and import · stable |
+| **2.5.0** | Estate-wide questions · alert explanation and plain-language rules · reports · anomaly detection · saved conversations · access levels and approvals · custom actions · recovery engine and practice mode · full access and commands · MCP server · stable |
+| **3.0.0** | Operator role and scoped access · OIDC · two-factor login · audit export · reliability and scale tests · security review · full evaluation and pilot · installer and first run · website and demo · release candidate · stable |
 
-Stage1 is a published prerelease checkpoint within its
-[recorded source/artifact scope](docs/evidence/2.0.0-alpha.1/published-release.json).
-The historical actual English/Persian protocol proof retains its exact pins and
-limitations. A fresh current-host restart was automatic-review rejected; no new
-running-service claim is made. The earlier scanner, local-gate and download
-failures remain recorded. Stage2 is the
-[locally passing durable-runtime candidate](docs/evidence/2.0.0-alpha.2/README.md);
-later preparation remains excluded from its clean source.
+## Open gates and decisions
 
-Historical preparation note (superseded by the current checkpoint above):
-stages **2–10 remained incomplete** until their own full gates passed. Draft
-[PR 1](https://github.com/Ilia-Shakeri/Stackplore/pull/1),
-`e660e16bd0b3c56f0096bb43b5688195135892b1`, contains unaccepted stage-1–3
-preparation, not a delivered milestone. Its earlier code/SQL and draft CI do not
-accept the newer gateway files or replace later stage gates.
-
-**Checkout boundary:** cleanup was also review-rejected. Modified and untracked
-preparation, including migration 18, remains. Normal startup
-applies schema **18** even with the capability disabled. The branch name and
-alpha.0 version label do not make this checkout clean schema-17 source. Use a
-verified release or a clean exact-source export for alpha.0; retained preparation
-uses a fresh disposable schema-18 database only. See the
-[separate preparation status](docs/v2/preparation-status.md).
-
-Follow the [version 2 roadmap](docs/roadmap-v2.md) ([فارسی](docs/roadmap-v2.fa.md)),
-the [active stage ledger](docs/v2/implementation.md), and accepted ADRs 0014–0016.
-Only passing exact-source gates close a stage; scores, mocks and earlier release
-receipts do not establish new runtime or installation proof.
-
-Corrective **1.0.3** is published and independently accepted, schema **17**, immutable `v1.0.3` at `656581cf05d4774358d5644a6e1af3c69a210f81`. [Public acceptance](docs/evidence/1.0.3/published-release.json) binds the exact source and artifacts. Main CI [39235362032](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39235362032), tag CI [39238088634](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39238088634), signed trial [39235380836](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39235380836) and publication [39238088607](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/39238088607) passed; independent checks verified 39 public files, 30 checksum entries, 31 provenance subjects and 7 SBOM attestations. Release 417182030 was published at 2026-10-19T10:51:50Z. The 9 stages are complete within the recorded scope; review 9/10. Customer installation, provider rights, receiver delivery and capacity require separate operator proof.
-Historical released source and receipts below retain their original scope.
-
-## Historical 1.0.2 acceptance
-
-Accepted release: **1.0.2**, immutable `v1.0.2` at
-`376ed0379900ab870dd8eb8af6b55ef3e5ec389b`, schema **17**. All **nine stages**
-are complete; architecture/code and release acceptance score **9/10**. Full
-local D, six-job main CI `39132989641`, six-job tag CI `39134154907` after
-its unchanged-source code retry, signed trial `39133022021`, signed publication
-`39134154891` and independent public/archive verification pass. Release
-`416503671` was published at `2026-10-18T14:43:05Z`. First failed tag/browser
-and blocked-release attempts remain failed. The later main-only harness/docs
-follow-up is outside frozen release source; six-job CI on the commit containing
-this review must pass before handoff. Final run/source binding belongs to commit
-checks and the release body. [Published proof](docs/evidence/1.0.2/published-release.json).
-
-## Historical accepted 1.0.1 delivery
-
-Immutable `v1.0.1` points to `73ece4754554cca548c242768b195d21664d37b8`.
-Main CI `39122125020` and tag CI `39123016027` passed all six jobs each.
-Signed trial `39122125492` and release `39123016084` passed; stable
-[release 1.0.1](https://github.com/Ilia-Shakeri/Stackplore/releases/tag/v1.0.1)
-was published as `416416913` at `2026-10-18T11:43:54Z`.
-
-Independent public verification checked all 39 files, 30 checksums, all 31
-provenance subjects and seven SBOM attestations. Public Windows bytes match the
-actual recovery-tested trial. The different public database archive was
-independently loaded and executed with identity, engine/helper/root-drop,
-read-only non-root SQL, license and owned cleanup checks passing.
-[Published receipt](docs/evidence/1.0.1/published-release.json).
-
-Immutable 1.0.0 remains withheld; 0.9.0 is superseded for its unsafe database
-default. Intermediate failed trials and interrupted consumer transfers retain
-their honest outcomes. Customer/offline/cross-built limits remain separate.
-
-| Stage | Version | Delivered outcome                                                                                                                                                                                                                                 |
-| ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | 0.1.0   | Complete: safe ownership/migrations, final administrator, bounded calls, invalid-input handling, masking, source selection and reproducible baseline.                                                                                             |
-| 2     | 0.2.0   | Complete: durable PostgreSQL observations and safe source profiles, bounded collection/retention, truthful authority and audited source settings.                                                                                                 |
-| 3     | 0.3.0   | Complete: covered alert evidence/lifecycle, durable replay and fenced opt-in webhook/Matrix delivery.                                                                                                                                             |
-| 4     | 0.4.0   | Complete: paginated exploration, URL filters, log controls, resource details, metric truth, accessible topology and bilingual browser journeys.                                                                                                   |
-| 5     | 0.5.0   | Complete: official scoped Docker/Kubernetes adapters, restricted mTLS, independent coverage, safe typed facts, stable log/metric identity and isolated deterministic guest demo.                                                                  |
-| 6     | 0.6.0   | Complete: narrowly guarded restart/scale, durable intent/result audit, settings, preferences, quota/archive-bound audit retention and bounded cleanup.                                                                                            |
-| 7     | 0.7.0   | Complete: one non-root embedded application, actual Compose setup/restart, Helm installation against external TLS PostgreSQL and bilingual operator runbooks.                                                                                     |
-| 8     | 0.9.0   | Functionally complete: PWA, redacted logs, health history, filters, measured interface/performance and signed publication passed their recorded checks. Superseded because its database default is unsafe and database-image scanning was absent. |
-| 9     | 1.0.2   | Complete: corrective implementation, full local D, six-job exact main/tag CI, signed trial/publication, independent 39-file public verification and actual archive acceptance. Failed attempts and historical proof retain their scope.           |
-
-The historical **1.0.1** correction loop returned to **9/10** after its full local D (28 release/policy,
-40 client and 453 web tests), fresh browser B (14 cases), exact six-job main CI,
-strict signed-trial scans, independent verification and actual archive recovery.
-The derivative retains PostgreSQL 17.11 and the upstream entrypoint, rebuilding
-unchanged gosu 1.19 with Go 1.26.9. Exact full-image/SPDX and engine/helper/root-drop
-proof passed without suppressions. The [requirement matrix](docs/evidence/0.9.0/requirements.md)
-maps the accepted 1.0 scope to implementation and proof limits.
-
-For the historical 1.0.1 source, all release gates closed: exact-tag CI, signed publication, independent
-public identity/checksum/provenance/SBOM checks and actual public archive
-acceptance passed. That earlier review did not detect the newly verified defects and navigation gap;
-[1.0.2](docs/evidence/1.0.2/README.md) tracks their corrective acceptance. Interrupted public transfers remain
-transport failures; bounded range resume retained normal certificate checks,
-API sizes/digests and signed-manifest verification.
-
-Customer production acceptance remains an operator task. Credentials, provider
-rights, ingress/TLS, receiver reachability, backups and capacity require the
-customer environment's own checks. A published release does not certify that
-installation. Runtime evidence covers Windows amd64, Linux amd64 and the Linux
-amd64 application and database images with PostgreSQL 17; other native outputs
-are cross-built only.
-
-- [Completion roadmap](docs/roadmap.md) ([فارسی](docs/roadmap.fa.md)) records scope and exit gates.
-- [Active evidence](docs/implementation-plan.md) retains exact commands, outcomes, failures and corrections.
-- [Repository audit](docs/codebase-audit.md) and [corrective review](docs/evidence/1.0.1/final-review.md) record reviewed boundaries and the open score.
-- [Documentation inventory](docs/README.md) links current user, development and operator guides.
-- [Historical phase ledger](docs/history/phase-plan.md) preserves superseded foundation planning.
-
-The maintainer authorized stage-by-stage testing, versioning, commits and pushes
-on 2026-10-17. Existing tags and failed receipts remain intact. Unrelated user
-artifacts stay outside release commits.
+- Keep reporting the 10% comparison. Use the existing absolute 2.x fixture limits for new runs only. Neither the load fixture nor the smoke journeys prove reference-scale performance.
+- Both READMEs now show the [hosted monitoring view](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715407) with synthetic data. Reconcile both languages, attacks, assertions and authorized citations with the generated [receipt](docs/release-acceptance/README.md). Structural results alone cannot qualify. Repeat install, 1.0.3 upgrade, backup, restore and rollback on the release revision.
+- No decision needed now. Ask ilia before a candidate or stable tag. Approval for #11 applies only to this merge. Raise independent review and field pilots when 2.4 starts. Keep planned features separate from published behavior.

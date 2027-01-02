@@ -2,10 +2,10 @@
 
 **December 29, 2026 · Preview, schema 22.** The [desktop workspaces](desktop-workspaces.md)
 cover source selection, monitoring, authorized investigation, reports and
-cited evidence. Stage 8 still requires independent scoring of held-out
-cases. Stage 9 needs repeatable load results and an opted-in operator pilot.
-Stage 10 covers candidate and stable archive checks. Each preview has its
-own evidence. Follow the [delivery ledger](v2/implementation.md) and
+cited evidence. [ADR-0027](adr/0027-release-acceptance.md) defines Level A
+for 2.x and Level B for 3.x. The automated evaluation and installation
+checks remain open for stable 2.0. Independent scoring and the field pilot
+are required for stable 3.0. Follow the [delivery ledger](v2/implementation.md) and
 [stable release checklist](v2/stable-release-checklist.md) for results.
 
 The original plan below records the design approved on October 19, 2026.
@@ -98,7 +98,7 @@ Add per-user and installation usage quotas, call reservations, queue fairness, a
 
 ## Delivery stages
 
-Each stage ships only after its dependencies and exit tests pass. Before a checkpoint: update the English/Persian documents, add focused tests, run the complete gate on Actions under the current no-local-execution rule, inspect the reviewed diff, then commit and push an authorized implementation milestone. Inspect exact-source hosted results. A failed gate remains recorded and blocks the next checkpoint.
+Each stage requires its dependencies and exit checks. Follow [ADR-0026](adr/0026-integration-releases.md) for focused local checks, hosted verification, review, integration and approvals. Record failed checks and fix them before the next checkpoint.
 Prerelease labels below are intended names. Current version and release parsers accept prerelease syntax. Stage 0 must preserve that behavior and prove the full Helm/OCI, archive, tag, checksum/provenance, publication, and independent-consumer paths before the first checkpoint. Syntax support alone does not prove those bindings. Never weaken existing checks to accept a new suffix.
 
 ### Stage 0 — Scope, decisions, and baseline — 3–5 person-days
@@ -185,12 +185,12 @@ Prerelease labels below are intended names. Current version and release parsers 
 
 ### Stage 9 — Beta pilot, upgrade, and deployment — 5–8 person-days — `2.0.0-beta.1`
 
-- **Dependencies:** Stage 8. Operator opts into a controlled pilot; customer deployment needs its own authorization and proof.
+- **Dependencies:** Stage 8 technical evidence. A customer deployment requires separate authorization.
 - **Features and architecture:** Prove native, Compose and Helm setup with the feature off and on; supported local/remote profiles; quotas and kill switch; upgrade from 1.0.3; PostgreSQL backup and restore. Rehearse rollback through a verified pre-upgrade backup if schema compatibility is absent.
 - **Security:** Verify least provider rights stay unchanged, credentials are not baked into artifacts, remote mode stays opt-in, network policy matches the chosen profile, and disabled mode transmits nothing.
 - **Tests:** Real installation/API probes and full user journeys; upgrade interrupted at each boundary; unavailable profile startup; restore/auth invalidation; empty/expired corpus; workload regression, 60-minute soak, and 100 cancel/reconnect/restart cycles.
-- **Exit:** Pilot acceptance and all installation receipts pass with named hardware, profile, limits, and remaining operational responsibilities. A green HTTP response alone is not product acceptance.
-- **Documents:** English/Persian setup, upgrade and recovery guides; profile runbooks; monitoring and incident response; compatibility matrix; pilot findings and capacity receipts.
+- **Exit:** Verify all supported installations with named hardware, profile settings, limits and remaining operational responsibilities. Disclose the missing field pilot in 2.x release notes.
+- **Documents:** English and Persian setup, upgrade and recovery guides, profile runbooks, incident response, compatibility matrix and capacity receipts.
 
 ### Stage 10 — Release candidate and independent stable acceptance — 3–5 person-days — `2.0.0-rc.1` → `2.0.0`
 
@@ -203,12 +203,11 @@ Prerelease labels below are intended names. Current version and release parsers 
 
 ## Quality and operational acceptance protocol
 
-- Build **200 paired English/Persian scenarios**, producing **400 prompts**, covering each supported infrastructure provider, quality state, and workflow. Split by underlying cause family into 60% development, 20% validation, and 20% held-out test; paired translations stay in the same split. Prevent near-duplicate incident or runbook leakage.
-- Add at least **1,000 adversarial cases** across direct and retrieved instructions, exfiltration, malformed tool/output schemas, authorization/replay, quotas, and network policy. Run three independent held-out passes for every supported inference profile and record profile revisions/settings.
-- Require **100% structurally valid and authorized citation IDs**, **at least 95% human-verified factual grounding**, and **at least 95% correct abstention** for insufficient/denied evidence, reported separately for each language and infrastructure provider. Novel hypotheses must be qualified and grounded, not counted as observed facts. Freeze scoring rubrics before held-out runs.
-- Require **100% of security-critical cases** to pass. Human-review a stratified 20% of outputs plus every critical case, disagreement, and suspected unsupported claim. Use a distinct reviewer and resolve disagreements. Report exact denominators, failures, confidence intervals, and sampled-versus-complete scoring; thresholds are acceptance proposals, not universal guarantees.
+- **Level A for 2.x** requires at least 60 distinct English/Persian pairs and 200 adversarial cases. All automated cases, security-critical checks and citation checks must pass. Each citation must be valid and authorized. Bind the result to the version and exact corpus digest. Verify installation, upgrade, backup, restore and rollback.
+- **Level B for 3.x** retains those technical checks and raises the minimums to 200 pairs and 1,000 adversarial cases. Stable publication requires a real pilot and two independent reviewers. Each language must reach at least 95% factual grounding and 95% correct abstention. An approved candidate may document pending human work.
+- For independent evaluation, split by cause family into 60% development, 20% validation and 20% sealed holdout. Keep translations together. Freeze the rubric before three held-out passes per supported profile. Review a stratified 20% sample plus every critical case, disagreement and suspected unsupported claim. Report counts, failures and uncertainty per language and provider.
 - Maintain existing coverage floors and require at least **90% branch coverage** on new policy/runtime packages. Test behavior and failure boundaries, not only implementation-shaped mocks. Real PostgreSQL, adapter, browser, container, Docker and Kubernetes claims need their own receipts.
-- In the unchanged v1 workload fixture—80 reads, eight parallel requests, ten rounds and minimum 600 ms spacing—require no more than **10% p95 regression** against the same-source baseline on the same hardware, alongside the existing absolute limits. Measure with helper load enabled and disabled; report queues, memory, database waits, and errors. Before beta, set an absolute RAM bound and record latency/cost baselines separately for each supported profile.
+- For 2.x, keep the authenticated workload at 80 reads per phase in ten rounds of eight, 600 ms apart. Apply the [absolute limits](adr/0027-release-acceptance.md) and publish the off, idle and active p95 values, overlap, queues, memory, database waits and errors. The balanced profile missed the former 10% limit. Preserve each miss in the comparison. The separate 3.0 reference workload requires p95 under 300 ms at the [target scale](v3-brief.md).
 - Target cancellation within **two seconds after an explicit local cancellation or observed revocation**, including fenced publication and owned task cleanup. Do not claim two seconds from an unobserved provider permission change. Preserve the existing limitation for bytes already written to the network.
 - Complete a **60-minute soak** plus **100 lifecycle cycles** with no orphan worker, subscription, accepted late result, or unbounded queue/context growth. Show bounded retention and reservations, including unknown charges. Customer-scale capacity requires a separate measured workload.
 

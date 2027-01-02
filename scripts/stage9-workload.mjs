@@ -1,3 +1,5 @@
+import { validateResourceSamples } from './stage9-resources.mjs';
+
 // The probe index follows the route order in hosted-workload.ts. Logs include no query.
 const timedReadRoutes = [
   '/api/v1/resources',
@@ -204,6 +206,146 @@ export function validateFeatureLoad(baseline, load, inference, source) {
     requests: 160,
     release_accepted: false,
   };
+}
+
+function validTiming(value, maximum, median = true) {
+  return (
+    Number.isInteger(value?.latency_p95_ms) &&
+    value.latency_p95_ms >= 0 &&
+    value.latency_p95_ms <= maximum &&
+    (!median ||
+      (Number.isInteger(value.latency_p50_ms) &&
+        value.latency_p50_ms >= 0 &&
+        value.latency_p50_ms <= value.latency_p95_ms))
+  );
+}
+
+// Server probes cover individual successful HTTP responses. The client also
+// measures body decoding and disposal, which count toward the batch deadline.
+function completeTimings(sample, server) {
+  const maximum = server ? 10_000 : sample?.finished_epoch_ms - sample?.started_epoch_ms;
+  if (
+    sample?.requests !== 80 ||
+    !validTiming(sample, maximum) ||
+    !Array.isArray(sample.round_timings) ||
+    sample.round_timings.length !== 10 ||
+    !Array.isArray(sample.route_timings) ||
+    sample.route_timings.length !== timedReadRoutes.length
+  )
+    return false;
+  let last = 0;
+  for (const [index, round] of sample.round_timings.entries()) {
+    if (round?.round !== index + 1 || round.requests !== 8 || !validTiming(round, maximum, !server))
+      return false;
+    if (server) continue;
+    if (
+      !Number.isSafeInteger(round.started_after_ms) ||
+      !Number.isSafeInteger(round.last_read_after_ms) ||
+      round.started_after_ms < last ||
+      round.last_read_after_ms < round.started_after_ms + round.latency_p95_ms ||
+      round.last_read_after_ms > maximum
+    )
+      return false;
+    last = round.last_read_after_ms;
+  }
+  for (const [index, route] of sample.route_timings.entries()) {
+    if (
+      route?.route !== timedReadRoutes[index] ||
+      route.requests !== 20 ||
+      !validTiming(route, maximum, !server)
+    )
+      return false;
+  }
+  return (
+    server ||
+    (sample.started_epoch_ms > 0 &&
+      sample.reads_finished_epoch_ms === sample.started_epoch_ms + last &&
+      validTiming(sample.client_timing?.response_wait, maximum) &&
+      validTiming(sample.client_timing?.body_read, maximum))
+  );
+}
+
+// ADR-0027 changes only the 2.x fixture decision. This runner cannot certify
+// the separate 3.x reference-scale target.
+export function workloadPolicy(version) {
+  if (
+    typeof version !== 'string' ||
+    !/^[23]\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-alpha(?:\.(?:0|[1-9]\d*))+|-rc\.[1-9]\d*)?$/u.test(
+      version,
+    )
+  )
+    throw new Error('stage9_workload.version');
+  return version.startsWith('2.') ? 'absolute' : 'absolute_and_relative';
+}
+
+export function evaluateLoad({
+  version,
+  source,
+  baseline,
+  load,
+  inference,
+  serverOff,
+  serverOn,
+  resources,
+}) {
+  const policy = workloadPolicy(version);
+  const result = {
+    status: 'failed',
+    workload_absolute: {
+      source_revision: source,
+      version,
+      status: 'failed',
+      release_accepted: false,
+    },
+  };
+  if (typeof source !== 'string' || !/^[a-f0-9]{40}$/u.test(source))
+    throw new Error('stage9_workload.source');
+  try {
+    result.workload = validateWorkload(load, inference, source);
+    result.feature_comparison = validateFeatureLoad(baseline, load, inference, source);
+    if (
+      resources?.source_revision !== source ||
+      resources.status !== 'passed' ||
+      resources.sampling !== 'before_and_after_browser' ||
+      resources.samples !== 2 ||
+      resources.observations?.length !== 2 ||
+      !resources.observations[0] ||
+      !resources.observations[1] ||
+      resources.final_database?.queued_runs !== 0 ||
+      resources.final_database.active_runs !== 0 ||
+      resources.final_database.uncertain_runs !== 0 ||
+      validateResourceSamples(resources.observations, false).last_elapsed_ms !==
+        resources.last_elapsed_ms
+    )
+      return result;
+  } catch (error) {
+    if (!/^stage9_(workload|resources)\./u.test(error.message)) throw error;
+    return result;
+  }
+  if (
+    serverOff?.source_revision !== source ||
+    serverOn?.source_revision !== source ||
+    serverOff.status !== 'collected' ||
+    serverOn.status !== 'collected' ||
+    !completeTimings(serverOff.samples?.off, true) ||
+    !completeTimings(serverOn.samples?.idle, true) ||
+    !completeTimings(serverOn.samples?.busy, true) ||
+    !completeTimings(baseline.sample, false) ||
+    !completeTimings(load.idle, false) ||
+    !completeTimings(load.busy, false)
+  )
+    return result;
+  result.workload_absolute = {
+    ...result.workload_absolute,
+    status: 'passed',
+    requests: 240,
+    feature_off_p95_ms: baseline.sample.latency_p95_ms,
+    idle_p95_ms: load.idle.latency_p95_ms,
+    busy_p95_ms: load.busy.latency_p95_ms,
+  };
+  if (policy === 'absolute' || result.feature_comparison.status === 'passed')
+    result.status = 'passed';
+  return result;
 }
 
 export function validateSoak(soak, source) {

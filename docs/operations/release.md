@@ -6,9 +6,9 @@ Corrective **1.0.3** is published and independently accepted, schema **17**, imm
 
 ## Current and historical release proof
 
-The current 2.x publication is the [8.37 preview](../evidence/2.0.0-alpha.8.37/README.md).
-Its independent startup receipt applies to Linux amd64. Use each earlier
-receipt for its declared platform and source revision.
+The [8.37 preview](../evidence/2.0.0-alpha.8.37/README.md) has an independent
+Linux amd64 startup receipt. Use each receipt for its declared platform
+and revision. Check the [live plan](../../PLAN.md) for the release in progress.
 
 [فارسی](release.fa.md) · [Current evidence](../implementation-plan.md)
 
@@ -30,23 +30,38 @@ The later main-only harness/report-retention fix is separate from released sourc
 
 ## Maintainer sequence
 
-Stage8 adds a corpus readiness floor for non-alpha version2 publication in both
-`check-ci` and `publish`. Actual review files must match exact corpus bytes and
-reviewer/count metadata. Alpha checkpoints keep technical verification gates
-without claiming corpus acceptance. This floor does not replace profile quality,
-pilot or independent stable-asset acceptance. [Scope and schema](../v2/stage8-readiness.md).
-The active maintainer runs tests/builds only on GitHub Actions; references below
-to local gates apply to separately authorized environments.
+Both `check-ci` and `publish` apply [ADR-0027](../adr/0027-release-acceptance.md).
+Only numeric alphas may omit the release corpus. Preserve exact-tag checks,
+signatures and package verification for every version.
+
+- **Level A (2.x)** requires 60 bilingual pairs and 200 adversarial cases at
+  minimum. All automated cases, critical security checks and authorized citation
+  checks must pass. Verify installation, upgrade, backup, restore and rollback.
+  Publish off and active p95, including any miss against the former 10% limit.
+  Apply the absolute workload limits. State in release notes that independent
+  review and a field pilot remain outstanding.
+- **Level B (3.x)** raises the minimums to 200 pairs and 1,000 adversarial
+  cases. Stable releases also require two independent reviewers, a sealed
+  holdout, at least 95% grounding and 95% correct abstention per language,
+  and a real pilot. An approved candidate may disclose outstanding human work.
+
+Bind [evaluation results](../v2/stage8-readiness.md) to the exact version and
+corpus digest. Record the [three workflow runs](../release-acceptance/README.md).
+The seed measurement cannot qualify for a candidate or stable release.
+[ADR-0026](../adr/0026-integration-releases.md) allows focused
+local checks with pinned tools. Use hosted runners for release verification.
 
 1. Review the diff and changelog. Keep local tools, private data and unknown
    images outside the commit. Align the application, workspace packages, API
    contract, Compose image and Helm versions before the hosted gate.
    Run the named PostgreSQL, browser, provider, install and recovery checks
    on GitHub Actions for this workspace.
-2. Commit and push the candidate. Check `verify` on that exact commit. Optionally
-   dispatch `release` on the candidate branch to test packaging/scans/signing.
-   Dispatch retains trial artifacts for 30 days; it does not create a release.
-3. Create an annotated matching tag on the checked commit, then push that tag.
+2. Open a pull request into the integration branch. Merge only after all
+   required jobs pass. Verify the merge commit. A manual `release` dispatch
+   retains trial artifacts for 30 days without publishing.
+3. Obtain explicit approval before a candidate, a merge into `main` or a stable
+   release. For stable tags, wait for CI on the approved `main` commit.
+   Push an annotated matching tag on the verified commit.
    Never move an existing published tag. The workflow checks that the tag still
    resolves to its own source commit, waits at most 30 minutes for its exact-tag
    `verify` run. The current workflow requires eight jobs: `code`, `deploy`,
@@ -65,6 +80,19 @@ all uploads succeed. It refuses an existing release. A failed upload leaves a
 draft for inspection; it never silently replaces assets or deletes a release.
 Inspect that draft and the failure before any manual recovery. If source changes
 are required after a published tag, make a new version and tag.
+
+### If Alpine replaces a package
+
+Check the failed build for the package name, requested revision and available
+revision. Look up each final image's own Alpine branch. The API and PostgreSQL
+can use different repositories. Update `musl` and `musl-utils` together within
+each affected image. Keep exact revisions and base image digests.
+
+Update the Dockerfiles, `scripts/runtime-image-policy.mjs` and the tests in
+one change. Run `node scripts/check-runtime-images.mjs` and
+`node --test scripts/runtime-images.test.mjs`. These check the source.
+Fresh hosted builds and scans establish what can be installed. Keep a failed
+tag in place and use the next preview number for the fix.
 
 ## Assets and scope
 

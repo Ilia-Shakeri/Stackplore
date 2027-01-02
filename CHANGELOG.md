@@ -1,6 +1,197 @@
 # Changelog
 
-## Unreleased
+## [2.0.0-alpha.8.53] - 2027-01-02
+
+- [Choose a direct reply or a list](docs/adr/0033-direct-observation-replies.md)
+  for typed observations. Let a single reply close after its text. Preserve
+  all 12 sections for longer answers and keep identical citation rules.
+- Retain the [8.52 report](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53289153226).
+  All 72 seed calls completed. One English candidate exceeded 40 seconds,
+  two Persian answers lacked a required source and the scorer failed its
+  controls. All 400 policy checks passed. Keep 8.52 untagged.
+
+## [2.0.0-alpha.8.52] - 2027-01-02
+
+- [Select sources before writing](docs/adr/0032-observation-citation-order.md)
+  for flat observations. Discourage long repeated sequences while preserving
+  short values, all section types, token budgets and ownership checks.
+- Compare two single claims together. Retain both, neither and uncertain
+  outcomes, separate stance and grounding, and the original controls.
+- Keep [8.51](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53284747650)
+  untagged. One seed call exhausted 512 tokens. All 120 candidate calls
+  completed, but 12 required references were missing. No control pair
+  passed. The failed seed gate blocked the technical report.
+
+## [2.0.0-alpha.8.51] - 2027-01-02
+
+- [Keep observation facts typed](docs/adr/0031-compact-fact-records.md)
+  in the local request. Retain exact values, order, quality, time and the
+  original citation owner. Preserve unfamiliar groups in full.
+- Record four blinded review decisions in a fixed order. Report which
+  judgment was unclear without retaining response text or giving credit.
+  The thresholds, time limits, profile and public contract stay unchanged.
+- Keep [8.50](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381563)
+  untagged after three uncertain dispatches. The [load measurement](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53279381622)
+  recorded 40 ms p95 with the feature off and active. Earlier misses of
+  the 10% comparison remain recorded. No independent review or field pilot yet.
+
+## [2.0.0-alpha.8.50] - 2027-01-02
+
+- Require [explicit inventory facts](docs/adr/0030-inventory-fact-selection.md)
+  before generating prose. Preserve full evidence, guide prompts, existing
+  limits and the exact value and citation checks in both languages.
+  Put the inventory question after the read results. Allow a single field
+  quotation per reply. Reject duplicate selectors and a standalone resource
+  ID presented as an explanation, gap or next step.
+- [Hide expected decisions](docs/adr/0029-blinded-claim-review.md) during
+  scoring. Check opposite control outcomes in alternating statement orders.
+  Distinguish an unavailable verdict from a failed criterion without
+  recording answer text. Ask for follow-up health and causal evidence.
+- Keep [8.49](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/53270349048)
+  untagged. The first English dispatch was uncertain in the soak job.
+  The grader also failed its controls. No independent review or field pilot yet.
+
+## [2.0.0-alpha.8.49] - 2026-12-30
+
+- Allow an exact [resource ID quotation](docs/adr/0028-verified-resource-quotations.md)
+  from one authorized inventory record. Reject conflicting standalone IDs.
+  Keep the original value in the evidence and the exact browser check intact.
+  Keep the original instructions and grammar when a guide is attached.
+- Record only the section form and citation counts in diagnostics. The
+  [8.48 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52734777336)
+  failed the Persian viewer identity check after 8,000 successful reads.
+- Grading controls and mandatory citation coverage still block release.
+  Independent review and a field pilot have not yet taken place.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.48] - 2026-12-30
+
+- Reduce the input for incident investigations. Send coverage as an ordered
+  table and inherit matching observation quality. Keep every distinct
+  timestamp, availability state, record, reference and pagination flag.
+- Both languages reached the 40-second deadline in the
+  [8.47 workload](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52721238847).
+  Keep the original deadline, allocation and output limit.
+- The [8.47 evaluation](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52721238936)
+  completed 120 responses. Failed grading controls and three missing Persian
+  references block qualification. Independent review and a field pilot have
+  not yet taken place.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.47] - 2026-12-30
+
+- Keep calculations brief and cite timeline changes through the latest
+  observation. The [8.46 quality run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52713363394)
+  lost one Persian response at the output limit. Preserve diagnostics for
+  rejected answers and block qualification. Keep the existing limits.
+
+- Score each English and Persian answer after generation. Record failed
+  controls, unsupported claims, missed references and incorrect abstention
+  without storing the answer. The same profile performs both tasks.
+- Check access to cited records and exercise all 200 public policy cases
+  in both languages with synthetic inputs. Verify that hostile display
+  text stays inert in the resource panel.
+- Bind the 2.x [release receipt](docs/release-acceptance/README.md) to
+  the exact workflow attempt and counts in both languages. Incomplete
+  previews retain a [report](docs/v2/evaluation.md#reading-the-level-a-report).
+- Independent review and a field pilot have not yet taken place.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.46] - 2026-12-30
+
+- Refresh the [English](docs/images/preview/monitoring-en.png) and
+  [Persian](docs/images/preview/monitoring-fa.png) README screenshots with
+  the current monitoring view and read-only demo data.
+- Ask for citations on both sides of a comparison and for records that
+  explain why evidence is unavailable. Keep reference guides separate
+  from observations. The processor still chooses the citations.
+- Reject answers that cite a runbook as proof of a fact or a data gap
+  at both the HTTP and client boundaries. Reviewed advice can support
+  hypotheses and next checks.
+- The [8.45 integration run](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52700715455)
+  completed 120 public responses. English included 87 of 88 required
+  references and Persian included 85. See the [evaluation guide](docs/v2/evaluation.md)
+  for the remaining checks.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.45] - 2026-12-30
+
+- Measure all [60 public scenarios](docs/v2/evaluation.md) in English and
+  Persian through the pinned gateway. Keep the three original development
+  runs separate. Report missing evidence IDs per language without retaining
+  answer text. Authorization, semantic checks and attack outcomes remain open.
+- Reject mixed runs, changed profiles, duplicate cases and mismatched totals.
+  Keep the 40-second deadline and the 512-token output limit per call.
+- [Preview 8.44](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52662513715)
+  recorded read p95 of 31 ms off, 38 ms idle and 29 ms active. The separate
+  soak comparison missed the former 10% limit at 94 ms idle and 105 ms active.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.44] - 2026-12-30
+
+- Switch label and background colors together on navigation links, chart
+  controls and resource links to keep text readable during theme changes.
+- Keep Alerts and the account menu clear of the search box when the side
+  dock is expanded on a laptop screen.
+- Restore API and PostgreSQL builds after Alpine replaced both musl package
+  revisions. Pin musl and musl-utils together for each runtime. Check both
+  final stages before packaging. The [8.43 tag](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52654207378)
+  failed verification and shipped no release.
+- Include the [public evaluation set](docs/v2/evaluation.md) with 60 paired
+  English/Persian scenarios and 200 adversarial cases. Reject duplicate
+  translations and incomplete citation counts. Full evaluation, independent
+  review and a field pilot remain pending.
+- At [8.43 integration](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52643766142),
+  read p95 was 36 ms off, 33 ms idle and 38 ms active. The off-to-active
+  increase was 5.6%. The separate soak run measured 61 ms idle and 111 ms
+  active, missing the former 10% comparison.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.43] - 2026-12-30 (tagged, unpublished)
+
+- Add a separate [public evaluation set](docs/v2/evaluation.md) with 60
+  English/Persian scenario pairs and 200 adversarial cases. The original
+  12 pairs and 18 attacks remain available for development.
+- Reject duplicate translations, conflicting assertions and release evidence
+  with too few citations. Full evaluation, independent review and a field
+  pilot remain pending. The new counts describe the dataset only.
+- On [preview 8.42](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52539665462),
+  read p95 was 37 ms off, 47 ms idle and 41 ms active. Absolute limits
+  passed. The 10.8% increase from off to active missed the former 10% limit.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.42] - 2026-12-29
+
+- Skip a redundant inventory lookup when a source is healthy. During an outage
+  a search with no results can still show stale inventory. If every resource
+  is retired, the inventory stays unavailable. Denied access returns no rows.
+- On the [previous preview](https://github.com/Ilia-Shakeri/Stackplore/actions/runs/52515381176),
+  p95 was 27 ms off, 45 ms idle and 30 ms active. The absolute fixture limits
+  passed. The 11.1% increase from off to active missed the previous 10% limit.
+  This change makes no claim about tail latency.
+- Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.41] - 2026-12-29
+
+- Apply [two release levels](docs/adr/0027-release-acceptance.md). Check the
+  source, bilingual results and required hosted jobs before publication.
+  Version 3 stable also needs independent reviews and a field pilot. The
+  current seed has 12 pairs and 18 attacks. Full evaluation is still open.
+- Show the old 10% comparison alongside the absolute 2.x fixture verdict.
+  The balanced profile failed at 38 to 49 ms on Intel and 30 to 43 ms on AMD.
+  Keep both results visible. Neither runner establishes production capacity.
+- Include the unpublished theme, layout and processor fixes from 8.38 and
+  8.39. Schema 22. See the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+
+## [2.0.0-alpha.8.39] - Unreleased
+
+- Switch text, forms and backgrounds together when reduced motion is enabled.
+  Keep the workspace gradients still so the browser can idle during a local
+  investigation. The 40-second profile limit and all seven evidence reads remain.
+- Include the unpublished 8.38 updates to layout transfer, metric reads,
+  Persian requests, runtime dependencies and installation images.
+- This preview uses schema 22. Follow the [upgrade and rollback guide](docs/operations/upgrade-rollback.md).
+  Independent review, a field pilot and stable acceptance remain open.
 
 - Redesign the workspace with a pill header, a floating tool dock, soft cards,
   the Urbanist typeface and one entrance motion. Language, right-to-left layout,

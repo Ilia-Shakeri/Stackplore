@@ -17,7 +17,7 @@ type countedEvidence struct {
 // Factor only complete matching envelopes. Observation citation metadata uses
 // its already-bound private handle; facts, quality and pagination stay intact.
 // This is inert data formatting; it grants no authority or new read capability.
-func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence, json.RawMessage, error) {
+func factorEvidence(items []port.Evidence, aliases []string, investigation bool) ([]countedEvidence, json.RawMessage, error) {
 	if len(items) != len(aliases) {
 		return nil, nil, port.ErrInvalid
 	}
@@ -30,7 +30,7 @@ func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence,
 			group = false
 			break
 		}
-		if !item.Guidance && !compactRecordCitation(document, item.ID, aliases[index]) {
+		if !item.Guidance && !compactRecord(document, item.ID, aliases[index], investigation) {
 			group = false
 			break
 		}
@@ -90,15 +90,16 @@ func factorEvidence(items []port.Evidence, aliases []string) ([]countedEvidence,
 	return result, scope, nil
 }
 
-// Change only the literal owning metadata field, never strings inside facts.
+// Change only owning metadata fields, never strings inside facts.
 // Unfamiliar or ambiguous records retain the entire original opaque envelope.
-func compactRecordCitation(document map[string]json.RawMessage, canonical, alias string) bool {
+func compactRecord(document map[string]json.RawMessage, canonical, alias string, investigation bool) bool {
 	var records []map[string]json.RawMessage
 	if json.Unmarshal(document["records"], &records) != nil || len(records) != 1 || records[0] == nil || alias == "" {
 		return false
 	}
 	for key := range records[0] {
-		if key != "citation_id" && strings.EqualFold(key, "citation_id") {
+		if key != "citation_id" && strings.EqualFold(key, "citation_id") ||
+			key != "quality" && strings.EqualFold(key, "quality") {
 			return false
 		}
 	}
@@ -111,6 +112,12 @@ func compactRecordCitation(document map[string]json.RawMessage, canonical, alias
 		return false
 	}
 	records[0]["citation_id"] = encoded
+	// A record inherits its own item's quality. Only after this step can
+	// byte-identical item values move to the common scope.
+	quality := document["quality"]
+	if investigation && len(quality) > 2 && quality[0] == '{' && bytes.Equal(quality, records[0]["quality"]) {
+		delete(records[0], "quality")
+	}
 	contents, err := json.Marshal(records)
 	if err != nil {
 		return false

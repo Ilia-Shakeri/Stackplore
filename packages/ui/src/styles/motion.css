@@ -56,6 +56,8 @@
     scroll-behavior: auto !important;
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    /* A nonzero duration enables the default "all" transition even on plain text.
+       Inherited colors must switch with their background in the same frame. */
+    transition: none !important;
   }
 }
